@@ -8,7 +8,8 @@ camera. Produces in course/figures:
                   VIO, and VIO with the camera blind for 4 s in a turn
   ch13_obs.pdf    the four unobservable directions (Hessian spectra), and
                   tilt and yaw errors along the drive
-  ch13_td.pdf     error against an uncalibrated camera-IMU time offset
+  ch13_td.pdf     error against an uncalibrated camera-IMU time offset,
+                  and where along the drive it builds up
 
 Usage:
   python examples/ch13_vio.py [--outdir DIR]
@@ -30,6 +31,13 @@ from vslam import imu, lie, sim, vio, vo  # noqa: E402
 
 CAM_RATE, KF_EVERY = 20.0, 5          # keyframes at 4 Hz
 EZ = np.array([0.0, 0.0, 1.0])
+TURNS = [(12.5, 16.4), (26.4, 30.2), (40.2, 44.1), (54.1, 57.9)]
+# Figures are drawn at the size at which they are printed (the text is
+# 6.3 in wide), so that their lettering is read at its nominal size.
+TEXTWIDTH = 6.3
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 8,
+                     "axes.labelsize": 8, "legend.fontsize": 7,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7})
 
 
 def setup(seed: int = 0, td: float = 0.0):
@@ -161,14 +169,20 @@ def main() -> None:
     bga = np.array([[np.linalg.norm(s.bg - data.bg[int(round(t / P.dt))]),
                      np.linalg.norm(s.ba - data.ba[int(round(t / P.dt))])]
                     for t, s in est])
-    for T in (12.0, 17.0, 40.0, 65.0):
+    k_still = int(round(m.still / P.dt))
+    print(f"true accelerometer bias at the start: norm "
+          f"{np.linalg.norm(data.ba[k_still]):.4f} m/s^2, horizontal part "
+          f"{np.linalg.norm(data.ba[k_still][:2]):.4f} m/s^2")
+    for T in (2.0, 7.0, 12.0, 17.0, 40.0, 65.0):
         k = np.argmin(np.abs(tv - T))
+        print(f"  t = {T:4.1f} s: tilt error {tilt_v[k]:.3f} deg")
         print(f"  t = {T:4.1f} s: gyro bias error "
               f"{np.degrees(bga[k, 0]):.4f} deg/s, accel bias error "
               f"{bga[k, 1]:.4f} m/s^2")
 
     # ---------------------------------------------------- trajectories
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.4),
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.1),
+                           layout="constrained",
                            gridspec_kw={"width_ratios": [1.1, 1]})
     tt = np.linspace(0, m.duration - 0.05, 2000)
     gt = np.array([m.p(t) for t in tt])
@@ -181,27 +195,25 @@ def main() -> None:
     ax[0].plot(pv[:, 0], pv[:, 1], color="tab:blue", lw=1, label="VIO")
     pb2 = np.array([s.p for _, s in est_b2])
     ax[0].plot(pb[kb, 0], pb[kb, 1], ".", color="tab:red", ms=4,
-               label="VIO, camera blind (turn 1)")
+               label="VIO, camera blind 12.5-16.5 s (turn 1)")
     ax[0].plot(pb2[kb2, 0], pb2[kb2, 1], ".", color="tab:purple", ms=4,
-               label="VIO, camera blind (turn 2)")
-    ax[0].set_ylim(-1.5, 8)
+               label="VIO, camera blind 26.4-30.4 s (turn 2)")
     ax[0].set_aspect("equal")
     ax[0].set_xlabel("x [m]")
     ax[0].set_ylabel("y [m]")
-    ax[0].legend(fontsize=6.5, loc="lower center", ncol=3)
-    ax[1].plot(to, 100 * eo, color="tab:orange", label="stereo VO")
-    ax[1].plot(tv, 100 * ev, color="tab:blue", label="VIO")
-    ax[1].plot(tv, 100 * eb, color="tab:red", lw=0.8,
-               label="VIO, camera blind 12.5-16.5 s")
-    ax[1].plot(tv, 100 * eb2, color="tab:purple", lw=0.8,
-               label="VIO, camera blind 26.4-30.4 s")
+    ax[0].set_title("trajectories")
+    ax[1].plot(to, 100 * eo, color="tab:orange", lw=1)
+    ax[1].plot(tv, 100 * ev, color="tab:blue", lw=1)
+    ax[1].plot(tv, 100 * eb, color="tab:red", lw=0.8)
+    ax[1].plot(tv, 100 * eb2, color="tab:purple", lw=0.8)
+    ax[1].set_title("position errors (same colours; grey: camera blind)")
     ax[1].axvspan(*blind, color="0.9")
     ax[1].axvspan(*blind2, color="0.9")
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("position error [cm]")
     ax[1].set_yscale("log")
-    ax[1].legend(fontsize=7)
-    fig.tight_layout()
+    fig.legend(*ax[0].get_legend_handles_labels(),
+               loc="outside lower center", ncol=3)
     fig.savefig(out / "ch13_traj.pdf")
 
     # ---------------------------------------------------- observability
@@ -222,32 +234,37 @@ def main() -> None:
     ev_v = np.sort(np.linalg.eigvalsh(H_v[np.ix_(pose, pose)]))
     ev_v /= ev_v[-1]
     print("smallest eigenvalues, stereo poses only:", ev_v[:8])
-    fig, ax = plt.subplots(1, 3, figsize=(14, 3.8))
+    fig = plt.figure(figsize=(TEXTWIDTH, 5.0), layout="constrained")
+    gs = fig.add_gridspec(2, 2)
+    ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]),
+          fig.add_subplot(gs[1, :])]
     ax[0].semilogy(np.arange(1, 13), np.abs(ev_v[:12]) + 1e-18, "s-",
-                   color="tab:orange", label="stereo only (poses)")
+                   color="tab:orange", ms=4, label="stereo only (poses)")
     for (name, ev), c in zip(spectra.items(), ["tab:cyan", "tab:blue"]):
         ax[0].semilogy(np.arange(1, 13), np.abs(ev[:12]) + 1e-18, "o-",
-                       color=c, label=f"visual-inertial, {name}")
+                       color=c, ms=4,
+                       label="VI, " + name.replace(" (", "\n("))
     ax[0].set_xlabel("eigenvalue rank (smallest first)")
     ax[0].set_ylabel("eigenvalue / largest")
-    ax[0].set_title("window Hessian without prior", fontsize=9)
-    ax[0].legend(fontsize=6.5)
+    ax[0].set_title("window Hessian without prior")
+    ax[0].set_xticks(np.arange(1, 13))
+    ax[0].legend(fontsize=6, loc="lower right")
     ax[1].plot(to, tilt_o, color="tab:orange", ls="--", label="VO tilt")
     ax[1].plot(to, np.abs(yaw_o), color="tab:orange", label="VO |yaw|")
     ax[1].plot(tv, tilt_v, color="tab:blue", ls="--", label="VIO tilt")
     ax[1].plot(tv, np.abs(yaw_v), color="tab:blue", label="VIO |yaw|")
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("orientation error [deg]")
-    ax[1].legend(fontsize=7)
+    ax[1].set_title("tilt and yaw errors")
+    ax[1].legend(ncol=2)
     ax[2].plot(tv, np.degrees(bga[:, 0]) * 100, label=r"gyro [$0.01^\circ$/s]")
     ax[2].plot(tv, 100 * bga[:, 1], label=r"accel. [cm/s$^2$]")
-    for k, (a, b) in enumerate(zip([12.5, 26.4, 40.2, 54.1],
-                                   [16.4, 30.2, 44.1, 57.9])):
+    for k, (a, b) in enumerate(TURNS):
         ax[2].axvspan(a, b, color="0.92", label="turns" if k == 0 else None)
     ax[2].set_xlabel("time [s]")
     ax[2].set_ylabel("VIO bias error")
-    ax[2].legend(fontsize=7)
-    fig.tight_layout()
+    ax[2].set_title("bias errors of the VIO")
+    ax[2].legend(ncol=3)
     fig.savefig(out / "ch13_obs.pdf")
     print(f"tilt error: VIO max {tilt_v.max():.2f} deg, final "
           f"{tilt_v[-1]:.2f}; VO max {tilt_o.max():.2f}, final "
@@ -289,26 +306,52 @@ def main() -> None:
         mm, PP, dd, SS, TT, tts, ff = setup(td=td)
         _, e_td = run_vio(mm, PP, dd, SS, TT, tts, ff)
         e, _, y = errors(mm, [(t, s.R, s.p) for t, s in e_td])
+        if td == 0.01:
+            # where the error builds up: the rows are along x, so the
+            # world x and y errors are along and across the rows
+            t10 = np.array([t for t, _ in e_td])
+            d10 = np.array([s.p - mm.p(t) for t, s in e_td])
+            print("time offset 10 ms, error (along x, across y) [cm] at "
+                  "the start and end of each turn:")
+            for a, b in TURNS:
+                ka, kb_ = (np.argmin(np.abs(t10 - a)),
+                           np.argmin(np.abs(t10 - b)))
+                print(f"  turn {a:4.1f}-{b:4.1f} s: "
+                      f"({100 * d10[ka, 0]:6.1f}, {100 * d10[ka, 1]:6.1f})"
+                      f" -> ({100 * d10[kb_, 0]:6.1f}, "
+                      f"{100 * d10[kb_, 1]:6.1f})")
+            print(f"  end of the drive: ({100 * d10[-1, 0]:6.1f}, "
+                  f"{100 * d10[-1, 1]:6.1f})")
         rms.append((np.sqrt(np.mean(e ** 2)), e[-1], np.abs(y).max()))
         print(f"time offset {1000 * td:4.0f} ms: RMS {100 * rms[-1][0]:.1f} "
               f"cm, final {100 * rms[-1][1]:.1f} cm, max |yaw| "
               f"{rms[-1][2]:.2f} deg")
     rms = np.array(rms)
-    fig, ax = plt.subplots(figsize=(6.5, 3.6))
-    ax.plot(1000 * np.array(tds), 100 * rms[:, 0], "o-",
+    fig, (ax, ax3) = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.8),
+                                  layout="constrained")
+    ax.plot(1000 * np.array(tds), 100 * rms[:, 0], "o-", ms=4,
             label="RMS position error [cm]")
-    ax.plot(1000 * np.array(tds), 100 * rms[:, 1], "s-",
+    ax.plot(1000 * np.array(tds), 100 * rms[:, 1], "s-", ms=4,
             label="final position error [cm]")
-    ax.set_xlabel("camera-IMU time offset, not modelled [ms]")
+    ax.set_xlabel("time offset, not modelled [ms]")
     ax.set_ylabel("cm")
     ax2 = ax.twinx()
-    ax2.plot(1000 * np.array(tds), rms[:, 2], "^-", color="tab:red",
+    ax2.plot(1000 * np.array(tds), rms[:, 2], "^-", color="tab:red", ms=4,
              label="max |yaw error| [deg]")
     ax2.set_ylabel("deg")
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2, l1 + l2, fontsize=7, loc="upper left")
-    fig.tight_layout()
+    ax.legend(h1 + h2, l1 + l2, fontsize=6, loc="upper left")
+    ax3.plot(t10, 100 * d10[:, 0], color="tab:blue",
+             label="along the rows (x)")
+    ax3.plot(t10, 100 * d10[:, 1], color="tab:orange",
+             label="across the rows (y)")
+    for k, (a, b) in enumerate(TURNS):
+        ax3.axvspan(a, b, color="0.9", label="turns" if k == 0 else None)
+    ax3.axhline(0, color="k", lw=0.5)
+    ax3.set_xlabel("time [s]")
+    ax3.set_ylabel("position error, offset 10 ms [cm]")
+    ax3.legend(fontsize=6)
     fig.savefig(out / "ch13_td.pdf")
     print("figures written to", out)
 

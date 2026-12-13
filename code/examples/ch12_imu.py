@@ -27,10 +27,16 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import imu  # noqa: E402
-from vslam.lie import so3_log  # noqa: E402
+from vslam.lie import hat, so3_log  # noqa: E402
 
 P = imu.ImuParams()
 G = 9.81
+# Figures are drawn at the size at which they are printed (the text is
+# 6.3 in wide), so that their lettering is read at its nominal size.
+TEXTWIDTH = 6.3
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 8,
+                     "axes.labelsize": 8, "legend.fontsize": 7,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7})
 
 
 def allan(rng, hours: float = 2.0):
@@ -119,7 +125,10 @@ def bias_correction(rng, T=0.5):
 
 def discretisation(T=1.0):
     """Noise-free preintegration at several rates against the truth on the
-    lawn trajectory: the error of the first-order scheme."""
+    lawn trajectory: the error of the first-order scheme, and its
+    estimate (1/2) dt |int R_i^T R w^ f dt| (the samples are taken at the
+    middle of each step, the specific force is rotated with the
+    orientation at its start)."""
     traj = imu.lawn_trajectory()
     rates = np.array([50, 100, 200, 400, 800, 1600])
     out = []
@@ -130,8 +139,11 @@ def discretisation(T=1.0):
         Ri = traj.R(2.0)
         true_dv = Ri.T @ (traj.v(2.0 + T) - traj.v(2.0) - imu.GRAVITY * T)
         true_dR = Ri.T @ traj.R(2.0 + T)
+        est = sum(Ri.T @ traj.R(tk + p.dt / 2) @ hat(w) @ f_ * p.dt
+                  for tk, w, f_ in zip(data.t, data.w_true, data.f_true))
         out.append((np.linalg.norm(pre.dv - true_dv),
-                    np.linalg.norm(so3_log(true_dR.T @ pre.dR))))
+                    np.linalg.norm(so3_log(true_dR.T @ pre.dR)),
+                    0.5 * p.dt * np.linalg.norm(est)))
     return rates, np.array(out)
 
 
@@ -146,7 +158,8 @@ def main() -> None:
 
     # ---------------------------------------------------- Allan
     (tg, ag), (ta, aa) = allan(rng)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
+                           layout="constrained")
     for a, t, s, white, walk, unit, name in [
             (ax[0], tg, np.degrees(ag) * 3600, P.sigma_g, P.sigma_bg,
              "deg/h", "gyroscope"),
@@ -162,9 +175,8 @@ def main() -> None:
                  lw=0.8, label="sum")
         a.set_xlabel(r"averaging time $\tau$ [s]")
         a.set_ylabel(f"Allan deviation [{unit}]")
-        a.set_title(name, fontsize=9)
-        a.legend(fontsize=7)
-    fig.tight_layout()
+        a.set_title(name)
+        a.legend(fontsize=6)
     fig.savefig(out / "ch12_allan.pdf")
     i1 = np.argmin(np.abs(tg - 1.0))
     print(f"gyro Allan dev at 1 s: {ag[i1]:.3e} rad/s "
@@ -177,7 +189,8 @@ def main() -> None:
     tt = np.linspace(0, 30, 200)
     _, bias_a, bias_g = drift_theory(tt, 0, 0, dba=0.02,
                                      dbg=np.radians(0.05))
-    fig, ax = plt.subplots(figsize=(7, 4))
+    fig, ax = plt.subplots(figsize=(0.78 * TEXTWIDTH, 3.0),
+                           layout="constrained")
     ax.semilogy(t[1:], mc[1:], color="tab:blue",
                 label="white noise only: Monte Carlo (200 runs)")
     ax.semilogy(t[1:], sd[1:], "k--", lw=0.8,
@@ -191,8 +204,7 @@ def main() -> None:
     ax.set_xlabel("time [s]")
     ax.set_ylabel("horizontal position error, one axis [m]")
     ax.set_ylim(1e-4, 1e3)
-    ax.legend(fontsize=7, loc="lower right")
-    fig.tight_layout()
+    ax.legend(fontsize=6.5, loc="lower right")
     fig.savefig(out / "ch12_drift.pdf")
     for T in (1, 10, 30):
         k = np.argmin(np.abs(t - T))
@@ -204,7 +216,8 @@ def main() -> None:
     # ---------------------------------------------------- preintegration
     tp, sdp, errs, pre = preint_mc(rng)
     mcsd = errs.std(axis=0)
-    fig, ax = plt.subplots(1, 3, figsize=(12, 3.4))
+    fig, ax = plt.subplots(1, 3, figsize=(TEXTWIDTH, 2.5),
+                           layout="constrained")
     for a, (blk, scale, unit, name) in zip(ax, [
             (slice(0, 3), np.degrees(1), "deg", r"$\delta\phi$"),
             (slice(3, 6), 100, "cm/s", r"$\delta v$"),
@@ -212,13 +225,12 @@ def main() -> None:
         for k, c in zip(range(blk.start, blk.stop),
                         ["tab:blue", "tab:orange", "tab:green"]):
             a.plot(tp, scale * sdp[:, k], color=c,
-                   label=f"axis {'xyz'[k - blk.start]}: recursion")
-            a.plot(tp[-1], scale * mcsd[k], "o", color=c)
-        a.set_xlabel("time since keyframe i [s]")
+                   label=f"axis {'xyz'[k - blk.start]}")
+            a.plot(tp[-1], scale * mcsd[k], "o", color=c, ms=4)
+        a.set_xlabel("time since keyframe $i$ [s]")
         a.set_ylabel(f"std of {name} [{unit}]")
-        a.legend(fontsize=7, title="dots: Monte Carlo at 1 s",
-                 title_fontsize=7)
-    fig.tight_layout()
+        a.legend(fontsize=6.5, loc="upper left")
+    fig.suptitle("lines: recursion; dots: Monte Carlo at 1 s", fontsize=8)
     fig.savefig(out / "ch12_preint.pdf")
     print("preintegration std after 1 s, recursion vs MC:")
     print("  ", np.round(sdp[-1] / mcsd, 3))
@@ -226,35 +238,37 @@ def main() -> None:
     # ---------------------------------------------------- bias + rate
     sz, eR, ev, ep, sdb = bias_correction(rng)
     rates, dis = discretisation()
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.8))
-    ax[0].loglog(sz, np.degrees(eR), "o-", label=r"$\Delta R$ [deg]")
-    ax[0].loglog(sz, 100 * ev, "s-", label=r"$\Delta v$ [cm/s]")
-    ax[0].loglog(sz, 1000 * ep, "^-", label=r"$\Delta p$ [mm]")
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
+                           layout="constrained")
+    ax[0].loglog(sz, np.degrees(eR), "o-", ms=4, label=r"$\Delta R$ [deg]")
+    ax[0].loglog(sz, 100 * ev, "s-", ms=4, label=r"$\Delta v$ [cm/s]")
+    ax[0].loglog(sz, 1000 * ep, "^-", ms=4, label=r"$\Delta p$ [mm]")
     ax[0].axhline(np.degrees(sdb[0]), color="tab:blue", ls=":", lw=0.8)
     ax[0].axhline(100 * sdb[3], color="tab:orange", ls=":", lw=0.8)
     ax[0].axhline(1000 * sdb[6], color="tab:green", ls=":", lw=0.8)
     ax[0].set_xlabel(r"change of gyro bias $|\delta b_g|$ [deg/s]")
     ax[0].set_ylabel("error of the first-order update")
-    ax[0].set_title("bias update over 0.5 s (dotted: noise std)", fontsize=9)
-    ax[0].legend(fontsize=7)
-    ax[1].loglog(rates, 100 * dis[:, 0], "o-", label=r"$\Delta v$ [cm/s]")
+    ax[0].set_title("bias update over 0.5 s (dotted: noise std)")
+    ax[0].legend()
+    ax[1].loglog(rates, 100 * dis[:, 0], "o-", ms=4,
+                 label=r"$\Delta v$ [cm/s]")
+    ax[1].loglog(rates, 100 * dis[:, 2], "kx", ms=6,
+                 label="estimate (text)")
     ax[1].loglog(rates, 100 * dis[0, 0] * rates[0] / rates, "k--", lw=0.6,
                  label=r"slope $-1$")
     ax[1].set_xlabel("IMU rate [Hz]")
     ax[1].set_ylabel(r"error of $\Delta v$ after 1 s, no noise")
-    ax[1].set_title("discretisation error of the first-order scheme",
-                    fontsize=9)
-    ax[1].legend(fontsize=7)
-    fig.tight_layout()
+    ax[1].set_title("discretisation error of the first-order scheme")
+    ax[1].legend()
     fig.savefig(out / "ch12_bias.pdf")
     for s, a, b in zip(sz, eR, ev):
         print(f"  dbg {s:6.3f} deg/s: dR err {np.degrees(a):.2e} deg, "
               f"dv err {100 * b:.2e} cm/s")
     print("noise std over 0.5 s: dR", np.degrees(sdb[0]), "deg, dv",
           100 * sdb[3], "cm/s")
-    for r, (v, R) in zip(rates, dis):
-        print(f"  {r:5d} Hz: dv err {100 * v:.3f} cm/s, "
-              f"dR err {np.degrees(R) * 1e3:.3f} mdeg")
+    for r, (v, R, e) in zip(rates, dis):
+        print(f"  {r:5d} Hz: dv err {100 * v:.3f} cm/s (estimate "
+              f"{100 * e:.3f}), dR err {np.degrees(R) * 1e3:.3f} mdeg")
     print("figures written to", out)
 
 

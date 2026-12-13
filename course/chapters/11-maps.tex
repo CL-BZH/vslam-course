@@ -168,7 +168,7 @@ and the inlier band is the same at 1\,m and at 6\,m (Exercise
 \ref{ex:11thr}). Its advantage is that it is the ground under the
 mower, whatever the slope. Each point within
 the maximum range then gets a height $h=\vect{n}\T\vect{q}-d$ and a
-kind:
+kind (\cref{fig:frame11}):
 \begin{itemize}[nosep]
 \item ground if $|h|<15$\,cm (grass blades reach 8\,cm);
 \item obstacle if $15\,\text{cm}\le h\le1.5$\,m;
@@ -182,11 +182,14 @@ grass from gravel and paving well in daylight.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch11_frame.pdf}
-\caption{One keyframe of the garden run. Left: the surfaces (lawn
-green, gravel border beige, fence and trees brown). Middle: the stereo
-depth. Right: heights of the points above the fitted ground plane; the
-young tree at 3.5\,m and the fence beyond are obstacles. The scattered
-red points past 4.5\,m are the fence, seen obliquely.}
+\caption{One keyframe of the garden run. Top left: the surfaces (sky
+light blue, lawn green, gravel border beige, patio grey, fence light
+brown, the young tree dark brown). Top right: the stereo depth. Bottom:
+heights of the points above the fitted ground plane, ground points in
+green and obstacle points in red; the dashed line is the 15\,cm
+threshold and the dotted line the maximum range. The young tree, between
+3.2 and 3.8\,m, and the fence beyond are obstacles. The scattered red
+points past 4\,m are the fence, seen obliquely.}
 \label{fig:frame11}
 \end{figure}
 
@@ -195,9 +198,10 @@ red points past 4.5\,m are the fence, seen obliquely.}
 \begin{definition}{Binary Bayes filter in log-odds}{logodds}
 For a cell with binary state $m\in\{0,1\}$, the \emph{log-odds} of
 $P(m=1\mid\z_{1:t})$ is $l_t=\log\frac{P(m=1\mid\z_{1:t})}
-{1-P(m=1\mid\z_{1:t})}$. The prior is $l_0$, and an \emph{inverse
-sensor model} $P(m=1\mid\z_t)$ gives the probability of the state
-from one observation alone.
+{1-P(m=1\mid\z_{1:t})}$. The prior log-odds is
+$l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with $0<P(m=1)<1$, and an
+\emph{inverse sensor model} $P(m=1\mid\z_t)$ gives the probability of
+the state from one observation alone.
 \end{definition}
 
 \begin{proposition}{The log-odds update}{logoddsupdate}
@@ -256,9 +260,14 @@ P(l_n\ge0)\le\exp\bigl(-n(1-2\epsilon)^2/2\bigr).
 
 \begin{proof}
 $l_n=\sum_{i=1}^nX_i$ with independent $X_i\in\{-a,+a\}$ of mean
-$-a(1-2\epsilon)$. Hoeffding's inequality for variables in an interval
-of length $2a$ gives $P\bigl(\sum X_i-\E\sum X_i\ge s\bigr)\le
-\exp(-2s^2/(n(2a)^2))$. Take $s=na(1-2\epsilon)$.
+$(+a)\epsilon+(-a)(1-\epsilon)=-a(1-2\epsilon)$, a wrong vote
+($+a$) having probability $\epsilon$. Hoeffding's inequality (S.~Boucheron,
+G.~Lugosi and P.~Massart, \emph{Concentration Inequalities}, Oxford
+University Press, 2013, Theorem~2.8) for independent variables that each
+take their values in an interval of length $2a$ gives, for every $s>0$,
+$P\bigl(\sum_iX_i-\E\sum_iX_i\ge s\bigr)\le\exp(-2s^2/(n(2a)^2))$. Take
+$s=na(1-2\epsilon)>0$: then $\E\sum_iX_i+s=0$, the event is $l_n\ge0$,
+and the exponent is $-2n^2a^2(1-2\epsilon)^2/(4na^2)=-n(1-2\epsilon)^2/2$.
 \end{proof}
 
 With the grass classifier ($\epsilon=0.1$), ten keyframes make a wrong
@@ -324,7 +333,7 @@ range finds more lawn (92\,\% at 2\,m, 98\,\% at 4\,m). Beyond it, the
 lawn found stays flat or decreases slightly, while the cells wrongly
 marked as obstacles go from 424 at 4\,m to 1304 at 12\,m: obstacles
 swell, as $\sigma_\parallel$ grows like $Z^2$. The mapping code uses
-4\,m, the value the proposition predicts.
+4\,m, close to the 4.3\,m of \eqref{eq:maxrange}.
 
 \section{From the map to the planner}
 
@@ -346,8 +355,12 @@ package, started at the dot near $(1.5,1.5)$.}
 \end{figure}
 
 From the map of the pose graph, 77 cells are mowable, against 83 in
-truth, and none of them wrongly. The cells lost are those along the
-edges, where a 1\,m cell overlaps the border by a few centimetres.
+truth, and none of them wrongly. The six cells lost are along the
+edges of the lawn. All six are entirely lawn in truth, but in the fused
+map a strip one fine cell wide (10\,cm) of gravel border, or of cells
+never observed in a corner, falls inside them: between 64 and 89 of
+their 100 fine cells are mowable, and they miss the 90\,\% rule by one
+fine cell or more.
 The spanning-tree coverage planner (STC) of the Lawnmower package covers
 all 77 in 83 moves, with 7 revisits (\cref{fig:plan11}). A lawn edge
 that the conservative planner grid leaves uncut is the job of a second,

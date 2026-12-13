@@ -36,11 +36,13 @@ $\nabla^2F=J\T J+S$ with $S=\sum_{i=1}^m r_i\,\nabla^2r_i$.
 \end{proposition}
 
 \begin{proof}
-$\partial F/\partial x_k=\sum_ir_i\,\partial r_i/\partial x_k=(J\T
-\vect{r})_k$. Differentiating once more,
-$\partial^2F/\partial x_k\partial x_l=\sum_i\bigl(\partial_kr_i\,
-\partial_lr_i+r_i\,\partial_k\partial_lr_i\bigr)$, which is
-$(J\T J)_{kl}+S_{kl}$.
+Write $\partial_k$ for $\partial/\partial x_k$. Then
+$\partial_kF=\sum_ir_i\,\partial_kr_i=(J\T\vect{r})_k$, since
+$J_{ik}=\partial_kr_i$. Differentiating once more,
+\[
+\partial_l\partial_kF=\sum_{i=1}^m\bigl(\partial_lr_i\,\partial_kr_i
++r_i\,\partial_l\partial_kr_i\bigr)=(J\T J)_{kl}+S_{kl}.
+\]
 \end{proof}
 
 \begin{inwords}
@@ -69,17 +71,27 @@ Newton's method with $S$ dropped from the Hessian.
 
 \begin{theorem}{Local behaviour of Gauss--Newton}{gnrate}
 Let $\x^\star$ be a stationary point of $F$ with $H(\x^\star)\succ0$,
-and $\varphi(\x)=\x-H(\x)^{-1}\vect{g}(\x)$ the Gauss--Newton map. Then
-$\varphi(\x^\star)=\x^\star$ and
+and $\varphi(\x)=\x-H(\x)^{-1}\vect{g}(\x)$ the Gauss--Newton map,
+defined near $\x^\star$. Then $\varphi(\x^\star)=\x^\star$, and the
+Jacobian matrix $\varphi'$ of $\varphi$ at $\x^\star$ is
 \[
-D\varphi(\x^\star)=-H(\x^\star)^{-1}S(\x^\star).
+\varphi'(\x^\star)=-H(\x^\star)^{-1}S(\x^\star).
 \]
-The eigenvalues of this matrix are real. If its spectral radius
-$\varrho$ is below $1$, Gauss--Newton converges to $\x^\star$ from every
-starting point close enough, linearly with any rate above $\varrho$; if
-$\vect{r}(\x^\star)=\vect0$ then $S(\x^\star)=0$ and the convergence is
-superlinear. If $\varrho>1$, $\x^\star$ repels the iteration along the
-corresponding eigenvector.
+The eigenvalues of this matrix are real. Let $\varrho$ be its spectral
+radius (the largest modulus of an eigenvalue).
+\begin{enumerate}[label=(\roman*),nosep]
+\item If $\varrho<1$, Gauss--Newton converges to $\x^\star$ from every
+  starting point close enough, linearly with any rate above $\varrho$:
+  for every $\beta\in(\varrho,1)$ the errors satisfy
+  $\norm{\x_k-\x^\star}_H\le\beta^k\norm{\x_0-\x^\star}_H$, where
+  $\norm{\vect{v}}_H^2=\vect{v}\T H(\x^\star)\vect{v}$.
+\item If $\vect{r}(\x^\star)=\vect0$ then $S(\x^\star)=0$, $\varrho=0$,
+  and the convergence is superlinear:
+  $\norm{\x_{k+1}-\x^\star}/\norm{\x_k-\x^\star}\to0$.
+\item If $n=1$ and $|\varphi'(x^\star)|>1$, the point $x^\star$ repels
+  the iteration: a Gauss--Newton sequence converges to $x^\star$ only if
+  one of its terms is exactly $x^\star$.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
@@ -95,35 +107,76 @@ Hence
  +o(\norm{\x-\x^\star})\\
 &=-H(\x^\star)^{-1}S(\x^\star)(\x-\x^\star)+o(\norm{\x-\x^\star}),
 \end{align*}
-which is the derivative. $H^{-1}S$ is similar to the symmetric matrix
-$H^{-1/2}SH^{-1/2}$, so its eigenvalues are real. The convergence
-statements are Ostrowski's theorem on fixed-point iterations: an
-iteration whose derivative at a fixed point has spectral radius
-$\varrho<1$ converges locally with every linear rate above $\varrho$,
-and superlinearly when $\varrho=0$; a fixed point with an eigenvalue of
-modulus above $1$ is not attracting in that direction.
+which is the derivative. From now on $H$ and $S$ are taken at
+$\x^\star$. Since
+\[
+H^{-1}S=H^{-1/2}\bigl(H^{-1/2}SH^{-1/2}\bigr)H^{1/2},
+\]
+the matrix $H^{-1}S$ is similar to the symmetric matrix
+$H^{-1/2}SH^{-1/2}$, so its eigenvalues are real.
+
+(i) In the norm $\norm{\vect{v}}_H=\norm{H^{1/2}\vect{v}}$, the operator
+norm of a matrix $A$ is $\norm{H^{1/2}AH^{-1/2}}_2$ (substitute
+$\vect{w}=H^{1/2}\vect{v}$ in $\norm{A\vect{v}}_H/\norm{\vect{v}}_H$).
+For $A=\varphi'(\x^\star)$ this is $\norm{H^{-1/2}SH^{-1/2}}_2$, the
+largest modulus of an eigenvalue of a symmetric matrix, that is,
+$\varrho$. The map $\varphi$ is continuously differentiable near
+$\x^\star$ ($\vect{r}$ is $C^2$, so $J$, $H$ and $\vect{g}$ are $C^1$).
+So $\varphi$ is a $C^1$ map with a fixed point at which the norm of its
+differential is $\varrho<1$: by the local convergence theorem for
+fixed-point iterations (companion book, chapter \emph{The Mean Value
+Inequality, Contractions and Newton's Method}, theorem \emph{Local
+convergence}), for every $\beta\in(\varrho,1)$ there is a closed ball
+around $\x^\star$ for $\norm{\cdot}_H$ that $\varphi$ maps into itself,
+and on which the iterates satisfy the stated bound. In short:
+$\norm{\varphi'(\x)}_H\le\beta$ on a small ball by continuity, and the
+mean value inequality gives $\norm{\varphi(\x)-\x^\star}_H\le
+\beta\norm{\x-\x^\star}_H$ there.
+
+(ii) $S(\x^\star)=\sum_ir_i(\x^\star)\nabla^2r_i(\x^\star)=0$, so
+$\varphi'(\x^\star)=0$ and $\varrho=0$; the iterates converge by (i),
+and the expansion above reads
+$\varphi(\x)-\x^\star=o(\norm{\x-\x^\star})$, which is the claim with
+$\x=\x_k$.
+
+(iii) Choose $\beta$ with $1<\beta<|\varphi'(x^\star)|$. By the
+definition of the derivative there is $\varepsilon>0$ such that
+$|\varphi(x)-x^\star|\ge\beta\,|x-x^\star|$ whenever
+$|x-x^\star|\le\varepsilon$. If a sequence of iterates converges to
+$x^\star$, then $|x_k-x^\star|\le\varepsilon$ for all $k\ge k_0$, hence
+$|x_k-x^\star|\ge\beta^{k-k_0}|x_{k_0}-x^\star|$ for these $k$; the left
+side tends to $0$ and $\beta>1$, so $x_{k_0}=x^\star$.
 \end{proof}
 
 \begin{example}{When Gauss--Newton fails}{mnt}
-Take $n=1$ and $\vect{r}(x)=(x+1,\ \lambda x^2+x-1)$ (Madsen, Nielsen
-and Tingleff). Then $x^\star=0$ is stationary, $F(0)=1$ (a
+Take $n=1$ and $\vect{r}(x)=(x+1,\ c\,x^2+x-1)$ with a parameter
+$c\in\R$ (an example of Madsen, Nielsen and Tingleff, 2004, in the
+References). Here $J(x)=(1,\ 2cx+1)\T$, so $g(0)=J(0)\T\vect{r}(0)=1-1=0$:
+$x^\star=0$ is stationary. $F(0)=\tfrac12(1+1)=1$ (a
 \emph{large}-residual problem), $H(0)=1+1=2$ and
-$S(0)=r_2(0)\,r_2''(0)=-2\lambda$, so by \cref{thm:gnrate} the
-Gauss--Newton error is multiplied by $\lambda$ at each step. Moreover
-$F''(0)=H+S=2-2\lambda$, so $x^\star=0$ is a strict minimum for every
-$\lambda<1$. For $\lambda=-2$ it is a perfectly good minimum, and
-Gauss--Newton is repelled from it, oscillating with growing amplitude;
-\cref{fig:gnrate} shows it, together with Levenberg--Marquardt
+$S(0)=r_2(0)\,r_2''(0)=-2c$, so by \cref{thm:gnrate}
+$\varphi'(0)=-S(0)/H(0)=c$: close to $x^\star$ the Gauss--Newton error is
+multiplied by about $c$ at each step. Moreover
+$F''(0)=H+S=2-2c$, so $x^\star=0$ is a strict local minimum for every
+$c<1$. For $c=-2$ it is a perfectly good minimum, and by
+\cref{thm:gnrate}(iii) Gauss--Newton is repelled from it: started at
+$x_0=0.05$, the iterates $-0.124$, $0.139$, $-0.479$, $0.061$,
+$-0.157,\dots$ alternate in sign and wander at a distance between
+$0.03$ and $0.54$ from $x^\star$ (over the 25 iterations plotted)
+without converging.
+\Cref{fig:gnrate} shows it, together with Levenberg--Marquardt
 converging on the same problem.
 \end{example}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\linewidth]{figures/ch04_gn_rate.pdf}
-\caption{Error per iteration on \cref{ex:mnt}. Gauss--Newton converges
-linearly with ratio $\lambda$, fails for $\lambda=-2$, and is beaten by
-Newton's method with the exact Hessian (quadratic convergence).
-Levenberg--Marquardt converges for $\lambda=-2$.}
+\caption{Error $|x_k-x^\star|$ per iteration on \cref{ex:mnt}, from
+$x_0=0.05$. Gauss--Newton converges linearly with ratio $c$ for
+$c=0.1$, $0.5$, $0.9$ (green), does not converge for $c=-2$ (red), and
+is beaten by Newton's method with the exact Hessian (grey, dashed,
+$c=0.5$: quadratic convergence). Levenberg--Marquardt (blue) converges
+for $c=-2$.}
 \label{fig:gnrate}
 \end{figure}
 
@@ -131,14 +184,16 @@ Levenberg--Marquardt converges for $\lambda=-2$.}
 If $\vect{g}\neq\vect0$ and $H\succ0$, the Gauss--Newton step is a
 descent direction: $\vect{g}\T\vect\delta_{\mathrm{gn}}<0$. The
 condition number of the normal equations is the square of that of the
-Jacobian: $\kappa_2(J\T J)=\kappa_2(J)^2$.
+Jacobian: $\operatorname{cond}_2(J\T J)=\operatorname{cond}_2(J)^2$,
+where $\operatorname{cond}_2$ of a matrix of full column rank is the
+ratio of its largest to its smallest singular value.
 \end{lemma}
 
 \begin{proof}
 $\vect{g}\T\vect\delta_{\mathrm{gn}}=-\vect{g}\T H^{-1}\vect{g}<0$ since
 $H^{-1}\succ0$. If $J=U\Sigma V\T$ is a thin SVD, $J\T J=V\Sigma^2V\T$,
-whose singular values are the $\sigma_i^2$; the condition number is the
-ratio of the largest to the smallest.
+whose singular values are the squares $\sigma_i^2$ of those of $J$; the
+ratio of the largest to the smallest is squared.
 \end{proof}
 
 A descent direction is not a descent \emph{step}: nothing guarantees that
@@ -153,14 +208,46 @@ large problems tractable (Chapter~8).
 \section{Levenberg--Marquardt}
 
 \begin{definition}{Levenberg--Marquardt step}{lm}
-For a damping $\lambda>0$ and a positive diagonal matrix $D$, the
-Levenberg--Marquardt step solves
+For a damping $\lambda>0$ and a diagonal matrix $D$ with positive
+diagonal entries, the Levenberg--Marquardt step $\vect\delta$ is the
+solution of
 \begin{equation}\label{eq:lm}
 (H+\lambda D)\,\vect\delta=-\vect{g}.
 \end{equation}
-Levenberg used $D=I$; Marquardt's choice $D=\diag(H)$ makes the method
-invariant to rescaling individual parameters.
+Levenberg's choice is $D=I$; Marquardt's is $D=\diag(H)$, the diagonal
+part of $H$, which is allowed when every $H_{ii}$ (the squared norm of
+the $i$-th column of $J$) is positive, i.e.\ when no column of $J$ is
+zero.
 \end{definition}
+
+That \eqref{eq:lm} has exactly one solution is
+\cref{prop:lmprops}(i) below. In the code a zero diagonal entry of $H$
+is replaced by $10^{-12}$, so that $D$ stays positive.
+
+\begin{lemma}{Marquardt's scaling is invariant to units}{marquardt}
+Change the units of the unknowns: $\x=C\vect{y}$ with $C$ a diagonal
+matrix with positive entries. With $D=\diag(H)$ and the same $\lambda$,
+the Levenberg--Marquardt step $\vect\delta_y$ computed in the variable
+$\vect{y}$ and the step $\vect\delta$ computed in $\x$ are the same
+displacement: $\vect\delta=C\vect\delta_y$.
+\end{lemma}
+
+\begin{proof}
+The residual as a function of $\vect{y}$ is $\vect{r}(C\vect{y})$, with
+Jacobian $J_y=JC$. Hence $\vect{g}_y=C\vect{g}$, $H_y=CHC$ and
+$\diag(H_y)=C\diag(H)C=CDC$, because $C$ is diagonal:
+$(CHC)_{ii}=C_{ii}^2H_{ii}$. The step in $\vect{y}$ solves
+$(CHC+\lambda CDC)\vect\delta_y=-C\vect{g}$, that is,
+$C(H+\lambda D)(C\vect\delta_y)=-C\vect{g}$. Multiplying by $C^{-1}$
+shows that $C\vect\delta_y$ solves \eqref{eq:lm}, whose solution is
+unique.
+\end{proof}
+
+With $D=I$ this fails: $C(H+\lambda C^{-2})(C\vect\delta_y)=-C\vect{g}$,
+so changing units changes the step. In the calibration below the
+unknowns are focal lengths of several hundred pixels next to distortion
+coefficients well below one, which is why Marquardt's scaling is the
+default.
 
 \begin{proposition}{Properties of the damped step}{lmprops}
 Let $\vect\delta(\lambda)$ solve \eqref{eq:lm}.
@@ -175,7 +262,8 @@ Let $\vect\delta(\lambda)$ solve \eqref{eq:lm}.
 \item (Trust region; $D=I$.) $\vect\delta(\lambda)$ minimises the model
   $L$ of \eqref{eq:model} over the ball $\norm{\vect\delta}\le\Delta$
   with $\Delta=\norm{\vect\delta(\lambda)}$, and
-  $\lambda\mapsto\norm{\vect\delta(\lambda)}$ is decreasing.
+  $\lambda\mapsto\norm{\vect\delta(\lambda)}$ is nonincreasing, and
+  decreasing if $\vect{g}\neq\vect0$.
 \end{enumerate}
 \end{proposition}
 
@@ -193,9 +281,14 @@ $\norm{\vect\delta'}\le\Delta$,
 L(\vect\delta')\ge L(\vect\delta)+\tfrac\lambda2\bigl(\norm{\vect
 \delta}^2-\norm{\vect\delta'}^2\bigr)\ge L(\vect\delta).
 \]
-For the monotonicity, write $H=Q\Lambda Q\T$ with eigenvalues
-$\lambda_i\ge0$; then $\norm{\vect\delta(\lambda)}^2=\sum_i(\vect{q}_i\T
-\vect{g})^2/(\lambda_i+\lambda)^2$, a decreasing function of $\lambda$.
+For the monotonicity, diagonalise the symmetric matrix $H$ in an
+orthonormal basis $\vect{q}_1,\dots,\vect{q}_n$ of eigenvectors, with
+eigenvalues $\mu_i\ge0$; then $\vect\delta(\lambda)=-\sum_i
+\frac{\vect{q}_i\T\vect{g}}{\mu_i+\lambda}\vect{q}_i$ and
+$\norm{\vect\delta(\lambda)}^2=\sum_i(\vect{q}_i\T
+\vect{g})^2/(\mu_i+\lambda)^2$. Each term is a nonincreasing function of
+$\lambda>0$, and a decreasing one when $\vect{q}_i\T\vect{g}\neq0$,
+which happens for at least one $i$ if $\vect{g}\neq\vect0$.
 \end{proof}
 
 \begin{inwords}
@@ -211,8 +304,10 @@ what the true cost delivered.
 For the step of \eqref{eq:lm}, the decrease predicted by the model is
 \[
 L(\vect0)-L(\vect\delta)=\tfrac12\,\vect\delta\T\bigl(\lambda D\vect\delta
--\vect{g}\bigr)>0 .
+-\vect{g}\bigr),
 \]
+and it is positive if $\vect{g}\neq\vect0$ (if $\vect{g}=\vect0$ then
+$\vect\delta=\vect0$ and it is zero).
 \end{lemma}
 
 \begin{proof}
@@ -221,17 +316,23 @@ From \eqref{eq:model}, $L(\vect0)-L(\vect\delta)=-\vect\delta\T\vect{g}-
 $H\vect\delta=-\vect{g}-\lambda D\vect\delta$. Substituting,
 $-\vect\delta\T\vect{g}+\tfrac12\vect\delta\T\vect{g}+\tfrac\lambda2
 \vect\delta\T D\vect\delta=\tfrac12\vect\delta\T(\lambda D\vect\delta-
-\vect{g})$. Both terms are positive: $\vect\delta\T D\vect\delta>0$ and
+\vect{g})$. If $\vect{g}\neq\vect0$ then $\vect\delta\neq\vect0$ and
+both terms are positive: $\vect\delta\T D\vect\delta>0$ and
 $-\vect\delta\T\vect{g}>0$ by \cref{prop:lmprops}(i).
 \end{proof}
 
 The \emph{gain ratio}
-$\varrho=\bigl(F(\x)-F(\x+\vect\delta)\bigr)/\bigl(L(\vect0)-L(\vect
+$\gamma=\bigl(F(\x)-F(\x+\vect\delta)\bigr)/\bigl(L(\vect0)-L(\vect
 \delta)\bigr)$ compares the actual and the predicted decrease. The step
-is accepted if $\varrho>0$. Nielsen's rule then updates the damping
-smoothly: on acceptance, $\lambda\leftarrow\lambda\max\{\tfrac13,\,1-
-(2\varrho-1)^3\}$ and $\nu\leftarrow2$; on rejection,
-$\lambda\leftarrow\nu\lambda$ and $\nu\leftarrow2\nu$. A ratio near 1
+is accepted if $\gamma>0$. Nielsen's rule (from the notes of Madsen,
+Nielsen and Tingleff) then updates the damping
+smoothly, with an auxiliary factor $\nu$: on acceptance,
+$\lambda\leftarrow\lambda\max\{\tfrac13,\,1-
+(2\gamma-1)^3\}$ and $\nu\leftarrow2$; on rejection,
+$\lambda\leftarrow\nu\lambda$ and $\nu\leftarrow2\nu$. The iteration
+starts with $\nu=2$ and $\lambda=\tau$ for Marquardt's scaling,
+$\lambda=\tau\max_iH_{ii}$ for $D=I$, where $\tau$ is a small number
+($10^{-3}$ by default in the code). A ratio near 1
 means the model is good and the damping can drop; a negative ratio
 means the step was too ambitious and is retried with more damping. This
 is the algorithm in \code{optim.levenberg\_marquardt}, and in substance
@@ -250,14 +351,35 @@ Partition the residuals into blocks $\vect{r}_i\in\R^{m_i}$ (one per
 measurement, e.g.\ a pixel) and let $s_i=\norm{\vect{r}_i}^2$. A
 \emph{kernel} is a $C^1$ function $\rho:[0,\infty)\to[0,\infty)$ with
 $\rho(0)=0$, $\rho'(0)=1$ and $\rho'>0$ nonincreasing; the robust cost is
-$F_\rho=\tfrac12\sum_i\rho(s_i)$. With a threshold $k>0$:
+$F_\rho=\tfrac12\sum_i\rho(s_i)$. For a threshold $k>0$, the
+\emph{Huber} and \emph{Cauchy} functions are
 \begin{align*}
-\text{Huber:}&\quad\rho(s)=s\ \ (s\le k^2),\qquad 2k\sqrt{s}-k^2\ \
-(s>k^2);\\
+\text{Huber:}&\quad\rho(s)=s\ \ (s\le k^2),\qquad
+\rho(s)=2k\sqrt{s}-k^2\ \ (s>k^2);\\
 \text{Cauchy:}&\quad\rho(s)=k^2\log\bigl(1+s/k^2\bigr).
 \end{align*}
-$\rho(s)=s$ recovers plain least squares.
+$\rho(s)=s$ gives plain least squares.
 \end{definition}
+
+\begin{lemma}{Huber and Cauchy are kernels}{kernels}
+The Huber and Cauchy functions satisfy the conditions of
+\cref{def:robust}, with
+\[
+\text{Huber:}\quad\rho'(s)=1\ \ (s\le k^2),\quad
+\rho'(s)=\frac{k}{\sqrt s}\ \ (s>k^2);\qquad
+\text{Cauchy:}\quad\rho'(s)=\frac{1}{1+s/k^2}.
+\]
+\end{lemma}
+
+\begin{proof}
+Huber: $\rho(0)=0$; at $s=k^2$ the two pieces have the same value,
+$k^2=2k\cdot k-k^2$, and the same derivative, $1=k/\sqrt{k^2}$, so
+$\rho$ is $C^1$ with the derivative stated; it equals $1$ at $0$, is
+positive, constant on $[0,k^2]$ and decreasing beyond. Cauchy:
+$\rho(0)=k^2\log1=0$, and the derivative of
+$k^2\log(1+s/k^2)$ is $k^2\cdot\frac{1/k^2}{1+s/k^2}$, which is
+continuous, equal to $1$ at $0$, positive and decreasing.
+\end{proof}
 
 \begin{proposition}{Iteratively reweighted least squares}{irls}
 $\nabla F_\rho=\sum_iw_i\,J_i\T\vect{r}_i$ with $w_i=\rho'(s_i)$ and
@@ -279,9 +401,9 @@ So a robust problem is solved by any of the previous methods applied to
 the residuals $\sqrt{w_i}\,\vect{r}_i$ and Jacobians $\sqrt{w_i}\,J_i$,
 with the weights recomputed at every iteration; the cost used to accept
 or reject steps is $F_\rho$ itself. This is what the solvers in
-\code{vslam.optim} do when given a \code{kernel}. (Triggs et al.\ add a
-second-order correction involving $\rho''$; for the redescending kernels
-used in practice it changes little.)
+\code{vslam.optim} do when given a \code{kernel}. (Triggs, McLauchlan,
+Hartley and Fitzgibbon, 2000, in the References, add to the weighted
+$H$ a second-order correction involving $\rho''$; we do not use it.)
 
 \begin{inwords}
 The weight $w=\rho'(s)$ says how much a residual is believed. Least
@@ -289,7 +411,8 @@ squares believes everything equally. Huber believes residuals up to $k$
 standard deviations fully and gives larger ones a weight $k/\norm{
 \vect{r}}$: their \emph{influence} on the gradient, weight times
 residual, is capped at $k$. Cauchy goes further: its influence decreases
-back to zero for large residuals, so gross outliers are effectively
+back to zero for large residuals (such a kernel is called
+\emph{redescending}), so gross outliers are effectively
 ignored (\cref{fig:robust}, left). The price is that the Cauchy cost is
 not convex (Exercise~\ref{ex:4cauchy}), so it needs a decent starting
 point --- in Chapter~7 that will come from RANSAC.
@@ -325,17 +448,33 @@ $\x\leftarrow\x\oplus\vect\delta$.
 \end{definition}
 
 Each iteration therefore solves an ordinary problem in a local chart
-centred on the current estimate. Since $\vect\delta\mapsto\x\oplus
-\vect\delta$ is a diffeomorphism from a neighbourhood of $\vect0$ onto a
-neighbourhood of $\x$ (the exponential map is a local diffeomorphism),
+centred on the current estimate. The map $\vect\delta\mapsto\x\oplus
+\vect\delta$ is a bijection from a neighbourhood of $\vect0$ (rotation
+parts of norm below $\pi$) onto a neighbourhood of $\x$, continuous and
+with the continuous inverse $\x'\mapsto\x'\ominus\x$: on a vector
+component this is a translation, and on a group component it is
+\cref{prop:log} or \cref{prop:se3log}, the logarithm being continuous
+(proofs of \cref{thm:jr} and \cref{prop:liepropag}). Therefore
 $\x^\star$ is a local minimiser of $F$ on the manifold exactly when
 $\vect0$ is a local minimiser of $\vect\delta\mapsto F(\x^\star\oplus
 \vect\delta)$; stationarity means $J\T\vect{r}=\vect0$ in that chart.
 Re-centring the chart at every iteration keeps $\vect\delta$ small, so
 the singularities of any global parametrisation are never met. The
-code needs nothing more than a \code{retract} method: the notebook
-optimises a rotation this way and recovers the closed-form solution of
-\cref{lem:nearestrot}.
+code needs nothing more than a \code{retract} method. As a check, the
+notebook finds the rotation $R$ minimising $\sum_i\norm{R\vect{a}_i-
+\vect{b}_i}^2$ for given vectors $\vect{a}_i,\vect{b}_i\in\R^3$ this
+way, with $R\oplus\vect\delta=R\Exp(\vect\delta)$. The problem has a
+closed-form solution: since $\norm{R\vect{a}_i}=\norm{\vect{a}_i}$ and
+$\vect{b}_i\T R\vect{a}_i=\tr(R\T\vect{b}_i\vect{a}_i\T)$,
+\[
+\sum_i\norm{R\vect{a}_i-\vect{b}_i}^2=\sum_i\bigl(\norm{\vect{a}_i}^2+
+\norm{\vect{b}_i}^2\bigr)-2\tr(R\T M),\qquad
+M=\sum_i\vect{b}_i\vect{a}_i\T,
+\]
+so one maximises $\tr(R\T M)$ over $\SO3$, exactly as in the proof of
+\cref{lem:nearestrot}: a minimiser is the rotation nearest to $M$. In
+the notebook, nine LM iterations from a distant start reproduce it to
+$10^{-8}$.
 
 \begin{proposition}{Uncertainty at the optimum}{laplace}
 Assume the residuals are whitened Gaussian measurement errors, so that
@@ -358,11 +497,12 @@ order at $\vect0$: the gradient vanishes and the Hessian is $H+S$
 $e^{-F(\x^\star\oplus\vect\delta)}\propto e^{-\frac12\vect\delta\T
 H\vect\delta}$, the density of $\Normal(\vect0,H^{-1})$.
 (ii) $\x^\star=(A\T A)^{-1}A\T\vect{b}$, so the residual at the optimum
-is $\vect{r}^\star=-(I-\Pi)\vect{b}=-(I-\Pi)\vect\epsilon$ with
-$\Pi=A(A\T A)^{-1}A\T$ the orthogonal projector onto the range of $A$
-($(I-\Pi)A\x_0=\vect0$). $I-\Pi$ is an orthogonal projector of rank
-$m-n$, so $\E\norm{\vect{r}^\star}^2=\E[\vect\epsilon\T(I-\Pi)
-\vect\epsilon]=\tr(I-\Pi)=m-n$.
+is $\vect{r}^\star=-(I-P_A)\vect{b}=-(I-P_A)\vect\epsilon$ with
+$P_A=A(A\T A)^{-1}A\T$ the orthogonal projector onto the range of $A$
+($(I-P_A)A\x_0=\vect0$). $I-P_A$ is an orthogonal projector of rank
+$m-n$, so $\E\norm{\vect{r}^\star}^2=\E[\vect\epsilon\T(I-P_A)
+\vect\epsilon]=\tr\bigl((I-P_A)\E[\vect\epsilon\vect\epsilon\T]\bigr)
+=\tr(I-P_A)=m-n$.
 \end{proof}
 
 \begin{inwords}
@@ -379,21 +519,36 @@ singular, and the covariance only makes sense after the gauge is fixed.
 
 The calibration problem of Chapter~\ref{ch:cameras} has the state
 \[
-\x=(\vect\kappa,\,T_{bc_1},\dots,T_{bc_N}),\qquad
-\vect\kappa=(f_x,f_y,c_x,c_y,k_1,k_2,p_1,p_2,k_3),
+\x=(\vect{a},\,T_{bc_1},\dots,T_{bc_{N_v}}),\qquad
+\vect{a}=(f_x,f_y,c_x,c_y,k_1,k_2,p_1,p_2,k_3),
 \]
-with one camera pose per view, and one whitened residual per corner and
-view, $\vect{e}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect\kappa,T_{bc_i},\p_j)
-\bigr)/\sigma$. The pose Jacobian is \cref{prop:projjac}; the intrinsic
+with one camera pose per view ($N_v$ views; $T_{bc_i}$ is the pose of
+the camera of view $i$ in the board frame), and one whitened residual
+per corner $\p_j$ of the board and view,
+$\vect{e}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect{a},T_{bc_i},\p_j)
+\bigr)/\sigma$, where $\sigma$ is the standard deviation of the pixel
+noise. The pose Jacobian is \cref{prop:projjac}; the intrinsic
 one follows from \cref{def:distortion}:
 \begin{gather*}
 \frac{\partial\vect{u}}{\partial(f_x,f_y,c_x,c_y)}=\begin{pmatrix}x_d&0&1
 &0\\0&y_d&0&1\end{pmatrix},\\
-\frac{\partial\vect{u}}{\partial(k_1,k_2,p_1,p_2,k_3)}=F\begin{pmatrix}
+\frac{\partial\vect{u}}{\partial(k_1,k_2,p_1,p_2,k_3)}=K_2\begin{pmatrix}
 xr^2&xr^4&2xy&r^2+2x^2&xr^6\\yr^2&yr^4&r^2+2y^2&2xy&yr^6\end{pmatrix}.
 \end{gather*}
-Zhang's linear step initialises $K$ and the poses, the distortion starts
+Here $K_2=\diag(f_x,f_y)$ as in \cref{prop:projjac}, and
+$x,y,r^2,x_d,y_d$ are those of \cref{def:distortion} for the corner
+considered. Zhang's linear step initialises $K$ and the poses (the
+small skew that it returns is dropped, since the model of
+\cref{def:distortion} has none), the distortion starts
 at zero, and LM (or Gauss--Newton) does the rest.
+
+In the experiments $k_3$ is held at zero (Exercise~\ref{ex:4k3} explains
+why), so the number of unknowns is $n=8+6N_v$. The code does this by
+zeroing the column of $J$ for $k_3$: $H$ then has a zero row and column,
+Gauss--Newton solves its singular normal equations in the least-squares
+sense (minimum-norm solution, which leaves $k_3$ unchanged), and LM
+floors the corresponding entry of $D=\diag(H)$ as said after
+\cref{def:lm}.
 
 \begin{figure}[ht]
 \centering
@@ -401,7 +556,8 @@ at zero, and LM (or Gauss--Newton) does the rest.
 \caption{Calibration of the wide-angle camera of \cref{fig:distortion}
 from 20 views with 0.3\,px noise. Left: whitened cost per iteration;
 Gauss--Newton's first step overshoots badly but it still converges in 8
-iterations, LM in 14; both stop at $F\approx\frac12(m-n)$. Right:
+iterations, LM in 14; both stop at $F\approx\frac12(m-n)$ with
+$n=8+6N_v$. Right:
 reprojection residuals before refinement (Zhang, distortion ignored) and
 after, where they are pure noise.}
 \label{fig:calib}
@@ -428,7 +584,7 @@ Code & Formula\\
 \end{center}
 A problem is any object with \code{linearize(x)} returning $(\vect{r},J)$
 and \code{retract(x, delta)}; robust kernels also read its
-\code{block\_size}. The tests check the Gauss--Newton rate $\lambda$ of
+\code{block\_size}. The tests check the Gauss--Newton rate $c$ of
 \cref{ex:mnt}, LM's success where GN fails, the monotone decrease of LM's
 cost, a rotation estimated on $\SO3$ against the closed form, the
 kernels' weights against $\rho'$, robustness to 30\,\% outliers, and a
@@ -437,8 +593,11 @@ deviations and whose final cost against $\frac12(m-n)$.
 
 The notebook prints LM's damping and gain ratio at each iteration,
 compares the Laplace standard deviations of the calibration with a Monte
-Carlo over 30 noise draws (they agree to within the sampling error of
-the Monte Carlo), and shows that the final Cauchy weights separate
+Carlo over 30 noise draws (they agree within $10\,\%$ for the focal
+lengths, the principal point and the tangential coefficients, and within
+$30\,\%$ for $k_1$ and $k_2$, the Monte Carlo values being the larger
+ones; the sampling error of a standard deviation estimated from 30
+draws is about $13\,\%$), and shows that the final Cauchy weights separate
 inliers from outliers.
 \end{practice}
 
@@ -458,8 +617,8 @@ on the squared norm $s$ exactly as here.
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
 K.~Madsen, H.~B.~Nielsen and O.~Tingleff, \emph{Methods for Non-Linear
-Least Squares Problems}, DTU lecture notes, 2004 (short, precise, the
-source of \cref{ex:mnt} and of the damping rule). J.~Nocedal and
+Least Squares Problems}, 2nd ed., DTU lecture notes, 2004 (short,
+precise, the source of \cref{ex:mnt} and of the damping rule). J.~Nocedal and
 S.~J.~Wright, \emph{Numerical Optimization}, chapters~4 (trust regions)
 and~10 (least squares). N.~Boumal, \emph{An Introduction to Optimization
 on Smooth Manifolds} for retractions done properly, and the companion
@@ -496,7 +655,7 @@ g2o and GTSAM.
 $\vect\delta_{\mathrm{gn}}=-(A\T A)^{-1}A\T(A\x-\vect{b})$ and
 $\x+\vect\delta_{\mathrm{gn}}=(A\T A)^{-1}A\T\vect{b}$, the least-squares
 solution, whatever $\x$. In \cref{thm:gnrate}, each $r_i$ is affine, so
-$\nabla^2r_i=0$, $S=0$ and $D\varphi=0$: the map is constant.
+$\nabla^2r_i=0$, $S=0$ and $\varphi'=0$: the map is constant.
 
 \textbf{4.2.} Let $\psi(r)=\rho(r^2)$: $\psi(r)=r^2$ for $|r|\le k$ and
 $2k|r|-k^2$ otherwise. At $|r|=k$ both pieces equal $k^2$ and have

@@ -50,7 +50,7 @@ $\x_0\sim\Normal(\check{\x}_0,P_0)$.
 For a camera, $h$ is ``transform the point into the camera frame, then
 project it on the image'' (Chapter~3), and $\z_{kj}\in\R^2$ is a pixel.
 
-The two models encode two conditional-independence assumptions that are
+The two models encode conditional-independence assumptions that are
 worth naming, because every factorisation below rests on them.
 
 \begin{definition}{Markov and measurement-independence assumptions}{markov}
@@ -65,13 +65,23 @@ worth naming, because every factorisation below rests on them.
   $p(Z\mid X,M,U)=\prod_{(k,j)\in\mathcal{O}}p(\z_{kj}\mid\x_k,\m_j)$.
 \item\label{A3} \emph{Prior}: $p(\x_0,M)=p(\x_0)\,p(M)$, and the landmark
   prior $p(M)$ is either flat or itself factorised.
+\item\label{A4} \emph{Exogenous controls}: the controls carry no
+  information on the initial pose or on the landmarks, and later
+  controls carry none on earlier poses:
+  $p(\x_0,M\mid U)=p(\x_0,M)$ and, for $k=1,\dots,K$,
+  $p(\x_k\mid\x_{0:k-1},M,U)=p(\x_k\mid\x_{0:k-1},M,\uu_{1:k})$.
 \end{enumerate}
 \end{definition}
+
+Assumption \ref{A4} holds when the controls are chosen in advance, or
+are measurements (wheel odometry, IMU) whose noise is independent of
+everything else. It can fail for a feedback controller, whose commands
+depend on the estimated poses; we do not consider that case.
 
 \section{The full posterior and its factorisation}
 
 \begin{proposition}{Factorisation of the SLAM posterior}{factorisation}
-Under \ref{A1}--\ref{A3},
+Under \ref{A1}--\ref{A4},
 \begin{equation}\label{eq:posterior}
   p(X,M\mid U,Z)\;\propto\;
   p(\x_0)\,p(M)
@@ -93,11 +103,12 @@ rule gives
   p(X,M\mid U)=p(\x_0,M\mid U)\prod_{k=1}^K
   p(\x_k\mid\x_{0:k-1},M,U).
 \]
-The initial pose and the landmarks do not depend on future controls, so
-$p(\x_0,M\mid U)=p(\x_0,M)=p(\x_0)p(M)$ by \ref{A3}. In each remaining
-factor, $\x_k$ does not depend on controls after time $k$ (the future does
-not act on the past), and then \ref{A1} removes everything but
-$\x_{k-1}$ and $\uu_k$. Multiplying the pieces gives \eqref{eq:posterior}.
+By \ref{A4} and then \ref{A3},
+$p(\x_0,M\mid U)=p(\x_0,M)=p(\x_0)p(M)$. In each remaining factor,
+\ref{A4} removes the controls after time $k$,
+$p(\x_k\mid\x_{0:k-1},M,U)=p(\x_k\mid\x_{0:k-1},M,\uu_{1:k})$, and then
+\ref{A1} removes everything but $\x_{k-1}$ and $\uu_k$. Multiplying the
+pieces gives \eqref{eq:posterior}.
 \end{proof}
 
 \begin{inwords}
@@ -118,7 +129,7 @@ Mahalanobis norm.
 
 \begin{proposition}{MAP is weighted nonlinear least squares}{mapnls}
 Under the Gaussian models of \cref{def:models}, a flat landmark prior and
-\ref{A1}--\ref{A3},
+\ref{A1}--\ref{A4},
 \begin{equation}\label{eq:nls}
 \btheta^\star=\arg\min_{\btheta}\;F(\btheta),\quad
 F(\btheta)=\tfrac12\norm{\vect{e}_0}_{P_0}^2
@@ -295,17 +306,34 @@ $(\Lambda_{ba}\x_a)\T\Lambda_{bb}^{-1}\vect{\eta}_b
 \end{proof}
 
 \begin{proposition}{Marginalisation creates fill-in}{fillin}
-Marginalising a variable $\x_b$ out of a Gaussian factor graph produces a
-new information matrix in which every pair of variables that were
-neighbours of $\x_b$ becomes connected.
+Marginalise a variable $\x_b$ out of a Gaussian factor graph with
+information matrix $\Lambda$, and call \emph{neighbours} of $\x_b$ the
+variables that share a factor with it. For $i,j\neq b$, the block
+$(i,j)$ of the new information matrix is
+$\Lambda_{ij}-\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$. The correction
+$\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$ can be nonzero only if $i$
+and $j$ are both neighbours of $\x_b$. In the scalar case (every
+variable in $\R$) with $\Lambda_{ib}\neq0$ and $\Lambda_{bj}\neq0$, it is
+nonzero; so two such variables that were not connected
+($\Lambda_{ij}=0$) become connected.
 \end{proposition}
 
 \begin{proof}
-By \cref{prop:sparsity} the block $\Lambda_{ib}$ is nonzero only for
-neighbours $i$ of $\x_b$. The correction term in \eqref{eq:schur} has
-blocks $\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$, generically nonzero
-whenever both $i$ and $j$ are neighbours of $\x_b$.
+The block formula is \eqref{eq:schur} with $\x_a$ the stack of all the
+other variables. By \cref{prop:sparsity} the block $\Lambda_{ib}$ can be
+nonzero only for neighbours $i$ of $\x_b$, and likewise $\Lambda_{bj}$;
+if one of them is zero, so is the product
+$\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$. In the scalar case the
+product of the three nonzero numbers $\Lambda_{ib}$,
+$\Lambda_{bb}^{-1}$, $\Lambda_{bj}$ is nonzero, and if $\Lambda_{ij}=0$
+the new entry $-\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$ is nonzero.
 \end{proof}
+
+For matrix blocks the product of nonzero blocks can vanish, and when
+$\Lambda_{ij}\neq0$ the difference can cancel; both are exceptional (they
+require an exact algebraic relation between the blocks), so in practice
+all the neighbours of a marginalised variable become pairwise connected.
+This new coupling is called \emph{fill-in}.
 
 \begin{inwords}
 Forgetting a pose does not forget what it saw: its information is pushed
@@ -315,10 +343,10 @@ one arrives, so the landmark block of the information matrix becomes
 dense and the filter costs $O(N^2)$ per step in the number of landmarks.
 Keeping the past poses (\emph{smoothing}) keeps the graph sparse. This is
 the main argument of Strasdat, Montiel and Davison's ``Visual SLAM: why
-filter?'': for the same computation, optimisation over many keyframes and
-many points beats filtering over few. Filters are not dead, though: the
-MSCKF of Chapter~13 is a filter that cleverly avoids putting landmarks in
-its state.
+filter?'' (2012, in the References): for the same computation, optimisation
+over many keyframes and many points beats filtering over few. Filters are
+not dead, though: the MSCKF of Chapter~13 is a filter that cleverly avoids
+putting landmarks in its state.
 \end{inwords}
 
 There is a second, subtler cost of filtering. An EKF linearises each
@@ -333,21 +361,40 @@ Visual measurements only see \emph{relative} geometry. Move the whole
 world and the whole trajectory together, and every image stays the same.
 
 \begin{proposition}{Gauge invariance and singular Hessian}{gauge}
-Let a group $G$ act on poses and landmarks, and suppose every residual
+Let the unknowns $\btheta$ range over a vector space (the pretence of
+this chapter), and let a group $G$ act on poses and landmarks,
+$\btheta\mapsto g\cdot\btheta$. Suppose every residual
 except the prior is invariant: $\vect{r}_a(g\cdot\btheta_a)=
-\vect{r}_a(\btheta_a)$ for all $g\in G$. Remove the prior on $\x_0$. Then
-$F(g\cdot\btheta)=F(\btheta)$, the minimiser is not unique, and for every
-one-parameter subgroup $t\mapsto g(t)$ with $g(0)=e$, the vector
-$\vect{v}=\tfrac{d}{dt}\bigl(g(t)\cdot\btheta\bigr)|_{t=0}$ satisfies
-$J\vect{v}=0$, hence $H\vect{v}=0$.
+\vect{r}_a(\btheta_a)$ for all $g\in G$. Remove the prior on $\x_0$. Then:
+\begin{enumerate}[label=(\roman*),nosep]
+\item $F(g\cdot\btheta)=F(\btheta)$ for all $g\in G$. If $\btheta^\star$
+  is a minimiser of $F$, so is every $g\cdot\btheta^\star$; the minimiser
+  is therefore not unique as soon as some $g$ moves it
+  ($g\cdot\btheta^\star\neq\btheta^\star$).
+\item Let $t\mapsto g(t)$, $t\in\R$, be a family of elements of $G$ with
+  $g(0)=e$ (the neutral element) such that
+  $t\mapsto g(t)\cdot\btheta$ is differentiable at $t=0$. Then
+  $\vect{v}=\tfrac{d}{dt}\bigl(g(t)\cdot\btheta\bigr)|_{t=0}$ satisfies
+  $J(\btheta)\vect{v}=0$, hence $H(\btheta)\vect{v}=0$.
+\end{enumerate}
 \end{proposition}
 
 \begin{proof}
-Invariance of $F$ is immediate from invariance of each residual. For the
-Hessian, differentiate $\vect{r}(g(t)\cdot\btheta)=\vect{r}(\btheta)$ at
-$t=0$; the chain rule gives $J\vect{v}=0$, and then
-$H\vect{v}=J\T J\vect{v}=0$.
+(i) Without the prior, $F$ is half the sum of the squared norms of the
+invariant residuals, so it is invariant; hence
+$F(g\cdot\btheta^\star)=F(\btheta^\star)=\min F$. (ii) The function
+$t\mapsto\vect{r}(g(t)\cdot\btheta)$ is constant, equal to
+$\vect{r}(\btheta)$. Its derivative at $t=0$ is $J(\btheta)\vect{v}$ by
+the chain rule ($\vect{r}$ is differentiable and $g(0)\cdot\btheta=
+\btheta$), so $J\vect{v}=0$, and then $H\vect{v}=J\T J\vect{v}=0$.
 \end{proof}
+
+When the states live in $\SE3$ and not in a vector space, the same
+statement holds with $\vect{v}$ a tangent vector and $J$ the Jacobian
+with respect to a perturbation, both defined in Chapter~\ref{ch:rigid}.
+In the gauge groups of the table below, $g(t)$ is for instance a
+translation by $t\vect{a}$ or a rotation by the angle $t$ about a fixed
+axis.
 
 The dimension of the gauge depends on the sensors:
 
@@ -424,7 +471,9 @@ builds $A$ and $\vect{b}$, solves the normal equations, and produces:
   $k$ (what a Kalman filter would report), and the \emph{smoothed} one,
   $\sigma$ of $x_k$ given all the data, read from $\diag(H^{-1})$.
 \end{itemize}
-Run it with \code{python examples/ch01\_linear\_slam.py}. Then try:
+Run it from \code{code/} with
+\code{python examples/ch01\_linear\_slam.py} (the Roadmap explains how to
+install the package first). Then try:
 remove the prior row and check numerically that $H\vect{1}=\vect{0}$
 (the 1D gauge of \cref{prop:gauge}).
 \end{practice}
@@ -444,9 +493,12 @@ marginalising every pose --- dense, as predicted.}
 \caption{Filtered (orange) and smoothed (green) $\pm3\sigma$ bands, and
 the smoothed MAP error. The filtered uncertainty grows while the robot
 meets only new landmarks and shrinks on the way back as it re-observes
-known ones: a one-dimensional loop closure. The smoothed uncertainty
-depends only on the distance from the start, since every pose benefits
-from both legs.}
+known ones: a one-dimensional loop closure. Away from the two ends the
+smoothed uncertainty depends practically only on the distance from the
+start (the values at steps $k$ and $40-k$ agree to three digits for
+$4\le k\le36$), since every pose benefits from both legs. The last pose
+($\sigma=0.108$\,m) is less certain than the first ($\sigma=0.010$\,m),
+which carries the prior.}
 \label{fig:ch1traj}
 \end{figure}
 
@@ -472,17 +524,71 @@ from both legs.}
 \textbf{1.1.} Without landmarks the only factors are the prior and the
 odometry chain, each touching at most two consecutive poses, so by
 \cref{prop:sparsity} $H_{ij}=0$ for $|i-j|>1$. Explicitly,
-$H=\sigma_0^{-2}\vect{e}_0\vect{e}_0\T+\sigma_u^{-2}\sum_k
+$H=\sigma_0^{-2}\vect{e}_0\vect{e}_0\T+\sigma_u^{-2}\sum_{k=1}^K
 (\vect{e}_k-\vect{e}_{k-1})(\vect{e}_k-\vect{e}_{k-1})\T$, a sum of
-positive semidefinite terms. If $\btheta\T H\btheta=0$ then $x_0=0$ and
-$x_k=x_{k-1}$ for all $k$, so $\btheta=0$: $H\succ0$. Solving a
-tridiagonal (more generally block-tridiagonal) system by Gaussian
-elimination proceeds in two sweeps. The forward sweep eliminates $x_0$,
-then $x_1$, and so on; by \cref{lem:schur} each elimination is a
-marginalisation, and the information carried forward to $x_k$ is exactly
-the filtered information of $x_k$ given data up to time $k$, i.e.\ the
-Kalman filter in information form. The backward substitution recovers
-each $x_k$ from $x_{k+1}$, which is the RTS smoother.
+positive semidefinite terms (in this solution $\vect{e}_k$ is the
+$k$-th vector of the canonical basis of $\R^{K+1}$, indexed from $0$,
+not a residual). If $\btheta\T H\btheta=0$ then $x_0=0$ and
+$x_k=x_{k-1}$ for all $k$, so $\btheta=0$: $H\succ0$. 
+
+\emph{The system.} Write $a=\sigma_u^{-2}$. From the rows of $A$ in
+\cref{ex:oned}, $H_{00}=\sigma_0^{-2}+a$, $H_{kk}=2a$ for $0<k<K$,
+$H_{KK}=a$, $H_{k,k+1}=H_{k+1,k}=-a$, and the right-hand side
+$\vect{\eta}=A\T\vect{b}$ has entries $\eta_0=-a\,u_1$,
+$\eta_k=a\,(u_k-u_{k+1})$ for $0<k<K$, $\eta_K=a\,u_K$.
+
+\emph{The Kalman filter.} With no observation the filter only predicts:
+from $\hat x_0=0$, $P_0=\sigma_0^2$, it computes
+$\hat x_k=\hat x_{k-1}+u_k$ and $P_k=P_{k-1}+\sigma_u^2$, the mean and
+variance of $x_k$ given $u_{1:k}$.
+
+\emph{Forward sweep.} Gaussian elimination removes $x_0$, then $x_1$,
+and so on; by \cref{lem:schur} each elimination is a marginalisation.
+Let $d_k$ and $\eta'_k$ be the diagonal entry and the right-hand side of
+row $k$ when $x_0,\dots,x_{k-1}$ have been eliminated ($d_0=H_{00}$,
+$\eta'_0=\eta_0$). Eliminating $x_{k-1}$ subtracts $a^2/d_{k-1}$ from
+the diagonal entry of $x_k$ and adds $(a/d_{k-1})\eta'_{k-1}$ to its
+right-hand side. We claim that, for $k<K$,
+\[
+  d_k=\frac1{P_k}+a,\qquad \eta'_k=\frac{\hat x_k}{P_k}-a\,u_{k+1}:
+\]
+row $k$ holds the filtered information $1/P_k$ and information vector
+$\hat x_k/P_k$ of $x_k$ given $u_{1:k}$, plus the contribution $a$,
+$-a\,u_{k+1}$ of the next odometry factor, not yet eliminated. This is
+true for $k=0$. If it is true for $k-1$, the part of the diagonal entry
+of $x_k$ that comes from the factor between $x_{k-1}$ and $x_k$ is
+\[
+  a-\frac{a^2}{d_{k-1}}=\frac{a\,(d_{k-1}-a)}{d_{k-1}}
+  =\frac{a/P_{k-1}}{1/P_{k-1}+a}=\frac{1}{\sigma_u^2+P_{k-1}}
+  =\frac1{P_k},
+\]
+(we multiplied the numerator and the denominator by $P_{k-1}\sigma_u^2$),
+and the corresponding part of the right-hand side is
+\[
+  a\,u_k+\frac{a}{d_{k-1}}\Bigl(\frac{\hat x_{k-1}}{P_{k-1}}-a\,u_k\Bigr)
+  =\Bigl(a-\frac{a^2}{d_{k-1}}\Bigr)u_k
+   +\frac{a/P_{k-1}}{d_{k-1}}\,\hat x_{k-1}
+  =\frac{u_k+\hat x_{k-1}}{P_k}=\frac{\hat x_k}{P_k}.
+\]
+Adding the contribution of the factor between $x_k$ and $x_{k+1}$ ($a$
+on the diagonal, $-a\,u_{k+1}$ on the right) proves the claim for $k$.
+For $k=K$ there is no next factor: $d_K=1/P_K$,
+$\eta'_K=\hat x_K/P_K$. So the forward sweep is the Kalman filter in
+information form.
+
+\emph{Backward sweep.} The last row gives $x_K=\eta'_K/d_K=\hat x_K$.
+Row $k<K$ of the triangular system reads $d_k x_k-a\,x_{k+1}=\eta'_k$,
+so, with $C_k=a/d_k=P_k/(P_k+\sigma_u^2)$ and $1-C_k=(1/P_k)/d_k$,
+\[
+  x_k=\frac{\hat x_k/P_k+a\,(x_{k+1}-u_{k+1})}{d_k}
+  =(1-C_k)\,\hat x_k+C_k\,(x_{k+1}-u_{k+1})
+  =\hat x_k+C_k\bigl(x_{k+1}-(\hat x_k+u_{k+1})\bigr).
+\]
+This is the Rauch--Tung--Striebel recursion: the smoothed estimate is
+the filtered one, corrected by the gain $C_k$ times the difference
+between the smoothed $x_{k+1}$ and its prediction $\hat x_k+u_{k+1}$.
+For a block-tridiagonal system the same two sweeps apply, with matrices
+in place of the scalars.
 
 \textbf{1.2.} Every remaining row of $A$ has the form
 $(\dots,-1,\dots,+1,\dots)/\sigma$, with entries summing to zero, so
@@ -503,4 +609,8 @@ $\Lambda_{kk}$, and $\vect{\ell}$ is nonzero exactly on
 $\{x_{k-1},x_{k+1}\}\cup L_k$. Hence these variables become pairwise
 connected by one new dense factor of information
 $\vect{\ell}\vect{\ell}\T/\Lambda_{kk}$, subtracted from the original
-blocks.
+blocks. All the entries of $\vect{\ell}$ on that set are nonzero, so
+every product $\ell_i\ell_j/\Lambda_{kk}$ is nonzero: two of these
+variables that shared no factor before ($\Lambda_{ij}=0$), for instance
+$x_{k-1}$ and $x_{k+1}$, are connected afterwards, as
+\cref{prop:fillin} states.

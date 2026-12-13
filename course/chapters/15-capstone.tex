@@ -179,16 +179,18 @@ position for the three systems with a covariance; grey: the central
 
 \Cref{tab:eval} and \cref{fig:eval15} sum up Part~IV.
 \begin{itemize}[nosep]
-\item The \emph{VIO} is two orders of magnitude better than the stereo
-  VO in the true frame. It is consistent on average: its ANEES, 2.82,
+\item The \emph{VIO} is almost twenty times more accurate than the
+  stereo VO in the true frame (2.5\,cm against 46\,cm). It is consistent
+  on average: its ANEES, 2.82,
   is inside the interval, its median NEES a little below that of
   $\chi^2_3$, and no sample exceeds the 99\,\% quantile. Its NEES does
   wander over time, between about 0.1 and 10, as successive errors are
   correlated.
 \item Adding the \emph{wheels} makes it slightly less accurate and
   \emph{overconfident}: ANEES 4.80, 3\,\% of the samples beyond the 99\,\%
-  quantile. The wheels' scale error and slip are biases, which the factor
-  treats as white noise (Chapter~\ref{ch:wheels}). Inflating the
+  quantile. The wheels' slip in the turns and, to a lesser degree,
+  their radius errors are biases, which the factor treats as white noise
+  (Chapter~\ref{ch:wheels}). Inflating the
   covariance of this configuration by 1.6 brings its median NEES to that
   of $\chi^2_3$. The better fix is to estimate the biases.
 \item The \emph{full stack} is the most accurate, 0.9\,cm in the true
@@ -200,44 +202,56 @@ position for the three systems with a covariance; grey: the central
 \label{sec:health}
 
 \begin{proposition}{The normalised innovation squared}{nis}
-Let a measurement $\z=h(\vect{x})+\vect{n}$, $\vect{n}\sim\Normal(0,R)$,
-arrive while the estimator holds $\hat{\vect{x}}$ with covariance $P$, and
-let $H$ be the Jacobian of $h$ at $\hat{\vect{x}}$. If the estimator is
-consistent and the measurement model holds, then to first order the
-innovation $\vect{r}=h(\hat{\vect{x}})-\z$ is distributed as
-$\Normal(0,S)$ with $S=HPH\T+R$, and $q=\vect{r}\T S^{-1}\vect{r}$ follows
-$\chi^2_m$, $m=\dim\z$. Rejecting the measurements with $q>\chi^2_m(p)$
-then rejects a fraction $1-p$ of the good ones.
+Let a measurement $\z=h(\vect{x})+\vect{n}$, $\vect{n}\sim\Normal(0,
+\Sigma_z)$, arrive while the estimator holds $\hat{\vect{x}}$ with
+covariance $P$, and let $J_h$ be the Jacobian of $h$ at $\hat{\vect{x}}$.
+Suppose the estimator is consistent with a Gaussian error, $\hat{\vect{x}}
+-\vect{x}\sim\Normal(0,P)$, that the measurement model holds, and that
+$\vect{n}$ is independent of the estimation error. Then to first order
+the innovation $\vect{r}=h(\hat{\vect{x}})-\z$ is distributed as
+$\Normal(0,S)$ with $S=J_hPJ_h\T+\Sigma_z$, and the \emph{normalised
+innovation squared} (NIS) $\nu=\vect{r}\T S^{-1}\vect{r}$ follows
+$\chi^2_m$, $m=\dim\z$. Rejecting the measurements with $\nu>\chi^2_m(
+1-\alpha)$, the quantile of level $1-\alpha$, then rejects a fraction
+$\alpha$ of the good ones.
 \end{proposition}
 
 \begin{proof}
-$\vect{r}\approx H(\hat{\vect{x}}-\vect{x})-\vect{n}$, a sum of two
-independent zero-mean Gaussians of covariances $HPH\T$ and $R$. The rest
-is \cref{prop:nees} with $d=m$ and $n=1$.
+To first order $h(\hat{\vect{x}})\approx h(\vect{x})+J_h(\hat{\vect{x}}-
+\vect{x})$, so $\vect{r}\approx J_h(\hat{\vect{x}}-\vect{x})-\vect{n}$, a
+sum of two independent zero-mean Gaussians of covariances $J_hPJ_h\T$ and
+$\Sigma_z$, hence Gaussian with covariance $S$. The rest is
+\cref{prop:nees} with $\vect{r}$ and $S$ in the place of $\vect{e}_i$ and
+$P_i$, $d=m$ and a single sample.
 \end{proof}
 
 The stack applies this \emph{gate} to every RTK fix, with $h$ the antenna
 position of \cref{prop:gnssfactor}, $P$ the VIO's covariance of the new
-keyframe and $p=0.999$. A fix that passes becomes a GNSS factor, still
+keyframe, $\Sigma_z$ the covariance reported by the receiver and
+$1-\alpha=0.999$. A fix that passes becomes a GNSS factor, still
 with a robust kernel; one that fails is discarded and reported. The gate
 is only as good as $P$: an overconfident estimator rejects good fixes
 just when it most needs them, and a conservative one lets outliers in.
 The consistency analysis of the previous section is what makes the gate,
 and the alarm below, meaningful.
 
-The health report's alarm compares the reported horizontal $3\sigma$ with
-a tolerance, here 15\,cm, the overlap a mower can afford between
-neighbouring passes. Above it, the mower stops.
+The health report's alarm compares the reported horizontal $3\sigma$
+(three times the largest standard deviation of the horizontal position)
+with a tolerance, here 15\,cm, the overlap a mower can afford between
+neighbouring passes. Above it, the mower stops. In the code this is the
+flag \code{Report.healthy} of the stack, which is true while that
+standard deviation is below \code{sigma\_alarm}, 5\,cm by default.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch15_failure.pdf}
-\caption{Error against reported uncertainty, when things go wrong. Left
-and middle: the camera blind for 4\,s in the first turn, before the
-accelerometer bias is known, for the VIO and for VIO + wheels. Right: the
-full stack with the camera blind under the young tree, where the RTK
-solution is float and suffers multipath (the cross marks the fix that
-the gate rejected).}
+\caption{Horizontal error (blue) against the reported $3\sigma$ (red,
+dashed), when things go wrong; grey band: camera blind; dotted line: the
+alarm level of 15\,cm. Top: the camera blind for 4\,s in the first turn,
+before the accelerometer bias is known, for the VIO (left) and for VIO +
+wheels (right). Bottom: the full stack with the camera blind under the
+young tree, where the RTK solution is float and suffers multipath (the
+cross marks the fix that the gate rejected).}
 \label{fig:failure}
 \end{figure}
 
@@ -247,7 +261,11 @@ this question in mind.
 \item The VIO blind in the first turn drifts to 60\,cm, but its reported
   $3\sigma$ grows faster, to about a metre: the covariance carries the
   unresolved accelerometer bias. The alarm goes off at 15.0\,s, when the
-  error is still about 13\,cm, and the mower would stop.
+  error is still about 13\,cm, and the mower would stop. The alarm should
+  also be latched for a few keyframes: at 16.75\,s, a quarter of a
+  second after the images return, the reported $3\sigma$ is back to
+  12\,cm while the error is still 22\,cm; one keyframe later the error
+  (4\,cm) is below it again.
 \item With the wheels, the error stays at 10\,cm; the reported $3\sigma$
   is 9\,cm at that point, slightly too small, as the NEES analysis
   predicted for this configuration. No alarm, and none needed at 15\,cm.
@@ -370,9 +388,9 @@ navigation in ROS~2.
   alignment and 17.6\,cm with a 4-DoF alignment. What does each number
   measure? Which alignment is fair for a VIO, and which for a system with
   RTK-GNSS?
-\item\label{ex:15gate} With the gate at $p=0.999$ and fixes at 4\,Hz, how
-  many good fixes does a consistent stack reject in an hour of mowing?
-  Is that a problem?
+\item\label{ex:15gate} With the gate at $1-\alpha=0.999$ and fixes at
+  4\,Hz, how many good fixes does a consistent stack reject in an hour
+  of mowing? Is that a problem?
 \item\label{ex:15corr} If the NEES of the drive were
   correlated over about 5\,s, the 263 samples would be worth about 13
   independent ones. Compute the 95\,\% ANEES interval for 13 samples, and

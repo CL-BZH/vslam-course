@@ -17,36 +17,47 @@ this machinery: not the way one might expect.
 \section{Which points can be localised?}
 
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
-coordinates $\vect{x}=(u,v)$), and $w\ge0$ a window function centred on
-a candidate point, typically a Gaussian.
+coordinates $\vect{u}=(u,v)$ of Chapter~\ref{ch:cameras}), with partial
+derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)\T$, and $g\ge0$ a
+window function centred on a candidate point, typically a Gaussian.
 
 \begin{proposition}{Local autocorrelation and the structure tensor}{stensor}
 The weighted sum of squared differences between the window and a copy
 shifted by $\vect\Delta$,
 \[
-E(\vect\Delta)=\sum_{\vect{x}}w(\vect{x})\bigl(I(\vect{x}+\vect\Delta)
--I(\vect{x})\bigr)^2,
+E(\vect\Delta)=\sum_{\vect{u}}g(\vect{u})\bigl(I(\vect{u}+\vect\Delta)
+-I(\vect{u})\bigr)^2,
 \]
 satisfies $E(\vect\Delta)=\vect\Delta\T M\vect\Delta+o(\norm{\vect\Delta}
 ^2)$, where
 \[
-M=\sum_{\vect{x}}w(\vect{x})\,\nabla I(\vect{x})\nabla I(\vect{x})\T
-=\begin{pmatrix}\sum wI_u^2&\sum wI_uI_v\\\sum wI_uI_v&\sum wI_v^2
+M=\sum_{\vect{u}}g(\vect{u})\,\nabla I(\vect{u})\nabla I(\vect{u})\T
+=\begin{pmatrix}\sum gI_u^2&\sum gI_uI_v\\\sum gI_uI_v&\sum gI_v^2
 \end{pmatrix}
 \]
-is the \emph{structure tensor}. If $0\le\lambda_{\min}\le\lambda_{\max}$
-are its eigenvalues, then to second order
+is the \emph{structure tensor}. It is symmetric positive semidefinite,
+with eigenvalues
+\begin{equation}\label{eq:steig}
+\lambda_{\min},\lambda_{\max}=\tfrac12\tr M\mp
+\sqrt{\tfrac14(M_{11}-M_{22})^2+M_{12}^2}\ ,\qquad
+0\le\lambda_{\min}\le\lambda_{\max},
+\end{equation}
+and to second order
 $\min_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\min}\epsilon^2$ and
 $\max_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\max}\epsilon^2$.
 \end{proposition}
 
 \begin{proof}
-By Taylor's theorem, $I(\vect{x}+\vect\Delta)-I(\vect{x})=\nabla I(
-\vect{x})\T\vect\Delta+o(\norm{\vect\Delta})$, so each squared term is
+By Taylor's theorem, $I(\vect{u}+\vect\Delta)-I(\vect{u})=\nabla I(
+\vect{u})\T\vect\Delta+o(\norm{\vect\Delta})$, so each squared term is
 $\vect\Delta\T\nabla I\nabla I\T\vect\Delta+o(\norm{\vect\Delta}^2)$,
 and summing with the weights gives $\vect\Delta\T M\vect\Delta$. $M$ is
 a nonnegative combination of positive semidefinite rank-one matrices,
-hence positive semidefinite. For $\norm{\vect\Delta}=\epsilon$, the
+hence positive semidefinite. Its eigenvalues are the roots of
+$\lambda^2-(\tr M)\lambda+\det M=0$, namely $\tfrac12\tr M\mp
+\sqrt{\tfrac14(\tr M)^2-\det M}$, and $\tfrac14(M_{11}+M_{22})^2-
+M_{11}M_{22}+M_{12}^2=\tfrac14(M_{11}-M_{22})^2+M_{12}^2$. For
+$\norm{\vect\Delta}=\epsilon$, the
 Rayleigh quotient $\vect\Delta\T M\vect\Delta/\epsilon^2$ ranges exactly
 over $[\lambda_{\min},\lambda_{\max}]$.
 \end{proof}
@@ -67,10 +78,12 @@ With $M$ computed with a Gaussian window at every pixel:
 \item \emph{Shi--Tomasi}: response $\lambda_{\min}(M)$;
 \item \emph{Harris}: response $\det M-k(\tr M)^2=\lambda_{\min}
   \lambda_{\max}-k(\lambda_{\min}+\lambda_{\max})^2$, $k\approx0.04$,
-  which avoids the square root of the eigenvalue formula;
-\item \emph{FAST}: $p$ is a corner if, on the 16-pixel circle of radius
-  3 around it, at least $n$ ($9$ or $12$) contiguous pixels are all
-  brighter than $I(p)+t$ or all darker than $I(p)-t$. Most pixels are
+  which avoids the square root of \eqref{eq:steig};
+\item \emph{FAST}: the pixel $\vect{u}$ is a corner if, on the 16-pixel
+  circle of radius 3 around it (\cref{fig:fast}), at least $n_c$ ($9$ or
+  $12$) contiguous pixels are all brighter than $I(\vect{u})+\eta$ or
+  all darker than $I(\vect{u})-\eta$, for a contrast threshold
+  $\eta>0$. Most pixels are
   rejected after testing a handful of circle pixels, which makes FAST
   very cheap; ORB then ranks FAST corners by their Harris response.
 \end{itemize}
@@ -80,12 +93,38 @@ at a minimum distance from each other (non-maximum suppression).
 
 \begin{figure}[ht]
 \centering
+\begin{tikzpicture}[scale=0.68]
+  \foreach \x/\y in {0/3,1/3,2/2,3/1,3/0,3/-1,2/-2,1/-3,0/-3}{
+    \fill[propamber!55] (\x-0.5,\y-0.5) rectangle (\x+0.5,\y+0.5);}
+  \foreach \x/\y in {-1/-3,-2/-2,-3/-1,-3/0,-3/1,-2/2,-1/3}{
+    \fill[black!12] (\x-0.5,\y-0.5) rectangle (\x+0.5,\y+0.5);}
+  \fill[defblue!45] (-0.5,-0.5) rectangle (0.5,0.5);
+  \foreach \c in {-3.5,-2.5,...,3.5}{
+    \draw[gray,thin] (\c,-3.5) -- (\c,3.5);
+    \draw[gray,thin] (-3.5,\c) -- (3.5,\c);}
+  \foreach \x/\y [count=\i] in {0/3,1/3,2/2,3/1,3/0,3/-1,2/-2,1/-3,0/-3,
+      -1/-3,-2/-2,-3/-1,-3/0,-3/1,-2/2,-1/3}{
+    \node at (\x,\y) {\scriptsize\i};}
+  \node at (0,0) {\scriptsize$\vect{u}$};
+  \draw[defblue,densely dashed] (0,0) circle (3);
+\end{tikzpicture}
+\caption{The FAST test. The 16 pixels (numbered) met by the circle of
+radius 3 (dashed) around the candidate pixel $\vect{u}$ (blue), on a
+$7\times7$ patch. In this example the nine contiguous pixels 1 to 9 (amber) are
+all brighter than $I(\vect{u})+\eta$ and the others (grey) are not, so
+$\vect{u}$ is a corner for $n_c=9$ but not for $n_c=12$.}
+\label{fig:fast}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
 \includegraphics[width=\linewidth]{figures/ch05_textures.pdf}
 \caption{The two synthetic textures used in this chapter. The garden's
 corners concentrate on the man-made shapes; the lawn has corners
 everywhere. Third panel: the Shi--Tomasi response of the garden, high
 only at corners. Right: a patch of lawn before and after a gust of wind
-that rotates each blade about its root by $\sim11^\circ$.}
+that rotates each blade about its root by an independent random angle
+of standard deviation $0.2$\,rad ($11^\circ$).}
 \label{fig:textures}
 \end{figure}
 
@@ -100,19 +139,22 @@ lighting changes we expect.
 
 \begin{proposition}{The intensity centroid is covariant}{centroid}
 For a keypoint at the origin and the disc $D$ of radius $r$ around it,
-let $m_{pq}=\int_Du^pv^qI(u,v)\,\mathrm du\,\mathrm dv$ and
+let $m_{10}=\int_Du\,I(u,v)\,\mathrm du\,\mathrm dv$,
+$m_{01}=\int_Dv\,I(u,v)\,\mathrm du\,\mathrm dv$ and
 $\theta=\operatorname{atan2}(m_{01},m_{10})$. If the image is rotated
-about the keypoint by $\alpha$, $I'(\vect{x})=I(R_\alpha^{-1}\vect{x})$,
-then $\theta'=\theta+\alpha$ (modulo $2\pi$, when $(m_{10},m_{01})\neq
+about the keypoint by $\alpha$, giving the image
+$I'(\vect{u})=I(R_\alpha^{-1}\vect{u})$ with $R_\alpha$ the planar
+rotation of angle $\alpha$, then the angle $\theta'$ computed from $I'$
+is $\theta'=\theta+\alpha$ (modulo $2\pi$, when $(m_{10},m_{01})\neq
 \vect0$).
 \end{proposition}
 
 \begin{proof}
-Write $\vect{c}=(m_{10},m_{01})=\int_D\vect{x}\,I(\vect{x})\,
-\mathrm d\vect{x}$. With the substitution $\vect{x}=R_\alpha\vect{y}$,
+Write $\vect{c}=(m_{10},m_{01})=\int_D\vect{u}\,I(\vect{u})\,
+\mathrm d\vect{u}$. With the substitution $\vect{u}=R_\alpha\vect{y}$,
 which maps $D$ onto itself and has unit Jacobian,
 \[
-\vect{c}'=\int_D\vect{x}\,I(R_\alpha^{-1}\vect{x})\,\mathrm d\vect{x}=
+\vect{c}'=\int_D\vect{u}\,I(R_\alpha^{-1}\vect{u})\,\mathrm d\vect{u}=
 \int_DR_\alpha\vect{y}\,I(\vect{y})\,\mathrm d\vect{y}=R_\alpha\vect{c}.
 \]
 Rotating a vector by $\alpha$ adds $\alpha$ to its polar angle.
@@ -127,16 +169,18 @@ error.
 
 \begin{definition}{Steered BRIEF}{brief}
 Let $I_s$ be the image smoothed by a Gaussian, and
-$(\vect{a}_k,\vect{b}_k)$, $k=1,\dots,256$, a fixed pattern of point
+$(\vect{a}_i,\vect{b}_i)$, $i=1,\dots,256$, a fixed pattern of point
 pairs drawn once and for all from an isotropic Gaussian inside a
 $31\times31$ patch. The descriptor of a keypoint $\p$ with orientation
 $\theta$ is the bit string
 \[
-\beta_k=\bigl[\,I_s(\p+R_\theta\vect{a}_k)<I_s(\p+R_\theta\vect{b}_k)
-\,\bigr],\qquad k=1,\dots,256,
+\beta_i=\bigl[\,I_s(\p+R_\theta\vect{a}_i)<I_s(\p+R_\theta\vect{b}_i)
+\,\bigr],\qquad i=1,\dots,256,
 \]
-and descriptors are compared by the Hamming distance (the number of
-differing bits), computed with an exclusive-or and a population count.
+where $[\,\cdot\,]$ is $1$ if the inequality holds and $0$ otherwise. We
+write $\vect\beta=(\beta_1,\dots,\beta_{256})$. Descriptors are compared by
+the Hamming distance (the number of differing bits), computed with an
+exclusive-or and a population count.
 \end{definition}
 
 Two properties make BRIEF attractive on a small computer. It is cheap:
@@ -153,12 +197,14 @@ bits.
 \subsection{Matching}
 
 \begin{definition}{Matching with the ratio test}{matching}
-For each descriptor $\vect{d}$ of image~0, let $\vect{d}_1'$ and
-$\vect{d}_2'$ be its nearest and second-nearest neighbours in image~1.
-Accept the pair $(\vect{d},\vect{d}_1')$ if
-$\mathrm{dist}(\vect{d},\vect{d}_1')<\tau\,\mathrm{dist}(\vect{d},
-\vect{d}_2')$ (Lowe's ratio test, $\tau\approx0.8$) and, optionally, if
-$\vect{d}$ is also the nearest neighbour of $\vect{d}_1'$ in image~0
+For each descriptor $\vect\beta$ of image~0, let $\vect\beta_1'$ and
+$\vect\beta_2'$ be its nearest and second-nearest neighbours in image~1
+for the Hamming distance $\mathrm{dist}$.
+Accept the pair $(\vect\beta,\vect\beta_1')$ if
+$\mathrm{dist}(\vect\beta,\vect\beta_1')<\tau\,\mathrm{dist}(\vect\beta,
+\vect\beta_2')$ (the ratio test of Lowe, 2004, in the References, with
+$\tau\approx0.8$) and, optionally, if
+$\vect\beta$ is also the nearest neighbour of $\vect\beta_1'$ in image~0
 (mutual consistency).
 \end{definition}
 
@@ -199,14 +245,14 @@ points instead of re-detecting and matching them.
 
 \begin{proposition}{Lucas--Kanade is Gauss--Newton}{lk}
 Let $W$ be a window around a point of $I_0$, and seek the displacement
-$\vect{d}$ minimising $E(\vect{d})=\sum_{\vect{x}\in W}\bigl(I_1(
-\vect{x}+\vect{d})-I_0(\vect{x})\bigr)^2$ (brightness constancy). One
-Gauss--Newton step from $\vect{d}$, with $\nabla I_1(\vect{x}+\vect{d})$
-approximated by $\nabla I_0(\vect{x})$, solves
+$\vect{d}$ minimising $E(\vect{d})=\sum_{\vect{u}\in W}\bigl(I_1(
+\vect{u}+\vect{d})-I_0(\vect{u})\bigr)^2$ (brightness constancy). One
+Gauss--Newton step from $\vect{d}$, with $\nabla I_1(\vect{u}+\vect{d})$
+approximated by $\nabla I_0(\vect{u})$, solves
 \begin{equation}\label{eq:lk}
-M\,\vect\delta=-\sum_{\vect{x}\in W}\nabla I_0(\vect{x})\bigl(I_1(
-\vect{x}+\vect{d})-I_0(\vect{x})\bigr),\qquad
-M=\sum_{\vect{x}\in W}\nabla I_0\nabla I_0\T,
+M\,\vect\delta=-\sum_{\vect{u}\in W}\nabla I_0(\vect{u})\bigl(I_1(
+\vect{u}+\vect{d})-I_0(\vect{u})\bigr),\qquad
+M=\sum_{\vect{u}\in W}\nabla I_0\nabla I_0\T,
 \end{equation}
 the structure tensor of the window (with a box window). The step is
 uniquely defined if and only if the gradients in $W$ are not all
@@ -215,9 +261,9 @@ gradient direction is determined (the \emph{aperture problem}).
 \end{proposition}
 
 \begin{proof}
-The residuals are $r_{\vect{x}}(\vect{d})=I_1(\vect{x}+\vect{d})-I_0(
-\vect{x})$, with Jacobian rows $\nabla I_1(\vect{x}+\vect{d})\T\approx
-\nabla I_0(\vect{x})\T$. The Gauss--Newton normal equations
+The residuals are $r_{\vect{u}}(\vect{d})=I_1(\vect{u}+\vect{d})-I_0(
+\vect{u})$, with Jacobian rows $\nabla I_1(\vect{u}+\vect{d})\T\approx
+\nabla I_0(\vect{u})\T$. The Gauss--Newton normal equations
 \eqref{eq:gn} are then \eqref{eq:lk}. $M$ is singular if and only if
 there is $\vect{n}\neq\vect0$ with $\vect{n}\T M\vect{n}=\sum(\nabla I_0
 \T\vect{n})^2=0$, i.e.\ every gradient in $W$ is orthogonal to
@@ -230,8 +276,9 @@ component is unobservable.
 The same matrix decides whether a point is a good corner and whether it
 can be tracked: Shi and Tomasi called their detector ``good features to
 track'' for exactly this reason. Like any Gauss--Newton method,
-Lucas--Kanade converges only from close enough: in practice, for
-displacements smaller than about half the window. A Gaussian pyramid
+Lucas--Kanade converges only from close enough: in the experiment of
+\cref{fig:lk}, with a $15\times15$ window, for displacements up to about
+$12$\,px. A Gaussian pyramid
 extends the range: at level $\ell$ of a pyramid of half-resolution
 images a displacement $\vect{d}$ becomes $\vect{d}/2^\ell$; solve at the
 coarsest level, double, and refine on the next finer one
@@ -243,8 +290,10 @@ coarsest level, double, and refine on the next finer one
 \includegraphics[width=0.75\linewidth]{figures/ch05_lk.pdf}
 \caption{Median tracking error of Lucas--Kanade with a $15\times15$
 window on the garden texture, for a pure translation of growing size.
-A single level fails beyond about 8\,px; four levels reach 32\,px with
-the same sub-pixel accuracy.}
+A single level degrades beyond 8\,px ($0.07$\,px of error at 8\,px,
+$0.2$\,px at 12\,px) and fails between 12 and 16\,px; three or four
+levels reach 32\,px with a sub-pixel accuracy ($0.03$\,px), two levels
+do not. The dotted line marks $0.1$\,px.}
 \label{fig:lk}
 \end{figure}
 
@@ -281,9 +330,11 @@ probability $w$, independently, so the sample is clean with probability
 $w^s$ (without replacement the probability is $\prod_{i<s}\frac{wn-i}
 {n-i}$, which tends to $w^s$ as $n\to\infty$). The $N$ samples are
 independent, so all are contaminated with probability $(1-w^s)^N$. We
-need $(1-w^s)^N\le1-p$; take logarithms, both of which are negative.
+need $(1-w^s)^N\le1-p$, that is, $N\log(1-w^s)\le\log(1-p)$; dividing by
+$\log(1-w^s)<0$ reverses the inequality and gives \eqref{eq:ransacN}.
 \end{proof}
 
+For $p=0.99$, the smallest such $N$ is:
 \begin{center}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -385,7 +436,10 @@ E.~Rosten and T.~Drummond, ``Machine learning for high-speed corner
 detection'' (FAST), ECCV 2006; M.~Calonder et al., ``BRIEF: binary
 robust independent elementary features'', ECCV 2010; E.~Rublee et al.,
 ``ORB: an efficient alternative to SIFT or SURF'', ICCV 2011;
-B.~D.~Lucas and T.~Kanade, 1981, and S.~Baker and I.~Matthews, ``Lucas--
+D.~G.~Lowe, ``Distinctive image features from scale-invariant
+keypoints'', IJCV 2004 (the ratio test); B.~D.~Lucas and T.~Kanade,
+``An iterative image registration technique with an application to
+stereo vision'', IJCAI 1981, and S.~Baker and I.~Matthews, ``Lucas--
 Kanade 20 years on'', IJCV 2004; M.~A.~Fischler and R.~C.~Bolles,
 ``Random sample consensus'', CACM 1981. In C++: OpenCV's
 \code{ORB}, \code{FastFeatureDetector}, \code{goodFeaturesToTrack},
@@ -398,14 +452,15 @@ image.
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{enumerate}[label=\textbf{5.\arabic*},ref=5.\arabic*]
-\item\label{ex:5harris} Write $r=\lambda_{\min}/\lambda_{\max}$. Show
-  that the Harris response is positive exactly when $r$ exceeds a
+\item\label{ex:5harris} Write $q=\lambda_{\min}/\lambda_{\max}$ (with
+  $\lambda_{\max}>0$). Show
+  that the Harris response is positive exactly when $q$ exceeds a
   threshold depending only on $k$, and compute it for $k=0.04$.
 \item\label{ex:5affine} Show that the BRIEF bits are unchanged when the
   image is replaced by $aI+b$ with $a>0$. Why is the invariance only
   approximate for a gamma change $I\mapsto I^\gamma$?
 \item\label{ex:5aperture} Let $I_0(u,v)=f(u)$ (vertical stripes) and
-  $I_1(\vect{x})=I_0(\vect{x}-\vect{d})$. Compute $M$ in
+  $I_1(\vect{u})=I_0(\vect{u}-\vect{d})$. Compute $M$ in
   \eqref{eq:lk}, and show which component of $\vect{d}$ Lucas--Kanade can
   recover.
 \item\label{ex:5ransac} A front-end produces matches with $w=0.4$. How
@@ -416,17 +471,17 @@ image.
 \subsection*{Solutions}
 
 \textbf{5.1.} Divide by $\lambda_{\max}^2>0$: the response is positive
-iff $r-k(1+r)^2>0$, i.e.\ $kr^2-(1-2k)r+k<0$. The roots of this
-quadratic are $r_\pm=\bigl(1-2k\pm\sqrt{1-4k}\bigr)/(2k)$, with
-$r_-r_+=1$, so on $[0,1]$ the condition is $r>r_-$. For $k=0.04$,
-$r_-=0.0436$: Harris accepts a point when its weaker direction carries
-at least about 4\,\% of the gradient energy of the stronger one.
+iff $q-k(1+q)^2>0$, i.e.\ $kq^2-(1-2k)q+k<0$. The roots of this
+quadratic are $q_\pm=\bigl(1-2k\pm\sqrt{1-4k}\bigr)/(2k)$, with $q_-q_+=1$,
+so $q_-\le1\le q_+$ and on $[0,1]$ the condition is $q>q_-$. For $k=0.04$,
+$q_-=0.0436$: Harris accepts a point when its weaker direction carries at
+least about 4\,\% of the gradient energy of the stronger one.
 
 \textbf{5.2.} Gaussian smoothing is linear and its kernel integrates to
-one, so $(aI+b)_s=aI_s+b$, and $aI_s(\vect{x})+b<aI_s(\vect{y})+b$ iff
-$I_s(\vect{x})<I_s(\vect{y})$ when $a>0$. For $g(I)=I^\gamma$,
-$g(I)_s\neq g(I_s)$ because smoothing does not commute with a nonlinear
-map; but $g$ is increasing, so comparisons between pixels whose
+one, so $(aI+b)_s=aI_s+b$, and $aI_s(\vect{u})+b<aI_s(\vect{y})+b$ iff
+$I_s(\vect{u})<I_s(\vect{y})$ when $a>0$. For $h(I)=I^\gamma$,
+$h(I)_s\neq h(I_s)$ because smoothing does not commute with a nonlinear
+map; but $h$ is increasing, so comparisons between pixels whose
 smoothed values are not too close are still preserved, and only bits
 from nearly equal pairs can flip.
 

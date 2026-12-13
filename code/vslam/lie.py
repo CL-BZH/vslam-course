@@ -70,14 +70,17 @@ def so3_exp(phi: np.ndarray) -> np.ndarray:
 def so3_log(R: np.ndarray) -> np.ndarray:
     """Rotation vector phi with |phi| in [0, pi] such that Exp(phi) = R."""
     cos_t = np.clip(0.5 * (np.trace(R) - 1.0), -1.0, 1.0)
-    theta = np.arccos(cos_t)
     w = vee(R - R.T)  # = 2 sin(theta) * axis
+    n = np.linalg.norm(w)  # = 2 sin(theta)
+    # The angle from its sine AND its cosine: arccos(cos_t) alone loses
+    # half of the digits near 0 and near pi, where the cosine is flat.
+    theta = np.arctan2(0.5 * n, cos_t)
     if theta < _SMALL:
         # R - R^T = 2 A hat(phi), and A ~ 1 - t^2/6 here.
         A, _, _ = _coeffs(theta)
         return w / (2.0 * A)
     if np.pi - theta > 1e-6:
-        return theta / (2.0 * np.sin(theta)) * w
+        return theta * w / n
     # Near pi, sin(theta) ~ 0: read the axis from the symmetric part,
     # sym(R) = cos(t) I + (1 - cos t) a a^T, and fix its sign with w.
     aaT = (0.5 * (R + R.T) - cos_t * np.eye(3)) / (1.0 - cos_t)
@@ -106,16 +109,17 @@ def so3_left_jacobian(phi: np.ndarray) -> np.ndarray:
 def so3_right_jacobian_inv(phi: np.ndarray) -> np.ndarray:
     """J_r(phi)^{-1} = I + hat(phi)/2 + D hat(phi)^2.
 
-    D = 1/t^2 - (1 + cos t) / (2 t sin t). Log(Exp(phi) Exp(d)) ~=
+    D = 1/t^2 - cot(t/2) / (2 t). Log(Exp(phi) Exp(d)) ~=
     phi + J_r(phi)^{-1} d. Singular at t = 2 pi (never reached by Log).
+    cot(t/2) equals (1 + cos t) / sin t but, unlike that quotient, is
+    not 0/0 at t = pi.
     """
     theta = np.linalg.norm(phi)
     if theta < _SMALL:
         t2 = theta * theta
         D = 1.0 / 12.0 + t2 / 720.0
     else:
-        D = (1.0 / theta**2
-             - (1.0 + np.cos(theta)) / (2.0 * theta * np.sin(theta)))
+        D = 1.0 / theta**2 - 1.0 / (2.0 * theta * np.tan(0.5 * theta))
     K = hat(phi)
     return np.eye(3) + 0.5 * K + D * (K @ K)
 

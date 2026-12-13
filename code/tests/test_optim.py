@@ -154,7 +154,7 @@ def test_calibration_refinement():
     est, poses, res = calib.calibrate(board, [u for _, u in views], 752,
                                       480, sigma=0.2)
     assert res.converged
-    # errors consistent with the Laplace covariance (Proposition 4.12)
+    # errors consistent with the Laplace covariance (Proposition 4.14)
     pb = calib.CalibrationProblem(board, [u for _, u in views], 0.2, 752,
                                   480, fix_k3=True)
     sig = np.sqrt(np.diag(optim.covariance(pb, res.x))[:8])

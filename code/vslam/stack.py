@@ -8,7 +8,10 @@ One object that runs, for every keyframe:
    a GNSS factor (robust kernel as a second line of defence) and the
    window is re-optimised;
 3. a health report: the position covariance, the visual support, the
-   GNSS decision, and a flag that a mower would use to stop.
+   GNSS decision, and a flag that a mower would use to stop. The flag
+   is raised while the largest horizontal standard deviation of the
+   position is below `sigma_alarm`; the default, 5 cm, is the alarm of
+   Chapter 15: a reported horizontal 3 sigma above 15 cm.
 """
 
 from __future__ import annotations
@@ -48,7 +51,7 @@ def yaw_variance(s: vio.KFState, C: np.ndarray) -> float:
 class LocalisationStack:
     def __init__(self, stereo, T_bc, params, lever: np.ndarray,
                  wheels: bool = True, gnss: bool = True,
-                 gate: float | None = 0.999, sigma_alarm: float = 0.10,
+                 gate: float | None = 0.999, sigma_alarm: float = 0.05,
                  inflate: float = 1.0, gnss_kernel=Cauchy(2.0),
                  **vio_kw) -> None:
         self.vio = vio.SlidingWindowVIO(stereo, T_bc, params, **vio_kw)

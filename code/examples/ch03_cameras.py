@@ -129,7 +129,7 @@ def fig_stereo(outdir: Path) -> None:
             mc.append(depths.std())
         ax.plot(Zs, mc, "o", color=col, ms=4)
     ax.axvspan(0.5, 10, color="tab:green", alpha=0.06)
-    ax.text(0.7, 0.9 * ax.get_ylim()[1], "useful range on a lawn",
+    ax.text(0.7, 0.9 * ax.get_ylim()[1], "depths of interest on a lawn",
             color="tab:green", fontsize=8)
     ax.set_xlabel("depth $Z$ [m]")
     ax.set_ylabel("$\\sigma_Z$ [m]")

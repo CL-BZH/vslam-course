@@ -36,6 +36,13 @@ from ch14_fusion import sensors, LEVER, ENC_RATE  # noqa: E402
 from ch11_maps import keyframe_clouds, scores, draw, SPEC, EXTENT  # noqa
 from ch11_maps import CMAP  # noqa: E402
 
+# Figures are drawn at the size at which they are printed (the text is
+# 6.3 in wide), so that their lettering is read at its nominal size.
+TEXTWIDTH = 6.3
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 8,
+                     "axes.labelsize": 8, "legend.fontsize": 7,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7})
+
 
 def run_stack(m, P, data, S, Tbc, ts, frames, sens, wheels=True, gnss=True,
               gate=0.999, blind=None, t_end=None, inflate=1.0):
@@ -148,7 +155,8 @@ def main() -> None:
         print(f"{name}: inflation for a median NEES of chi2(3): "
               f"{np.median(ne) / chi2.ppf(0.5, 3):.2f}")
 
-    fig, ax = plt.subplots(1, 2, figsize=(12, 3.9))
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
+                           layout="constrained")
     ax[0].semilogy(tvo, 100 * np.linalg.norm(pvo - gvo, axis=1),
                    color="tab:orange", lw=0.8, label="stereo VO")
     for (name, (_, (t, e, ne, _))), c in zip(res.items(),
@@ -159,22 +167,24 @@ def main() -> None:
         ax[1].semilogy(t, ne, ".", ms=2, color=c, label=name)
     ax[0].set_xlabel("time [s]")
     ax[0].set_ylabel("position error [cm]")
-    ax[0].legend(fontsize=7)
+    ax[0].legend(fontsize=6, ncol=2, loc="lower right")
     a, b = chi2.ppf([0.025, 0.975], 3)
     ax[1].axhspan(a, b, color="0.9", label=r"95 % of $\chi^2_3$")
     ax[1].axhline(3, color="k", lw=0.6)
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("NEES of the position")
-    ax[1].legend(fontsize=7, markerscale=4, loc="upper right")
-    fig.tight_layout()
+    ax[1].legend(fontsize=6, markerscale=4, loc="lower right", ncol=2)
     fig.savefig(out / "ch15_eval.pdf")
 
     # ---------------------------------------------------- failures
-    fig, ax = plt.subplots(1, 3, figsize=(15, 3.8))
+    fig = plt.figure(figsize=(TEXTWIDTH, 5.2), layout="constrained")
+    gs = fig.add_gridspec(2, 2)
+    ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]),
+          fig.add_subplot(gs[1, :])]
     for a_, (name, kw, blind, t_end) in zip(ax, [
-            ("VIO, camera blind in the first turn",
+            ("VIO, blind in the first turn",
              dict(wheels=False, gnss=False), (12.5, 16.5), 20.0),
-            ("VIO + wheels, camera blind in the first turn",
+            ("VIO + wheels, blind in the first turn",
              dict(wheels=True, gnss=False), (12.5, 16.5), 20.0),
             ("full stack, camera blind under the tree",
              dict(wheels=True, gnss=True), (5.5, 9.5), 14.0)]):
@@ -194,17 +204,31 @@ def main() -> None:
                     a_.plot(r.t, 100 * np.sqrt(r.cov_p[0, 0]) * 3, "kx",
                             ms=6)
             a_.plot([], [], "kx", label="GNSS fix rejected by the gate")
-        a_.set_title(name, fontsize=9)
+        a_.set_title(name)
         a_.set_xlabel("time [s]")
         a_.set_ylabel("cm")
-        a_.legend(fontsize=6.5, loc="upper left")
         kb = (t >= blind[0]) & (t <= blind[1] + 0.3)
-        alarm = t[(3 * sh > 0.15)]
+        # the alarm is the health flag of the stack (3 sigma > 15 cm)
+        healthy = np.array([r.healthy for r in st.reports])
+        assert np.array_equal(healthy, 3 * sh < 0.15)
+        alarm = t[~healthy]
         print(f"{name}: max error {100 * eh[kb].max():.1f} cm, reported "
               f"3 sigma {300 * sh[kb][np.argmax(eh[kb])]:.1f} cm there; "
+              f"3 sigma at most {300 * sh.max():.0f} cm; "
               f"alarm (3 sigma > 15 cm) from "
-              f"{alarm.min() if len(alarm) else 'never'}")
-    fig.tight_layout()
+              f"{alarm.min() if len(alarm) else 'never'}"
+              + (f" to {alarm.max()}, error {100 * eh[~healthy][0]:.1f} cm"
+                 f" at its start" if len(alarm) else ""))
+        print("  after the blackout (t, error, reported 3 sigma [cm]):",
+              ", ".join(f"({t[k]:.2f}, {100 * eh[k]:.1f}, "
+                        f"{300 * sh[k]:.1f})"
+                        for k in np.nonzero((t >= blind[1] - 0.3)
+                                            & (t <= blind[1] + 1.0))[0]))
+        for r in st.reports:
+            if r.gnss == "rejected":
+                print(f"  t = {r.t:5.2f} s: fix rejected, NIS {r.nis:.1f}")
+    h_, l_ = ax[2].get_legend_handles_labels()
+    fig.legend(h_, l_, loc="outside lower center", ncol=3)
     fig.savefig(out / "ch15_failure.pdf")
 
     # ---------------------------------------------------- the map
@@ -220,8 +244,9 @@ def main() -> None:
     print("map from the stack's poses:", sc)
     mow = maps.coarsen(cls, 10)
     text = maps.to_lawn_text(mow, start=(3, 3))
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.6))
-    draw(ax[0], cls, f"mowing map (stack poses): lawn found "
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.0),
+                           layout="constrained")
+    draw(ax[0], cls, f"mowing map (stack poses):\nlawn found "
          f"{100 * sc['lawn found']:.0f} %, wrongly mowable "
          f"{sc['obstacle -> mowable'] + sc['not lawn -> mowable']}")
     x0, y0 = SPEC.x0, SPEC.y0
@@ -236,15 +261,14 @@ def main() -> None:
         ax[1].plot(x0 + cols - 0.5, y0 + (Hc - rows_) + 0.5, "-",
                    color="tab:blue", lw=1.2)
         md = r.metrics.as_dict()
-        ax[1].set_title(f"planner grid (1 m cells) and STC path: "
+        ax[1].set_title(f"planner grid (1 m cells) and STC path:\n"
                         f"{md['coverage_%']:.0f} % covered in {md['steps']} "
-                        f"moves", fontsize=9)
+                        f"moves")
         print("STC:", r.metrics.as_dict())
     except ImportError:
-        ax[1].set_title("planner grid (1 m cells)", fontsize=9)
+        ax[1].set_title("planner grid (1 m cells)")
     ax[1].set_xlabel("x [m]")
     ax[1].set_ylabel("y [m]")
-    fig.tight_layout()
     fig.savefig(out / "ch15_map.pdf")
     print(f"{mow.sum()} mowable planner cells")
     print("figures written to", out)

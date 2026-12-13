@@ -9,6 +9,9 @@ from vslam import lie
 RNG = np.random.default_rng(42)
 ANGLES = [0.0, 1e-9, 1e-5, 1e-3 * 0.999, 1e-3 * 1.001, 0.3, 1.5, 3.0,
           np.pi - 1e-4, np.pi - 1e-8]
+# Just below pi, on either side of the switch of so3_log at pi - 1e-6.
+NEAR_PI = [np.pi - d for d in (1e-2, 1e-3, 1e-4, 1e-5, 3e-6, 1.1e-6,
+                               0.9e-6, 1e-7, 1e-8)]
 
 
 def random_axis() -> np.ndarray:
@@ -59,6 +62,31 @@ def test_so3_exp_matches_expm_and_is_rotation(theta):
 def test_so3_log_inverts_exp(theta):
     phi = theta * random_axis()
     assert np.allclose(lie.so3_log(lie.so3_exp(phi)), phi, atol=1e-7)
+
+
+@pytest.mark.parametrize("theta", NEAR_PI)
+def test_so3_log_near_pi(theta):
+    """Log(Exp(phi)) = phi to 1e-9 for angles just below pi (the arccos
+    formula alone was wrong by up to 1e-3 rad for pi - theta ~ 1e-6)."""
+    for _ in range(20):
+        phi = theta * random_axis()
+        assert np.allclose(lie.so3_log(lie.so3_exp(phi)), phi, atol=1e-9)
+
+
+@pytest.mark.parametrize("theta", NEAR_PI)
+def test_se3_log_near_pi(theta):
+    xi = np.concatenate([RNG.normal(size=3), theta * random_axis()])
+    assert np.allclose(lie.se3_log(lie.se3_exp(xi)), xi, atol=1e-8)
+
+
+@pytest.mark.parametrize("theta", [np.pi - 1e-4, np.pi - 1e-8, np.pi,
+                                   np.pi + 1e-8, 4.0, 6.0])
+def test_right_jacobian_inv_near_and_beyond_pi(theta):
+    """The cot(theta/2) form is exact through theta = pi, up to 2 pi."""
+    phi = theta * random_axis()
+    Jr = lie.so3_right_jacobian(phi)
+    assert np.allclose(Jr @ lie.so3_right_jacobian_inv(phi), np.eye(3),
+                       atol=1e-13)
 
 
 def test_so3_log_at_pi():

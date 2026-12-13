@@ -20,15 +20,74 @@ Jacobian is the most common reason a SLAM back-end silently diverges.
 \section{Rotations}
 
 \begin{definition}{Special orthogonal group}{so3}
-$\SO3=\{R\in\R^{3\times3}: R\T R=I,\ \det R=1\}$. With matrix
-multiplication it is a group: closed under products and inverses
-($R^{-1}=R\T$), with identity $I$. A rotation $R_{ab}$ maps coordinates
-of a vector expressed in frame $b$ to its coordinates in frame $a$:
-$\vect{v}_a=R_{ab}\vect{v}_b$.
+$\SO3=\{R\in\R^{3\times3}: R\T R=I,\ \det R=1\}$. Its elements are
+called \emph{rotations}. A \emph{frame} is an origin with three
+orthonormal axes forming a right-handed basis. For two frames $a$ and
+$b$, $R_{ab}$ denotes the matrix whose columns are the axes of $b$
+written in the coordinates of $a$; it maps the coordinates of a vector
+expressed in frame $b$ to its coordinates in frame $a$:
+$\vect{v}_a=R_{ab}\vect{v}_b$ (\cref{fig:frames}).
 \end{definition}
 
-$\SO3$ is a smooth 3-dimensional submanifold of $\R^{9}$: nine entries
-subject to six independent constraints ($R\T R=I$ is symmetric). Three
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=1.15]
+  \draw[->,thick] (0,0) -- (3,0) node[below] {$x_a$};
+  \draw[->,thick] (0,0) -- (0,3) node[left] {$y_a$};
+  \draw[->,thick,defblue] (0,0) -- (30:3) node[right] {$x_b$};
+  \draw[->,thick,defblue] (0,0) -- (120:3) node[above] {$y_b$};
+  \draw[->,very thick,thmred] (0,0) -- (70:2.6)
+    node[above right] {$\vect{v}$};
+  \draw[densely dashed] (70:2.6) -- ({2.6*cos(70)},0);
+  \draw[densely dashed] (70:2.6) -- (0,{2.6*sin(70)});
+  \draw[densely dashed,defblue] (70:2.6) -- (30:{2.6*cos(40)});
+  \draw[densely dashed,defblue] (70:2.6) -- (120:{2.6*sin(40)});
+  \draw[->] (1.2,0) arc[start angle=0,end angle=30,radius=1.2];
+  \node at (15:1.45) {$\alpha$};
+\end{tikzpicture}
+\caption{Two frames with the same origin, seen along their common third
+axis: frame $b$ (blue) is frame $a$ (black) turned by the angle
+$\alpha$. The same vector $\vect{v}$ (red) has the coordinates
+$\vect{v}_a$ on the black axes and $\vect{v}_b$ on the blue ones (dashed
+projections), and $\vect{v}_a=R_{ab}\vect{v}_b$, where the columns of
+$R_{ab}$ are the blue axes written in the black frame: here
+$(\cos\alpha,\sin\alpha,0)$, $(-\sin\alpha,\cos\alpha,0)$ and
+$(0,0,1)$.}
+\label{fig:frames}
+\end{figure}
+
+\begin{lemma}{$\SO3$ is a group}{so3group}
+With matrix multiplication, $\SO3$ is a group with neutral element $I$,
+and $R^{-1}=R\T$ for every $R\in\SO3$. Moreover $R_{ab}\in\SO3$,
+$R_{ba}=R_{ab}\T$ and $R_{ac}=R_{ab}R_{bc}$ for frames $a$, $b$, $c$.
+\end{lemma}
+
+\begin{proof}
+$I\in\SO3$. If $R_1,R_2\in\SO3$ then $(R_1R_2)\T R_1R_2=R_2\T R_1\T
+R_1R_2=R_2\T R_2=I$ and $\det(R_1R_2)=\det R_1\det R_2=1$, so
+$R_1R_2\in\SO3$. If $R\in\SO3$, then $R\T R=I$ says that $R$ is
+invertible with $R^{-1}=R\T$; and $R\T\in\SO3$ because $(R\T)\T R\T=
+RR\T=RR^{-1}=I$ and $\det R\T=\det R=1$. For frames: the columns of
+$R_{ab}$ are orthonormal, which is $R_{ab}\T R_{ab}=I$, hence
+$\det R_{ab}=\pm1$, and the sign is $+$ because the axes of $b$ form a
+right-handed basis. From $\vect{v}_a=R_{ab}\vect{v}_b$ we get
+$\vect{v}_b=R_{ab}\T\vect{v}_a$, so $R_{ba}=R_{ab}\T$; and
+$\vect{v}_a=R_{ab}\vect{v}_b=R_{ab}R_{bc}\vect{v}_c$ for every
+$\vect{v}$, so $R_{ac}=R_{ab}R_{bc}$.
+\end{proof}
+
+$\SO3$ is a smooth 3-dimensional submanifold of $\R^{3\times3}=\R^{9}$:
+nine entries subject to six independent constraints (the matrix
+$R\T R-I$ is symmetric, so $R\T R=I$ is six scalar equations).
+``Independent'' means that the differential of $g(R)=R\T R-I$, from
+$\R^{3\times3}$ to the symmetric matrices, is surjective at every $R$
+with $R\T R=I$: this differential is $A\mapsto A\T R+R\T A$, and it
+reaches any symmetric $S$ at $A=\tfrac12RS$, since
+$\tfrac12(S R\T R+R\T RS)=S$. The set $\{R:R\T R=I\}$ is therefore a
+submanifold of dimension $9-6=3$ (companion book, chapter
+\emph{Submanifolds of an Affine Space}, theorem \emph{Spheres,
+orthogonal groups, Stiefel manifolds}, case $k=n$), and $\SO3$ is its
+open subset $\det R>0$, the determinant being $\pm1$ on it. Three
 degrees of freedom, but no global parametrisation by $\R^3$ without
 singularities (Euler angles have gimbal lock). We will never use a
 global parametrisation; we will use \emph{local} ones around the current
@@ -53,7 +112,9 @@ For $\vect{a},\vect{b}\in\R^3$ and $R\in\SO3$:
 \item $(\hatop{\vect{a}})^2=\vect{a}\vect{a}\T-\norm{\vect{a}}^2I$;
 \item $(\hatop{\vect{a}})^3=-\norm{\vect{a}}^2\,\hatop{\vect{a}}$;
 \item $R(\vect{a}\times\vect{b})=(R\vect{a})\times(R\vect{b})$;
-\item $R\,\hatop{\vect{a}}\,R\T=\hatop{(R\vect{a})}$.
+\item $R\,\hatop{\vect{a}}\,R\T=\hatop{(R\vect{a})}$;
+\item $\hatop{\vect{a}}\hatop{\vect{b}}-\hatop{\vect{b}}\hatop{\vect{a}}
+  =\hatop{(\vect{a}\times\vect{b})}$.
 \end{enumerate}
 \end{lemma}
 
@@ -72,7 +133,17 @@ $\det R\T=1$, this equals $\det[\vect{w},R\vect{a},R\vect{b}]=
 arbitrary, (iv) follows. (v) For any $\vect{b}$, by (iv) applied to
 $\vect{a}$ and $R\T\vect{b}$:
 $R\,\hatop{\vect{a}}R\T\vect{b}=R(\vect{a}\times R\T\vect{b})=
-(R\vect{a})\times\vect{b}$.
+(R\vect{a})\times\vect{b}$. (vi) For any $\vect{c}$, the BAC--CAB rule
+gives $\hatop{\vect{a}}\hatop{\vect{b}}\vect{c}=\vect{a}\times(\vect{b}
+\times\vect{c})=\vect{b}(\vect{a}\T\vect{c})-\vect{c}(\vect{a}\T
+\vect{b})$, so $\hatop{\vect{a}}\hatop{\vect{b}}=\vect{b}\vect{a}\T-
+(\vect{a}\T\vect{b})I$. Exchanging $\vect{a}$ and $\vect{b}$ and
+subtracting, $\hatop{\vect{a}}\hatop{\vect{b}}-\hatop{\vect{b}}
+\hatop{\vect{a}}=\vect{b}\vect{a}\T-\vect{a}\vect{b}\T$. On the other
+hand $(\vect{a}\times\vect{b})\times\vect{c}=-\vect{c}\times(\vect{a}
+\times\vect{b})=-\vect{a}(\vect{c}\T\vect{b})+\vect{b}(\vect{c}\T
+\vect{a})=(\vect{b}\vect{a}\T-\vect{a}\vect{b}\T)\vect{c}$, again by
+BAC--CAB. The two matrices agree on every $\vect{c}$.
 \end{proof}
 
 Note that (iv) uses $\det R=+1$: a reflection reverses cross products.
@@ -104,7 +175,8 @@ velocity $\hatop{\vect{a}}$ at $t=0$. The vector space $\so3$, equipped
 with the commutator $[A,B]=AB-BA$, is the \emph{Lie algebra} of $\SO3$.
 Through hat and vee we identify it with $\R^3$, and then the
 commutator is just the cross product:
-$[\hatop{\vect{a}},\hatop{\vect{b}}]=\hatop{(\vect{a}\times\vect{b})}$.
+$[\hatop{\vect{a}},\hatop{\vect{b}}]=\hatop{(\vect{a}\times\vect{b})}$
+by \cref{lem:hatid}(vi).
 
 \section{The exponential and the logarithm}
 
@@ -129,9 +201,22 @@ $K^{2m+1}=(-1)^mK$ and $K^{2m+2}=(-1)^mK^2$ for $m\ge0$. Splitting the
 \Bigr)K+\Bigl(\sum_{m\ge0}\frac{(-1)^m\theta^{2m+2}}{(2m+2)!}\Bigr)K^2
 =I+\sin\theta\,K+(1-\cos\theta)K^2 .
 \]
-Substituting $K=\hatop{\bphi}/\theta$ gives \eqref{eq:rodrigues}. For
-membership in $\SO3$: $\exp(S)\T=\exp(S\T)=\exp(-S)=\exp(S)^{-1}$ for
-skew $S$, and $\det\exp(S)=e^{\tr S}=e^0=1$.
+Substituting $K=\hatop{\bphi}/\theta$ gives \eqref{eq:rodrigues}.
+
+For membership in $\SO3$, let $R=\Exp(\bphi)=I+\sin\theta\,K+
+(1-\cos\theta)K^2$. Since $K\T=-K$ and $(K^2)\T=K^2$, we have
+$R\T=I-\sin\theta\,K+(1-\cos\theta)K^2$, and, all these matrices being
+polynomials in $K$ (so they commute), with $K^4=-K^2$,
+\begin{align*}
+R\T R&=\bigl(I+(1-\cos\theta)K^2\bigr)^2-\sin^2\theta\,K^2\\
+&=I+\bigl(2(1-\cos\theta)-(1-\cos\theta)^2-\sin^2\theta\bigr)K^2=I,
+\end{align*}
+because $2(1-\cos\theta)-(1-2\cos\theta+\cos^2\theta)-\sin^2\theta=
+1-\cos^2\theta-\sin^2\theta=0$. Hence $\det R=\pm1$. The map
+$\bphi\mapsto\det\Exp(\bphi)$ is continuous on $\R^3$ (the exponential
+series converges uniformly on bounded sets), takes its values in
+$\{-1,+1\}$, and equals $1$ at $\bphi=\vect0$; $\R^3$ being connected,
+it is constant, equal to $1$.
 \end{proof}
 
 \begin{inwords}
@@ -183,26 +268,56 @@ $\theta=\pi$, $R=I+2K^2=2\vect{a}\vect{a}\T-I$, and $\Exp(\pi\vect{a})=
 \Exp(-\pi\vect{a})$.
 \end{proof}
 
-Numerically, \eqref{eq:log} is ill-conditioned near $\theta=0$ (use
-$\veeop{(R-R\T)}=2\frac{\sin\theta}{\theta}\bphi$ with a Taylor series for
-$\sin\theta/\theta$) and near $\theta=\pi$ (read $\vect{a}$ from the
-symmetric part $\tfrac12(R+R\T)=\cos\theta I+(1-\cos\theta)\vect{a}
-\vect{a}\T$, and its sign from $\veeop{(R-R\T)}$). The code does both.
+Numerically, \eqref{eq:log} needs care at both ends. With
+$\vect{w}=\veeop{(R-R\T)}=2\sin\theta\,\vect{a}$, the code computes the
+angle from its sine and its cosine together,
+$\theta=\operatorname{atan2}\bigl(\tfrac12\norm{\vect{w}},
+\tfrac12(\tr R-1)\bigr)$, which is accurate on the whole of $[0,\pi]$
+(the arccosine of \eqref{eq:trace} alone loses half of the digits near
+$0$ and near $\pi$, where the cosine is flat), and takes the axis from
+$\vect{w}$ itself, $\bphi=\theta\,\vect{w}/\norm{\vect{w}}$. Two cases
+are treated apart. For $\theta<10^{-3}$ it uses
+$\vect{w}=2\frac{\sin\theta}{\theta}\bphi$ with a Taylor series for
+$\sin\theta/\theta$. For $\pi-\theta\le10^{-6}$, where $\vect{w}$ is too
+small to give a direction, it reads $\vect{a}$ from the symmetric part
+$\tfrac12(R+R\T)=\cos\theta I+(1-\cos\theta)\vect{a}\vect{a}\T$, and its
+sign from $\vect{w}$.
 
 \section{Rigid motions}
 
 \begin{definition}{Special Euclidean group}{se3}
 \[
 \SE3=\Bigl\{T=\begin{pmatrix}R&\vect{t}\\\vect{0}\T&1\end{pmatrix}:
-R\in\SO3,\ \vect{t}\in\R^3\Bigr\},\qquad
-T^{-1}=\begin{pmatrix}R\T&-R\T\vect{t}\\\vect{0}\T&1\end{pmatrix}.
+R\in\SO3,\ \vect{t}\in\R^3\Bigr\}.
 \]
-$T$ acts on points by $T\p=R\p+\vect{t}$, i.e.\ on homogeneous
+We also write $T=(R,\vect{t})$. $T$ acts on points by
+$T\p=R\p+\vect{t}$, i.e.\ on homogeneous
 coordinates $\tilde\p=(\p,1)$ by matrix multiplication. A pose of the
 mower is $T_{wb}$, mapping body coordinates to world coordinates; the
 camera pose is $T_{wc}=T_{wb}T_{bc}$, with $T_{bc}$ the (calibrated)
 extrinsics.
 \end{definition}
+
+\begin{lemma}{$\SE3$ is a group}{se3group}
+With matrix multiplication, $\SE3$ is a group with neutral element $I$,
+and
+\[
+(R_1,\vect{t}_1)(R_2,\vect{t}_2)=(R_1R_2,\ R_1\vect{t}_2+\vect{t}_1),
+\qquad
+T^{-1}=\begin{pmatrix}R\T&-R\T\vect{t}\\\vect{0}\T&1\end{pmatrix}.
+\]
+\end{lemma}
+
+\begin{proof}
+The block product is
+$\bigl(\begin{smallmatrix}R_1&\vect{t}_1\\\vect{0}\T&1\end{smallmatrix}
+\bigr)\bigl(\begin{smallmatrix}R_2&\vect{t}_2\\\vect{0}\T&1
+\end{smallmatrix}\bigr)=\bigl(\begin{smallmatrix}R_1R_2&R_1\vect{t}_2+
+\vect{t}_1\\\vect{0}\T&1\end{smallmatrix}\bigr)$, which is in $\SE3$
+because $R_1R_2\in\SO3$ (\cref{lem:so3group}). With $R_2=R_1\T$ and
+$\vect{t}_2=-R_1\T\vect{t}_1$ the product is $(I,\vect{0})=I$, in either
+order; this gives the inverse, which is in $\SE3$ since $R\T\in\SO3$.
+\end{proof}
 
 Its Lie algebra is
 $\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}\hatop{\bphi}&\brho\\
@@ -220,8 +335,10 @@ For $\bxi=(\brho,\bphi)$, $\theta=\norm{\bphi}$,
 \label{eq:se3exp}\\
 J_l(\bphi)=\sum_{n\ge0}\frac{(\hatop{\bphi})^n}{(n+1)!}
 =I+\frac{1-\cos\theta}{\theta^2}\hatop{\bphi}
-+\frac{\theta-\sin\theta}{\theta^3}(\hatop{\bphi})^2 .\notag
++\frac{\theta-\sin\theta}{\theta^3}(\hatop{\bphi})^2 ,\notag
 \end{gather}
+where the closed form of $J_l$ holds for $\theta\neq0$, and
+$J_l(\vect0)=I$ (the series reduces to its first term).
 \end{theorem}
 
 \begin{proof}
@@ -235,12 +352,12 @@ $\Exp(\bphi)$ and the top-right block
 $\sum_{n\ge1}\frac{(\hatop{\bphi})^{n-1}}{n!}\brho=J_l(\bphi)\brho$. For
 the closed form, with $\bphi=\theta\vect{a}$, $K=\hatop{\vect{a}}$ and
 the parity reduction of \cref{thm:rodrigues},
-\[
-\sum_{n\ge0}\frac{\theta^nK^n}{(n+1)!}=I+
+\begin{align*}
+\sum_{n\ge0}\frac{\theta^nK^n}{(n+1)!}&=I+
 \Bigl(\sum_{m\ge0}\frac{(-1)^m\theta^{2m+1}}{(2m+2)!}\Bigr)K+
-\Bigl(\sum_{m\ge0}\frac{(-1)^m\theta^{2m+2}}{(2m+3)!}\Bigr)K^2
-=I+\frac{1-\cos\theta}{\theta}K+\frac{\theta-\sin\theta}{\theta}K^2,
-\]
+\Bigl(\sum_{m\ge0}\frac{(-1)^m\theta^{2m+2}}{(2m+3)!}\Bigr)K^2\\
+&=I+\frac{1-\cos\theta}{\theta}K+\frac{\theta-\sin\theta}{\theta}K^2,
+\end{align*}
 because $1-\cos\theta=\sum_m(-1)^m\theta^{2m+2}/(2m+2)!$ and
 $\theta-\sin\theta=\sum_m(-1)^m\theta^{2m+3}/(2m+3)!$. Substituting
 $K=\hatop{\bphi}/\theta$ completes the proof.
@@ -253,8 +370,62 @@ along $\brho$ while turning about $\bphi$, for one unit of time. The
 result is a helical (screw) motion, and $J_l(\bphi)\brho$ is where you
 end up on that helix. For the mower, $\brho=(v,0,0)$ and $\bphi=
 (0,0,\omega)$ describe driving along a circular arc, and the endpoint lies
-on the arc, not on the tangent.
+on the arc, not on the tangent (\cref{fig:arc}).
 \end{inwords}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=1.9]
+  \draw[densely dashed,gray] (0,0) -- (0,2.5) -- (2.330,1.594);
+  \fill[gray] (0,2.5) circle (1pt);
+  \draw[gray,->] (0,1.9) arc[start angle=-90,end angle=-21.25,radius=0.6];
+  \node[gray] at (0.3,2.0) {$\theta$};
+  \node[gray,left] at (0,1.25) {$\norm{\brho}/\theta$};
+  \draw[very thick,defblue] (0,0)
+    arc[start angle=-90,end angle=-21.25,radius=2.5];
+  \draw[->,very thick,thmred] (0,0) -- (3,0)
+    node[below] {$\brho$};
+  \fill (0,0) circle (1.4pt) node[below left] {$\vect{0}$};
+  \fill[defblue] (2.330,1.594) circle (1.6pt)
+    node[right=2pt] {$J_l(\bphi)\brho$};
+  \fill[defblue] (0.990,0.204) circle (1.1pt);
+  \fill[defblue] (1.793,0.758) circle (1.1pt);
+  \node[defblue,above left] at (0.990,0.204) {\small$s=\tfrac13$};
+  \node[defblue,above left] at (1.793,0.758) {\small$s=\tfrac23$};
+  \draw[->,thick] (2.330,1.594) -- ++(68.75:0.9)
+    node[above] {\small heading};
+\end{tikzpicture}
+\caption{The twist $\bxi=(\brho,\bphi)$ with $\brho=(v,0,0)$ and
+$\bphi=(0,0,\omega)$, seen from above, drawn for $\theta=\omega=1.2$\,rad
+and $\norm{\brho}=3$. The translation of $\Exp(s\bxi)$, $0\le s\le1$,
+runs along an arc of circle (blue) of radius $\norm{\brho}/\theta$ and
+length $\norm{\brho}$, tangent to $\brho$ (red) at the start; the two
+small blue dots are $s=\tfrac13$ and $s=\tfrac23$. The motion ends at
+$J_l(\bphi)\brho$ (large blue dot), not at $\brho$, with the heading
+(black arrow) turned by $\theta$ from its initial direction, that of
+$\brho$.}
+\label{fig:arc}
+\end{figure}
+
+\begin{proposition}{Logarithm of a rigid motion}{se3log}
+Let $T=(R,\vect{t})\in\SE3$ with rotation angle $\theta<\pi$ (the angle
+of \cref{prop:log}). There is a unique $\bxi=(\brho,\bphi)$ with
+$\norm{\bphi}<\pi$ and $\Exp(\bxi)=T$, namely
+\begin{equation}\label{eq:se3log}
+\Log(T)\coloneqq\bigl(J_l(\bphi)^{-1}\vect{t},\ \bphi\bigr),\qquad
+\bphi=\Log(R).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+By \eqref{eq:se3exp}, $\Exp(\brho,\bphi)=T$ if and only if
+$\Exp(\bphi)=R$ and $J_l(\bphi)\brho=\vect{t}$. By \cref{prop:log} the
+first equation has exactly one solution with $\norm{\bphi}<\pi$,
+$\bphi=\Log(R)$. For this $\bphi$ the matrix $J_l(\bphi)$ is invertible
+(\cref{prop:jrinv} below, whose proof does not use the present
+statement), so the second equation has the unique solution
+$\brho=J_l(\bphi)^{-1}\vect{t}$.
+\end{proof}
 
 The name $J_l$ is not an accident: it is the \emph{left Jacobian} of
 $\SO3$, which appears again in \cref{sec:perturb}.
@@ -306,6 +477,9 @@ On a matrix Lie group $G$ with exponential $\Exp:\R^n\to G$ define
 T\oplus\vect\tau=T\Exp(\vect\tau),\qquad
 T_2\ominus T_1=\Log(T_1^{-1}T_2).
 \]
+Here $G$ is $\SO3$ ($n=3$) or $\SE3$ ($n=6$), $\Log$ is the logarithm of
+\cref{prop:log} or of \cref{prop:se3log}, and $\ominus$ is defined when
+the rotation angle of $T_1^{-1}T_2$ is below $\pi$.
 On $\R^m$, $\oplus$ and $\ominus$ are $+$ and $-$. For $f:G\to H$
 between such spaces, the (right) Jacobian of $f$ at $T$ is the
 $m\times n$ matrix
@@ -318,11 +492,11 @@ f(T\oplus\vect\tau)\approx f(T)\oplus\frac{\mathcal{D}f}{\mathcal{D}T}
 \]
 \end{definition}
 
-This is the convention of Sol\`a, Deray and Atchuthan's ``micro Lie
-theory'' and of the code. The perturbation $\vect\tau$ lives in the
-\emph{body} frame of $T$. The alternative \emph{left} perturbation
-$\Exp(\vect\tau)T$ lives in the world frame, and the two are related by
-the adjoint: $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
+This is the convention of Sol\`a, Deray and Atchuthan's ``micro Lie theory''
+(2018, in the References) and of the code. The perturbation $\vect\tau$
+lives in the \emph{body} frame of $T$. The alternative \emph{left}
+perturbation $\Exp(\vect\tau)T$ lives in the world frame, and the two are
+related by the adjoint: $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
 
 \subsection{The Jacobians of $\SO3$}
 
@@ -332,7 +506,8 @@ $\Exp(\bphi+\vect\delta)\neq\Exp(\bphi)\Exp(\vect\delta)$, and the
 correction is a matrix.
 
 \begin{lemma}{Derivative of the matrix exponential}{dexp}
-Let $t\mapsto X(t)$ be a differentiable curve of square matrices. Then
+Let $t\mapsto X(t)$ be a continuously differentiable curve of square
+matrices. Then
 \[
 \frac{d}{dt}\exp\bigl(X(t)\bigr)=\exp\bigl(X(t)\bigr)\int_0^1
 \exp\bigl(-sX(t)\bigr)\,\dot X(t)\,\exp\bigl(sX(t)\bigr)\,ds .
@@ -341,8 +516,12 @@ Let $t\mapsto X(t)$ be a differentiable curve of square matrices. Then
 
 \begin{proof}
 Fix $t$ and set $F(s)=\exp(-sX)\,\partial_t\exp(sX)$ for $s\in[0,1]$.
-Then $F(0)=0$ and $F(1)=\exp(-X)\partial_t\exp(X)$. The map
-$(s,t)\mapsto\exp(sX(t))$ is smooth, so mixed partials commute:
+Then $F(0)=0$ and $F(1)=\exp(-X)\partial_t\exp(X)$. Let
+$E(s,t)=\exp(sX(t))$. The matrix exponential is smooth and $X$ is
+continuously differentiable, so $\partial_tE$ exists and is continuous;
+$\partial_sE=X\exp(sX)$ is continuous, and so is
+$\partial_t\partial_sE=\dot X\exp(sX)+X\partial_t\exp(sX)$. By Schwarz's
+theorem the other mixed derivative then exists and is the same:
 $\partial_s\partial_t\exp(sX)=\partial_t(X\exp(sX))=\dot X\exp(sX)+
 X\partial_t\exp(sX)$. Since $X$ commutes with $\exp(-sX)$,
 \begin{align*}
@@ -354,7 +533,7 @@ Integrating from $0$ to $1$ and multiplying by $\exp(X)$ gives the claim.
 \end{proof}
 
 \begin{theorem}{Right and left Jacobians of $\SO3$}{jr}
-For a differentiable curve $\bphi(t)$ in $\R^3$,
+For a continuously differentiable curve $\bphi(t)$ in $\R^3$,
 \[
 \frac{d}{dt}\Exp(\bphi)=\Exp(\bphi)\,\hatop{\bigl(J_r(\bphi)\dot\bphi
 \bigr)}=\hatop{\bigl(J_l(\bphi)\dot\bphi\bigr)}\,\Exp(\bphi),
@@ -367,13 +546,16 @@ J_r(\bphi)&=\int_0^1\Exp(-s\bphi)\,ds
 J_l(\bphi)&=\int_0^1\Exp(s\bphi)\,ds=J_r(-\bphi)
  =\Exp(\bphi)J_r(\bphi).\label{eq:jl}
 \end{align}
+The closed form holds for $\theta\neq0$, and $J_r(\vect0)=J_l(\vect0)=I$.
 Consequently, for small $\vect\delta$,
 \begin{equation}\label{eq:bch1}
 \Exp(\bphi+\vect\delta)\approx\Exp(\bphi)\Exp\bigl(J_r(\bphi)
 \vect\delta\bigr),\qquad
 \Log\bigl(\Exp(\bphi)\Exp(\vect\delta)\bigr)\approx
-\bphi+J_r(\bphi)^{-1}\vect\delta .
+\bphi+J_r(\bphi)^{-1}\vect\delta ,
 \end{equation}
+both with an error $O(\norm{\vect\delta}^2)$; the second one requires
+$\theta<\pi$.
 \end{theorem}
 
 \begin{proof}
@@ -401,47 +583,86 @@ For the left form, $\Exp(\bphi)\hatop{\vect{v}}=\hatop{(\Exp(\bphi)
 $\bphi\to-\bphi$ in \eqref{eq:jr} shows this is $J_r(-\bphi)$ and that it
 coincides with the $J_l$ of \cref{thm:se3exp}.
 
-For \eqref{eq:bch1}, take $\bphi(t)=\bphi+t\vect\delta$. A first-order
-Taylor expansion at $t=0$ gives $\Exp(\bphi+t\vect\delta)=\Exp(\bphi)
-\bigl(I+t\hatop{(J_r\vect\delta)}\bigr)+O(t^2)=\Exp(\bphi)\Exp(tJ_r
-\vect\delta)+O(t^2)$. For the logarithm, write $\Log(\Exp(\bphi)
-\Exp(\vect\delta))=\bphi+\vect\eta$; then $\Exp(\bphi)\Exp(J_r\vect\eta
-+O(\norm{\vect\eta}^2))=\Exp(\bphi)\Exp(\vect\delta)$, and since $\Exp$
-is injective near $\vect0$, $J_r\vect\eta=\vect\delta+O(\norm{\vect
-\delta}^2)$. $J_r$ is invertible for $\theta<2\pi$ (next proposition),
-which gives the second approximation.
+For \eqref{eq:bch1}: $\Exp$ is a smooth map (a power series in
+$\bphi$), and by the first part its differential at $\bphi$ maps
+$\vect\delta$ to $\Exp(\bphi)\hatop{(J_r\vect\delta)}$ (take the curve
+$\bphi+t\vect\delta$). Taylor's formula at order one, and
+$\Exp(\vect{v})=I+\hatop{\vect{v}}+O(\norm{\vect{v}}^2)$, give
+\[
+\Exp(\bphi+\vect\delta)=\Exp(\bphi)
+\bigl(I+\hatop{(J_r\vect\delta)}\bigr)+O(\norm{\vect\delta}^2)
+=\Exp(\bphi)\Exp(J_r\vect\delta)+O(\norm{\vect\delta}^2).
+\]
+For the logarithm, let $\theta<\pi$ and write $\Log(\Exp(\bphi)
+\Exp(\vect\delta))=\bphi+\vect\eta$. By \eqref{eq:trace} and
+\eqref{eq:log}, $\Log$ is continuous on the rotations of angle in
+$(0,\pi)$, and it is continuous at $I$ because $\norm{\Log(R)}=\theta=
+\arccos\tfrac12(\tr R-1)$ tends to $0$ as $R\to I$; so
+$\vect\eta\to\vect0$ as $\vect\delta\to\vect0$, and
+$\norm{\bphi+\vect\eta}<\pi$ for small $\vect\delta$, whence
+$\Exp(\bphi+\vect\eta)=\Exp(\bphi)\Exp(\vect\delta)$. Multiplying the
+expansion above (with $\vect\eta$ in place of $\vect\delta$) by
+$\Exp(\bphi)^{-1}$,
+\[
+I+\hatop{\vect\delta}+O(\norm{\vect\delta}^2)=\Exp(\vect\delta)
+=I+\hatop{(J_r\vect\eta)}+O(\norm{\vect\eta}^2),
+\]
+that is, $J_r\vect\eta=\vect\delta+O(\norm{\vect\delta}^2)+
+O(\norm{\vect\eta}^2)$. $J_r$ is invertible for $\theta<2\pi$
+(\cref{prop:jrinv}), so $\vect\eta=J_r^{-1}\vect\delta+
+O(\norm{\vect\delta}^2)+O(\norm{\vect\eta}^2)$. Since
+$\vect\eta\to\vect0$, the last term is at most $\tfrac12\norm{\vect\eta}$
+for small $\vect\delta$, which gives $\norm{\vect\eta}\le2
+\norm{J_r^{-1}\vect\delta}+O(\norm{\vect\delta}^2)=O(\norm{\vect
+\delta})$; hence $\vect\eta=J_r^{-1}\vect\delta+O(\norm{\vect
+\delta}^2)$.
 \end{proof}
 
 \begin{proposition}{Inverse right Jacobian}{jrinv}
-For $0<\theta<2\pi$,
+For $0<\theta<2\pi$, $J_r(\bphi)$ and $J_l(\bphi)$ are invertible and
 \[
 J_r(\bphi)^{-1}=I+\tfrac12\hatop{\bphi}+\Bigl(\frac1{\theta^2}-
-\frac{1+\cos\theta}{2\theta\sin\theta}\Bigr)(\hatop{\bphi})^2,
+\frac{\cot(\theta/2)}{2\theta}\Bigr)(\hatop{\bphi})^2,
 \qquad J_l(\bphi)^{-1}=J_r(-\bphi)^{-1}.
 \]
+For $\theta=0$, $J_r(\vect0)^{-1}=J_l(\vect0)^{-1}=I$. Where
+$\sin\theta\neq0$, $\cot(\theta/2)=(1+\cos\theta)/\sin\theta$, the form
+in which the coefficient is often written; it is $0/0$ at $\theta=\pi$,
+which the cotangent avoids.
 \end{proposition}
 
 \begin{proof}
 Write $A=\hatop{\bphi}$, so $A^3=-\theta^2A$ and $A^4=-\theta^2A^2$.
 Let $J_r=I+aA+bA^2$ and $M=I+cA+dA^2$ with $a=-\frac{1-k}{\theta^2}$,
 $b=\frac{\theta-s}{\theta^3}$, $c=\frac12$,
-$d=\frac1{\theta^2}-\frac{1+k}{2\theta s}$, where $s=\sin\theta$,
-$k=\cos\theta$. Then
+$d=\frac1{\theta^2}-\frac{\gamma}{2\theta}$, where $s=\sin\theta$,
+$k=\cos\theta$ and $\gamma=\cot(\theta/2)$, which is defined because
+$0<\theta/2<\pi$. The half-angle formulas $1-k=2\sin^2(\theta/2)$,
+$1+k=2\cos^2(\theta/2)$ and $s=2\sin(\theta/2)\cos(\theta/2)$ give
+\[
+(1-k)\,\gamma=s,\qquad s\,\gamma=1+k .
+\]
+Expanding the product with $A^3=-\theta^2A$ and $A^4=-\theta^2A^2$,
 \[
 J_rM=I+\bigl(a+c-\theta^2(ad+bc)\bigr)A+\bigl(b+d+ac-\theta^2bd\bigr)A^2,
 \]
-and it suffices to show both brackets vanish. Using $(1-k)(1+k)=s^2$,
-$ad=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}$, so
+and it suffices to show both brackets vanish ($J_r$ and $M$ are
+polynomials in $A$, so they commute and $MJ_r=J_rM=I$). Using
+$(1-k)\gamma=s$,
+$ad=-\frac{1-k}{\theta^4}+\frac{(1-k)\gamma}{2\theta^3}
+=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}$, so
 $ad+bc=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}+\frac{\theta-s}{2
 \theta^3}=-\frac{1-k}{\theta^4}+\frac1{2\theta^2}$ and
-$\theta^2(ad+bc)=a+c$. For the second bracket,
-$\theta^2bd=b-\frac{(\theta-s)(1+k)}{2\theta^2s}=b-\frac{1+k}{2\theta s}
-+\frac{1+k}{2\theta^2}$, so
+$\theta^2(ad+bc)=-\frac{1-k}{\theta^2}+\frac12=a+c$. For the second
+bracket, using $s\gamma=1+k$,
+$\theta^2bd=b-\frac{(\theta-s)\gamma}{2\theta^2}=b-\frac{\gamma}{2\theta}
++\frac{1+k}{2\theta^2}$, and $ac=-\frac{1-k}{2\theta^2}$, so
 \[
-b+d+ac-\theta^2bd=\frac1{\theta^2}-\frac{1+k}{2\theta s}-
-\frac{1-k}{2\theta^2}+\frac{1+k}{2\theta s}-\frac{1+k}{2\theta^2}=0.
+b+d+ac-\theta^2bd=\frac1{\theta^2}-\frac{\gamma}{2\theta}-
+\frac{1-k}{2\theta^2}+\frac{\gamma}{2\theta}-\frac{1+k}{2\theta^2}=0.
 \]
-The left statement follows from $J_l(\bphi)=J_r(-\bphi)$.
+The left statement follows from $J_l(\bphi)=J_r(-\bphi)$, and the case
+$\theta=0$ from $J_r(\vect0)=J_l(\vect0)=I$.
 \end{proof}
 
 \begin{inwords}
@@ -517,11 +738,31 @@ Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $\vect\epsilon_i\sim\Normal(
 \begin{proof}
 (i) and (ii) are \cref{prop:adjoint} and \cref{prop:se3jac}(iii), which
 are exact identities; a linear image of a Gaussian is Gaussian. (iii)
-$T_1T_2=\bar T_1\Exp(\vect\epsilon_1)\bar T_2\Exp(\vect\epsilon_2)=
+By \cref{prop:adjoint},
+\[
+T_1T_2=\bar T_1\Exp(\vect\epsilon_1)\bar T_2\Exp(\vect\epsilon_2)=
 \bar T_1\bar T_2\Exp(\Ad_{\bar T_2^{-1}}\vect\epsilon_1)\Exp(
-\vect\epsilon_2)$. The Baker--Campbell--Hausdorff formula gives
-$\Log(\Exp(\vect{x})\Exp(\vect{y}))=\vect{x}+\vect{y}+O(\norm{\vect{x}}
-\norm{\vect{y}})$; dropping the second-order term, $\vect\epsilon=
+\vect\epsilon_2).
+\]
+It remains to show that, for small $\vect{x},\vect{y}\in\R^6$,
+\begin{equation}\label{eq:bchfirst}
+\Log\bigl(\Exp(\vect{x})\Exp(\vect{y})\bigr)=\vect{x}+\vect{y}
++O\bigl((\norm{\vect{x}}+\norm{\vect{y}})^2\bigr).
+\end{equation}
+Let $\vect{z}$ be the left-hand side. From the exponential series,
+$\Exp(\vect{x})\Exp(\vect{y})=I+\hatop{\vect{x}}+\hatop{\vect{y}}+
+O((\norm{\vect{x}}+\norm{\vect{y}})^2)$ and
+$\Exp(\vect{z})=I+\hatop{\vect{z}}+O(\norm{\vect{z}}^2)$. The two are
+equal, so $\vect{z}=\vect{x}+\vect{y}+O((\norm{\vect{x}}+
+\norm{\vect{y}})^2)+O(\norm{\vect{z}}^2)$. By \eqref{eq:se3log}, $\Log$
+is continuous at $I$ (the logarithm of a rotation is, as we saw in the
+proof of \cref{thm:jr}, and $J_l(\bphi)^{-1}$ is continuous near
+$\bphi=\vect0$), so $\vect{z}\to\vect0$ when
+$\vect{x},\vect{y}\to\vect0$; as at the end of the proof of
+\cref{thm:jr}, the term $O(\norm{\vect{z}}^2)$ is then at most
+$\tfrac12\norm{\vect{z}}$, so $\norm{\vect{z}}=O(\norm{\vect{x}}+
+\norm{\vect{y}})$ and \eqref{eq:bchfirst} follows. Dropping the
+second-order term, $\vect\epsilon=
 \Ad_{\bar T_2^{-1}}\vect\epsilon_1+\vect\epsilon_2$, a sum of
 independent Gaussians.
 \end{proof}
@@ -541,7 +782,8 @@ is curved --- the famous ``banana''.
 \begin{practice}[\code{vslam/lie.py}, \code{examples/ch02\_banana.py}]
 The module \code{vslam.lie} implements every formula of this chapter,
 with Taylor expansions below $\theta=10^{-3}$ where the closed forms
-suffer from cancellation:
+suffer from cancellation, and the two precautions described after
+\cref{prop:log} for the logarithm:
 \begin{center}
 \begin{tabular}{@{}ll@{}}
 \toprule
@@ -553,7 +795,8 @@ Function & Formula\\
 \code{so3\_right\_jacobian}, \code{so3\_left\_jacobian} &
   \eqref{eq:jr}, \eqref{eq:jl}\\
 \code{so3\_right\_jacobian\_inv} & \cref{prop:jrinv}\\
-\code{se3\_exp}, \code{se3\_log}, \code{se3\_inv} & \eqref{eq:se3exp}\\
+\code{se3\_exp}, \code{se3\_log}, \code{se3\_inv} &
+  \eqref{eq:se3exp}, \eqref{eq:se3log}, \cref{lem:se3group}\\
 \code{se3\_adjoint} & \cref{prop:adjoint}\\
 \code{jac\_act}, \code{jac\_compose}, \code{jac\_inv} &
   \cref{prop:se3jac}\\
@@ -561,9 +804,10 @@ Function & Formula\\
 \end{tabular}
 \end{center}
 \code{pytest tests/test\_lie.py} checks each closed form against
-\code{scipy.linalg.expm}, the angles $0$, $10^{-9}$, either side of the
-Taylor switch and $\pi-10^{-8}$, and every Jacobian against central
-finite differences.
+\code{scipy.linalg.expm}, at the angles $0$, $10^{-9}$, either side of
+the Taylor switch, and $\pi-10^{-4}$, $\pi-10^{-5}$, $\pi-3\cdot10^{-6}$
+and $\pi-10^{-8}$ (either side of the switch near $\pi$), and every
+Jacobian against central finite differences.
 
 \code{examples/ch02\_banana.py} drives the mower $150$ steps of $5$\,cm
 along a gentle left curve with noisy odometry, and compares Monte Carlo
@@ -571,9 +815,10 @@ compounding with the Lie-algebra Gaussian propagated by
 \eqref{eq:compound} (\cref{fig:banana}). It also prints the standard
 deviations of $\Log(\bar T^{-1}T)$ from both methods: they agree to a few
 percent, except along the forward direction, where the neglected
-second-order BCH terms matter once the heading uncertainty reaches
-$0.37$\,rad. Barfoot and Furgale give a fourth-order version of the
-compounding rule if you need it.
+second-order term of \eqref{eq:bchfirst} matters once the heading
+uncertainty reaches $0.37$\,rad. Barfoot and Furgale (2014, in the
+References) give a fourth-order version of the compounding rule if you
+need it.
 \end{practice}
 
 \begin{figure}[ht]
@@ -618,7 +863,8 @@ ordering.
   \eqref{eq:trace} from them.
 \item\label{ex:se2} \emph{The mower's group.} $\SE2$ consists of the
   matrices $\bigl(\begin{smallmatrix}R(\theta)&\vect{t}\\\vect0\T&1
-  \end{smallmatrix}\bigr)$ with $R(\theta)$ the planar rotation.
+  \end{smallmatrix}\bigr)$ with $R(\theta)$ the planar rotation by the
+  signed angle $\theta\in\R$.
   With twist $\bxi=(\rho_1,\rho_2,\theta)$ and
   $\hatop{\bxi}=\bigl(\begin{smallmatrix}\theta\mathcal{J}&\brho\\
   \vect0\T&0\end{smallmatrix}\bigr)$, $\mathcal{J}=\bigl(
@@ -629,8 +875,8 @@ ordering.
   V(\theta)=\frac1\theta\begin{pmatrix}\sin\theta&-(1-\cos\theta)\\
   1-\cos\theta&\sin\theta\end{pmatrix}.
   \]
-  Where does the mower end up after driving at $v$ for time $\tau$ with
-  yaw rate $\omega$?
+  Where does the mower end up after driving at the speed $v$ for a
+  duration $\Delta t$ with the yaw rate $\omega\neq0$?
 \item\label{ex:2cam} \emph{World to camera.} A landmark $\p_w$ is seen
   from a camera of pose $T_{wc}$; in the camera frame it is $\vect{q}=
   T_{wc}^{-1}\p_w$. Show that with a right perturbation of $T_{wc}$,
@@ -663,10 +909,10 @@ so the translation is $\sum_{n\ge0}\frac{(\theta\mathcal{J})^n}{(n+1)!}
 {(2m+1)!}I=\frac{\sin\theta}{\theta}I$ and odd terms $n=2m+1$
 contribute $\sum_m\frac{(-1)^m\theta^{2m+1}}{(2m+2)!}\mathcal{J}=
 \frac{1-\cos\theta}{\theta}\mathcal{J}$, which is $V(\theta)$. With
-$\brho=(v\tau,0)$ and $\theta=\omega\tau$, the mower ends at
-$\frac{v}{\omega}\bigl(\sin\omega\tau,\,1-\cos\omega\tau\bigr)$ with
-heading $\omega\tau$: a circular arc of radius $v/\omega$, as expected,
-and not the tangent point $(v\tau,0)$.
+$\brho=(v\Delta t,0)$ and $\theta=\omega\Delta t$, the mower ends at
+$\frac{v}{\omega}\bigl(\sin\omega\Delta t,\,1-\cos\omega\Delta t\bigr)$
+with heading $\omega\Delta t$: a circular arc of radius $v/|\omega|$, as
+expected (\cref{fig:arc}), and not the tangent point $(v\Delta t,0)$.
 
 \textbf{2.3.} $(T\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)T^{-1}\p_w=\Exp(-\bxi)
 \vect{q}\approx\vect{q}-(\brho-\hatop{\vect{q}}\bphi)$ by the computation

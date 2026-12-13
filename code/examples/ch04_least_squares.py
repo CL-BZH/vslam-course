@@ -38,7 +38,8 @@ WIDE = PinholeCamera(458.7, 457.3, 367.2, 248.4,
 # Problems
 # --------------------------------------------------------------------------
 class MNT:
-    """r(x) = (x + 1, lam x^2 + x - 1); minimiser x* = 0 when lam < 1."""
+    """r(x) = (x + 1, c x^2 + x - 1) with c = lam (Example 4.4 calls the
+    parameter c); minimiser x* = 0 when lam < 1."""
 
     block_size = 1
 
@@ -114,19 +115,19 @@ def fig_gn_rate(outdir: Path) -> None:
         res = optim.gauss_newton(MNT(lam), np.array([x0]), max_iters=n,
                                  tol=0.0)
         xs = [abs(h["x"][0]) for h in res.history]
-        ax.semilogy(xs, "o-", ms=3, color=col, label=f"GN, $\\lambda$={lam}")
+        ax.semilogy(xs, "o-", ms=3, color=col, label=f"GN, $c$={lam}")
     res = optim.gauss_newton(MNT(-2.0), np.array([x0]), max_iters=n,
                              tol=0.0)
     ax.semilogy([abs(h["x"][0]) for h in res.history], "x-", ms=4,
-                color="tab:red", label="GN, $\\lambda$=$-2$")
+                color="tab:red", label="GN, $c$=$-2$")
     lm = optim.levenberg_marquardt(MNT(-2.0), np.array([x0]),
                                    marquardt=False, tol_cost=0.0,
                                    tol_step=0.0, max_iters=n)
     ax.semilogy([abs(h["x"][0]) for h in lm.history], "s-", ms=3,
-                color="tab:blue", label="LM, $\\lambda$=$-2$")
+                color="tab:blue", label="LM, $c$=$-2$")
     newt = MNT(0.5).newton(x0, 6)
     ax.semilogy(np.abs(newt), "d--", ms=4, color="0.3",
-                label="Newton, $\\lambda$=0.5")
+                label="Newton, $c$=0.5")
     ax.set_ylim(1e-16, 10)
     ax.set_xlabel("iteration $k$")
     ax.set_ylabel("$|x_k - x^\\star|$")

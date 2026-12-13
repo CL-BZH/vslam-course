@@ -22,14 +22,50 @@ coordinates}
 \[
 \vect{x}=\pi(\vect{q})=\Bigl(\frac{X}{Z},\ \frac{Y}{Z}\Bigr)\T,
 \]
-its intersection with the plane $Z=1$.
+the first two coordinates of the point where the line through the
+optical centre and $\vect{q}$ meets the plane $Z=1$ (that point is
+$\vect{q}/Z=(X/Z,Y/Z,1)$).
 \end{definition}
 
-A physical camera with focal length $f$ forms the image on the plane
-$Z=f$, so by similar triangles the image of $\vect{q}$ sits at
-$f\vect{x}$ in metric units. The sensor samples that plane with pixels of
-size $\rho_u\times\rho_v$, and pixel $(0,0)$ is in a corner, not on the
+A physical camera with focal length $f>0$ forms the image on the plane
+$Z=f$\,: the line through the optical centre and $\vect{q}$ meets it at
+$(f/Z)\vect{q}$, so by similar triangles the image of $\vect{q}$ sits at
+$f\vect{x}$ in metric units (\cref{fig:pinhole}). The sensor samples
+that plane with pixels of
+size $\ell_u\times\ell_v$, and pixel $(0,0)$ is in a corner, not on the
 optical axis. Hence:
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \draw[->,thick] (0,0) -- (7.2,0) node[right] {$z$ (optical axis)};
+  \draw[->,thick] (0,0) -- (0,-2.9) node[below] {$y$};
+  \fill (0,0) circle (1.6pt) node[above left] {optical centre};
+  \draw[thick,propamber] (0.99,0.5) -- (0.99,-2.7)
+    node[below] {$Z=f$};
+  \draw[thick,defblue] (2.2,0.5) -- (2.2,-2.7) node[below] {$Z=1$};
+  \draw[thmred,thick] (0,0) -- (5.72,-2.2);
+  \fill[thmred] (5.72,-2.2) circle (1.8pt)
+    node[right] {$\vect{q}=(X,Y,Z)$};
+  \fill[propamber] (0.99,-0.381) circle (1.5pt);
+  \fill[defblue] (2.2,-0.846) circle (1.5pt);
+  \draw[densely dashed] (5.72,0) -- (5.72,-2.2);
+  \node[right] at (5.72,-1.1) {$Y$};
+  \draw[decorate,decoration={brace,amplitude=5pt}] (0,0.62) -- (5.72,0.62)
+    node[midway,above=5pt] {$Z$};
+  \node[defblue,right] at (2.2,-0.5) {$y=Y/Z$};
+  \draw[propamber,<-] (0.93,-0.40) -- (0.45,-1.5)
+    node[below] {$fy$};
+\end{tikzpicture}
+\caption{The pinhole model seen from the side (the plane of the $y$ and
+$z$ axes of the camera frame; $y$ points down). The line (red) from the
+optical centre to the point $\vect{q}$ meets the plane $Z=1$ (blue) at
+height $y=Y/Z$ and the image plane $Z=f$ (amber) at height $fy$: the
+two triangles with apex at the optical centre and vertical sides $y$
+and $Y$ are similar, with horizontal sides $1$ and $Z$. The same picture
+in the plane of the $x$ and $z$ axes gives $x=X/Z$.}
+\label{fig:pinhole}
+\end{figure}
 
 \begin{definition}{Intrinsic matrix}{intrinsics}
 The pixel coordinates of $\vect{q}$ are $\vect{u}=(u,v)\T$ with
@@ -38,7 +74,7 @@ The pixel coordinates of $\vect{q}$ are $\vect{u}=(u,v)\T$ with
 \end{pmatrix},\qquad
 K=\begin{pmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{pmatrix},
 \]
-where $f_x=f/\rho_u$ and $f_y=f/\rho_v$ are the focal lengths in pixels,
+where $f_x=f/\ell_u$ and $f_y=f/\ell_v$ are the focal lengths in pixels,
 $(c_x,c_y)$ is the \emph{principal point} (where the optical axis meets
 the sensor) and $s$ is a skew, zero for every modern sensor.
 \end{definition}
@@ -104,13 +140,16 @@ coordinates, between $\pi$ and $K$.
 With $r^2=x^2+y^2$ and coefficients $(k_1,k_2,p_1,p_2,k_3)$, the
 distortion map $d:\vect{x}\mapsto\vect{x}_d$ is
 \begin{align*}
-x_d&=x\,\rho(r^2)+2p_1xy+p_2(r^2+2x^2),\\
-y_d&=y\,\rho(r^2)+p_1(r^2+2y^2)+2p_2xy,\qquad
-\rho(r^2)=1+k_1r^2+k_2r^4+k_3r^6 .
+x_d&=x\,\gamma(r^2)+2p_1xy+p_2(r^2+2x^2),\\
+y_d&=y\,\gamma(r^2)+p_1(r^2+2y^2)+2p_2xy,\qquad
+\gamma(r^2)=1+k_1r^2+k_2r^4+k_3r^6 .
 \end{align*}
 The full projection is then $\vect{u}=\kappa(d(\pi(\vect{q})))$ with the
 affine map $\kappa(\vect{x}_d)=(f_xx_d+c_x,\ f_yy_d+c_y)$.
 \end{definition}
+
+From here on the skew is zero, $s=0$, as the map $\kappa$ shows; with a
+skew, the first component of $\kappa$ would gain the term $s\,y_d$.
 
 The radial term models the lens shape: $k_1<0$ is \emph{barrel}
 distortion, typical of wide-angle lenses, where points are pulled
@@ -127,10 +166,11 @@ The Jacobian of $d$ at $\vect{x}$ is
 \[
 \frac{\partial\vect{x}_d}{\partial\vect{x}}=
 \begin{pmatrix}
-\rho+gx^2+2p_1y+6p_2x & gxy+2p_1x+2p_2y\\
-gxy+2p_1x+2p_2y & \rho+gy^2+6p_1y+2p_2x
-\end{pmatrix},\qquad g=2k_1+4k_2r^2+6k_3r^4 .
+\gamma+gx^2+2p_1y+6p_2x & gxy+2p_1x+2p_2y\\
+gxy+2p_1x+2p_2y & \gamma+gy^2+6p_1y+2p_2x
+\end{pmatrix},\qquad g=2k_1+4k_2r^2+6k_3r^4 ,
 \]
+where $\gamma$ stands for $\gamma(r^2)$.
 It equals $I$ at $\vect{x}=\vect0$, so $d$ is a diffeomorphism from a
 neighbourhood of $\vect0$ onto a neighbourhood of $\vect0$, and Newton's
 iteration $\vect{x}\leftarrow\vect{x}-(\partial d/\partial\vect{x})^{-1}
@@ -140,21 +180,47 @@ to $\vect0$.
 \end{proposition}
 
 \begin{proof}
-Write $\rho'=\mathrm{d}\rho/\mathrm{d}(r^2)=k_1+2k_2r^2+3k_3r^4$. Then
-$\partial\rho/\partial x=2x\rho'=gx$ and $\partial\rho/\partial y=gy$.
+Write $\gamma'=\mathrm{d}\gamma/\mathrm{d}(r^2)=k_1+2k_2r^2+3k_3r^4$.
+Then $\partial\gamma/\partial x=2x\gamma'=gx$ and
+$\partial\gamma/\partial y=gy$.
 Differentiating the definition term by term,
-$\partial x_d/\partial x=\rho+x\cdot gx+2p_1y+p_2(2x+4x)$,
+$\partial x_d/\partial x=\gamma+x\cdot gx+2p_1y+p_2(2x+4x)$,
 $\partial x_d/\partial y=x\cdot gy+2p_1x+2p_2y$, and symmetrically for
-$y_d$. At $\vect{x}=\vect0$, $\rho=1$ and every other term vanishes. The
-inverse function theorem gives the local diffeomorphism, and the standard
-local convergence theorem for Newton's method (a $C^2$ map with
-invertible Jacobian at the root) gives quadratic convergence from close
-enough starting points; $\vect{x}_d$ is such a point because
-$d(\vect{x})=\vect{x}+O(\norm{\vect{x}}^3)$ near the centre.
+$y_d$. At $\vect{x}=\vect0$, $\gamma=1$ and every other term vanishes.
+The inverse function theorem gives the local diffeomorphism.
+
+For Newton's iteration we use the local quadratic convergence theorem
+in the form of the companion book (chapter \emph{The Mean Value
+Inequality, Contractions and Newton's Method}, theorem \emph{Local
+quadratic convergence}): if $G(\vect{a})=\vect0$, the Jacobian
+$\partial G$ is invertible at $\vect{a}$ with
+$\norm{\partial G(\vect{a})^{-1}}\le\beta$, and $\partial G$ is
+Lipschitz with constant $L$ on the closed ball of centre $\vect{a}$ and
+radius $\varepsilon\le1/(2\beta L)$, then Newton's iteration started
+anywhere in this ball stays in it and converges quadratically to
+$\vect{a}$. Apply it to $G(\vect{x})=d(\vect{x})-\vect{x}_d$, whose
+Jacobian is $\partial d/\partial\vect{x}$ and whose root is
+$\vect{a}=d^{-1}(\vect{x}_d)$. The entries of $\partial d/\partial
+\vect{x}$ are polynomials, so it is Lipschitz with some constant $L$ on
+the ball $\norm{\vect{x}}\le2$; and since it equals $I$ at $\vect0$, by
+continuity there is $\eta\in(0,1]$ such that $\norm{(\partial d/\partial
+\vect{x})^{-1}}\le2$ for $\norm{\vect{x}}\le\eta$. So the theorem
+applies, with $\beta=2$ and the \emph{same} radius
+$\varepsilon=\min(1,1/(4L))$, at every root $\vect{a}$ with
+$\norm{\vect{a}}\le\eta$. Finally the starting point $\vect{x}_d=
+d(\vect{a})$ is close to the root: the terms of $d(\vect{a})-\vect{a}$
+are of degree at least two in $\vect{a}$ (the lowest ones are the
+tangential terms), so $\norm{\vect{x}_d-\vect{a}}\le C\norm{\vect{a}}^2$
+for $\norm{\vect{a}}\le1$ and some constant $C$, which is at most
+$\varepsilon$ as soon as $\norm{\vect{a}}\le\sqrt{\varepsilon/C}$. As
+$\vect{a}=d^{-1}(\vect{x}_d)\to\vect0$ when $\vect{x}_d\to\vect0$, both
+conditions on $\vect{a}$ hold when $\vect{x}_d$ is close enough to
+$\vect0$.
 \end{proof}
 
 Far from the centre the model can fold back on itself (the radial map
-$r\mapsto r\rho(r^2)$ stops being monotonic), and it is then meaningless.
+$r\mapsto r\gamma(r^2)$ stops being monotonic), and it is then
+meaningless.
 Calibration only constrains it where the target was seen, so one never
 trusts it outside the calibrated field of view.
 
@@ -162,8 +228,11 @@ trusts it outside the calibrated field of view.
 \centering
 \includegraphics[width=\linewidth]{figures/ch03_distortion.pdf}
 \caption{A wide-angle lens ($k_1=-0.28$, $k_2=0.07$). Left: where each
-ideal pixel is moved to, at true scale; near the corners the shift
-exceeds 40 pixels. Right: the image of a square grid of straight lines.}
+ideal pixel is moved to, at true scale; near the corners the shift is
+about 80 pixels (72 to 83 pixels at the four outermost arrows, 84 to 96
+at the corners of the image). Right: the image of a rectangular grid of
+straight lines. In both panels the orange frame is the border of the
+$752\times480$ image.}
 \label{fig:distortion}
 \end{figure}
 
@@ -177,11 +246,12 @@ rule and Exercise~\ref{ex:2cam}.
 Let $\vect{q}=T_{wc}^{-1}\p_w=(X,Y,Z)$ and $\vect{u}=\kappa(d(\pi(
 \vect{q})))$. With a right perturbation $\bxi=(\brho,\bphi)$ of $T_{wc}$,
 \[
-\frac{\partial\vect{u}}{\partial\bxi}=F\,D\,\Pi\,
+\frac{\partial\vect{u}}{\partial\bxi}=K_2\,D\,\Pi\,
 [\,-I\ \ \hatop{\vect{q}}\,],\qquad
-\frac{\partial\vect{u}}{\partial\p_w}=F\,D\,\Pi\,R_{wc}\T,
+\frac{\partial\vect{u}}{\partial\p_w}=K_2\,D\,\Pi\,R_{wc}\T,
 \]
-where $F=\diag(f_x,f_y)$, $D=\partial\vect{x}_d/\partial\vect{x}$ from
+where $K_2=\diag(f_x,f_y)$ is the upper-left $2\times2$ block of $K$
+(the Jacobian of $\kappa$), $D=\partial\vect{x}_d/\partial\vect{x}$ from
 \cref{prop:undistort} and
 \[
 \Pi=\frac{\partial\pi}{\partial\vect{q}}=\begin{pmatrix}1/Z&0&-X/Z^2\\
@@ -198,7 +268,7 @@ Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
 
 \begin{proof}
 The chain rule through $\vect{u}=\kappa\circ d\circ\pi$ gives the factor
-$FD\Pi$; $\partial\vect{q}/\partial\bxi=[\,-I\ \hatop{\vect{q}}\,]$ and
+$K_2D\Pi$; $\partial\vect{q}/\partial\bxi=[\,-I\ \hatop{\vect{q}}\,]$ and
 $\partial\vect{q}/\partial\p_w=R_{wc}\T$ are Exercise~\ref{ex:2cam}.
 For \eqref{eq:projjac}, $\Pi(-I)=\bigl(\begin{smallmatrix}-1/Z&0&x/Z\\
 0&-1/Z&y/Z\end{smallmatrix}\bigr)$, and with $\hatop{\vect{q}}=
@@ -206,7 +276,7 @@ For \eqref{eq:projjac}, $\Pi(-I)=\bigl(\begin{smallmatrix}-1/Z&0&x/Z\\
 the first row of $\Pi\hatop{\vect{q}}$ is
 $\frac1Z(0,-Z,Y)-\frac{X}{Z^2}(-Y,X,0)=(xy,\,-(1+x^2),\,y)$ and the
 second is $\frac1Z(Z,0,-X)-\frac{Y}{Z^2}(-Y,X,0)=(1+y^2,\,-xy,\,-x)$.
-Multiply by $F$.
+Multiply by $K_2$.
 \end{proof}
 
 \begin{inwords}
@@ -238,13 +308,22 @@ $\tilde{\vect{u}}\mapsto H\tilde{\vect{u}}$.
 \begin{lemma}{The board-to-image homography}{boardH}
 Ignoring distortion, the corner $(X,Y,0)$ projects to
 $\tilde{\vect{u}}\sim H(X,Y,1)\T$ with
-$H\sim K[\,\vect{r}_1\ \ \vect{r}_2\ \ \vect{t}\,]$.
+$H\sim K[\,\vect{r}_1\ \ \vect{r}_2\ \ \vect{t}\,]$. If the camera
+centre is not in the plane of the board, this matrix is invertible, so
+it is a homography.
 \end{lemma}
 
 \begin{proof}
 By \cref{prop:projmat}, $\tilde{\vect{u}}\sim K[\,R\ \vect{t}\,](X,Y,0,
-1)\T=K(X\vect{r}_1+Y\vect{r}_2+\vect{t})$. The matrix is invertible
-because the camera centre is not on the board plane.
+1)\T=K(X\vect{r}_1+Y\vect{r}_2+\vect{t})$. For invertibility,
+$\det[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]=(\vect{r}_1\times\vect{r}_2)
+\T\vect{t}=\vect{r}_3\T\vect{t}$, because the columns of a rotation
+satisfy $\vect{r}_1\times\vect{r}_2=\vect{r}_3$. The camera centre has
+the coordinates $-R\T\vect{t}$ in the board frame (it is the point that
+$T_{cb}$ sends to $\vect0$), and the third of them is
+$-\vect{r}_3\T\vect{t}$; it is nonzero exactly when the centre is not in
+the board plane $Z=0$. Then $[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ is
+invertible, and so is its product with the invertible matrix $K$.
 \end{proof}
 
 \subsection{Estimating a homography}
@@ -283,13 +362,14 @@ $\vect{h}=\vect{v}_9$.
 The quantity minimised is an \emph{algebraic} error, not a distance in
 pixels, and its value depends on the coordinate system: pixel
 coordinates in the hundreds next to the constant $1$ make $A$ badly
-conditioned. Hartley's remedy is to first apply similarities
-$T$, $T'$ that move each point set's centroid to the origin and scale it
+conditioned. Hartley's remedy (Hartley, 1997, in the References) is to
+first apply similarities of the plane, given by $3\times3$ matrices
+$S$, $S'$, that move each point set's centroid to the origin and scale it
 to mean distance $\sqrt2$, estimate $\hat H$ between the normalised
-sets, and return $H=T'^{-1}\hat HT$. This is exact (if $\hat{\tilde
-{\vect{u}}}=T'\tilde{\vect{u}}$, $\hat{\vect{p}}=T\vect{p}$ and
+sets, and return $H=S'^{-1}\hat HS$. This is exact (if $\hat{\tilde
+{\vect{u}}}=S'\tilde{\vect{u}}$, $\hat{\vect{p}}=S\vect{p}$ and
 $\hat{\tilde{\vect{u}}}\sim\hat H\hat{\vect{p}}$, then $\tilde{\vect{u}}
-\sim T'^{-1}\hat HT\vect{p}$), costs nothing, and is never optional.
+\sim S'^{-1}\hat HS\vect{p}$), costs nothing, and is never optional.
 
 \subsection{Zhang's method}
 
@@ -328,10 +408,21 @@ and that knowledge pins down $B$, hence $K$.
 \end{inwords}
 
 Each view gives two equations; $\vect{b}$ has six entries but is only
-defined up to scale, so it has five degrees of freedom and \emph{three
-views in general position} suffice. If the skew is known to be zero we
+defined up to scale, so it has five degrees of freedom. Three views give
+six equations $V\vect{b}=\vect0$; they determine $\vect{b}$ up to scale
+exactly when the $6\times6$ matrix $V$ has rank $5$, and we then say
+that the views are \emph{in general position}. This fails, for
+instance, when two boards are parallel: the vectors $\vect{r}_1,
+\vect{r}_2$ of the second are then a rotation of those of the first
+within their common plane, $\vect{r}_1'=c\,\vect{r}_1+s\,\vect{r}_2$,
+$\vect{r}_2'=-s\,\vect{r}_1+c\,\vect{r}_2$ with $c^2+s^2=1$, and its two
+equations are combinations of those of the first board:
+$\vect{r}_1'^{\mathsf T}\vect{r}_2'=(c^2-s^2)\,\vect{r}_1\T\vect{r}_2
+-cs\,(\vect{r}_1\T\vect{r}_1-\vect{r}_2\T\vect{r}_2)$, and similarly
+for the other one. If the skew is known to be zero we
 may add the equation $B_{12}=0$ (Exercise~\ref{ex:3skew}), and two views
-suffice. With $n$ views, stack the $2n$ equations into $V\vect{b}=\vect0$
+are enough when the resulting five equations have rank $5$. With $n$
+views, stack the $2n$ equations into $V\vect{b}=\vect0$
 and take the singular vector of \cref{prop:dlt}.
 
 \begin{proposition}{Recovering $K$ from $B$}{kfromb}
@@ -363,9 +454,12 @@ $M=[\,\vect{r}_1\ \vect{r}_2\ \vect{r}_3\,]$ is not exactly a rotation,
 and we replace it by the nearest one.
 
 \begin{lemma}{Nearest rotation}{nearestrot}
-Let $M=U\Sigma V\T$ be an SVD. If $\det(UV\T)=1$, the rotation
-minimising $\norm{R-M}_F$ is $R^\star=UV\T$. In general it is
-$U\diag(1,1,\det(UV\T))V\T$.
+Let $M=U\Sigma V\T$ be an SVD of a $3\times3$ matrix, with
+$\Sigma=\diag(\sigma_1,\sigma_2,\sigma_3)$,
+$\sigma_1\ge\sigma_2\ge\sigma_3\ge0$. If $\det(UV\T)=1$, a rotation
+minimising $\norm{R-M}_F$ over $\SO3$ is $R^\star=UV\T$. In general one
+is $R^\star=U\diag(1,1,\det(UV\T))V\T$. (The minimiser need not be
+unique: for $M=0$ every rotation is one.)
 \end{lemma}
 
 \begin{proof}
@@ -374,9 +468,33 @@ $\norm{R-M}_F^2=\norm{R}_F^2+\norm{M}_F^2-2\tr(R\T M)=3+\norm{M}_F^2-2\tr
 $W=V\T R\T U$, an orthogonal matrix. Its entries satisfy $|W_{ii}|\le1$,
 so $\tr(\Sigma W)=\sum_i\sigma_iW_{ii}\le\sum_i\sigma_i$, with equality
 when $W=I$, i.e.\ $R=UV\T$; this $R$ is admissible exactly when
-$\det(UV\T)=1$. When $\det(UV\T)=-1$, admissible $W$ have
-$\det W=-1$, and the maximum $\sigma_1+\sigma_2-\sigma_3$ is attained at
-$W=\diag(1,1,-1)$; we do not prove this case here (see Umeyama, 1991).
+$\det(UV\T)=1$.
+
+When $\det(UV\T)=-1$, the admissible $W$ have $\det W=\det(V\T R\T U)=
+-1$, so $W'=W\diag(1,1,-1)$ is a rotation, with the same diagonal as
+$W$ except $W'_{33}=-W_{33}$, and
+$\tr(\Sigma W)=\sigma_1W'_{11}+\sigma_2W'_{22}-\sigma_3W'_{33}$. By
+\cref{prop:log} and \eqref{eq:rodrigues}, $W'=I+\sin\alpha\,
+\hatop{\vect{n}}+(1-\cos\alpha)(\vect{n}\vect{n}\T-I)$ for a unit vector
+$\vect{n}$ and an angle $\alpha$; the diagonal of $\hatop{\vect{n}}$ is
+zero, so $W'_{ii}=1-(1-\cos\alpha)(1-n_i^2)\le1$ and, using
+$n_1^2+n_2^2+n_3^2=1$,
+\[
+(1-W'_{11})+(1-W'_{22})-(1-W'_{33})
+=(1-\cos\alpha)\bigl((1-n_1^2)+(1-n_2^2)-(1-n_3^2)\bigr)
+=2(1-\cos\alpha)\,n_3^2\ \ge0 .
+\]
+Since $\sigma_1\ge\sigma_3$, $\sigma_2\ge\sigma_3\ge0$ and
+$1-W'_{ii}\ge0$,
+\[
+\sigma_1(1-W'_{11})+\sigma_2(1-W'_{22})\ge
+\sigma_3\bigl((1-W'_{11})+(1-W'_{22})\bigr)\ge\sigma_3(1-W'_{33}),
+\]
+which is $\tr(\Sigma W)\le\sigma_1+\sigma_2-\sigma_3$. Equality holds
+for $W'=I$, i.e.\ $W=\diag(1,1,-1)$ and $R=UW\T V\T=
+U\diag(1,1,-1)V\T$, which is a rotation because its determinant is
+$-\det(UV\T)=1$. (This case is also treated by Umeyama, 1991, in the
+References.)
 \end{proof}
 
 The linear step ignores distortion and minimises algebraic, not pixel,
@@ -409,13 +527,46 @@ v=f_y\frac{Y}{Z}+c_y,\quad u_r=f_x\frac{X-b}{Z}+c_x .
 \]
 Real stereo cameras are \emph{rectified} to this form by warping both
 images after calibration, so that matching points share the same row
-$v$.
+$v$ (\cref{fig:stereogeom}).
 \end{definition}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,scale=1.15]
+  \draw[->,thick] (-0.6,0) -- (4.2,0) node[right] {$x$};
+  \draw[->,densely dashed] (0,0) -- (0,5.6) node[above] {$z$};
+  \draw[densely dashed] (2.4,0) -- (2.4,5.6);
+  \draw[thick,propamber] (-0.6,1.2) -- (3.6,1.2)
+    node[right] {$Z=1$};
+  \draw[thick,thmred] (0,0) -- (1.5,5);
+  \draw[thick,defblue] (2.4,0) -- (1.5,5);
+  \fill (1.5,5) circle (1.7pt) node[above] {$\vect{q}=(X,Y,Z)$};
+  \fill (0,0) circle (1.7pt) node[below] {left centre};
+  \fill (2.4,0) circle (1.7pt) node[below] {right centre};
+  \fill[thmred] (0.36,1.2) circle (1.5pt);
+  \fill[defblue] (2.184,1.2) circle (1.5pt);
+  \draw[thmred,<-] (0.30,1.27) -- (-0.9,2.2)
+    node[above] {\small$X/Z$};
+  \draw[defblue,<-] (2.25,1.27) -- (3.4,2.2)
+    node[above] {\small$(X-b)/Z$};
+  \draw[decorate,decoration={brace,amplitude=5pt,mirror}]
+    (0,-0.55) -- (2.4,-0.55) node[midway,below=5pt] {$b$};
+\end{tikzpicture}
+\caption{A rectified stereo pair seen from above (the plane of the $x$
+and $z$ axes of the left camera). The point $\vect{q}$ is seen by the
+left camera along the red line and by the right camera, placed at
+distance $b$ along $x$, along the blue line. On the plane $Z=1$ (amber)
+the red line passes at $X/Z$ from the left optical axis and the blue
+line at $(X-b)/Z$ from the right optical axis (dashed), here a negative
+number: the point is to the left of that axis. Multiplying by $f_x$ and
+adding $c_x$ gives $u_l$ and $u_r$.}
+\label{fig:stereogeom}
+\end{figure}
 
 \begin{proposition}{Depth from disparity}{disparity}
 The disparity $\delta=u_l-u_r$ equals $f_xb/Z$, so $Z=f_xb/\delta$. If
-$\delta$ is measured with standard deviation $\sigma_\delta$, the first-
-order standard deviation of the depth is
+$\delta$ is measured with standard deviation $\sigma_\delta$, the
+first-order standard deviation of the depth is
 \begin{equation}\label{eq:depthstd}
 \sigma_Z=\frac{Z^2}{f_x\,b}\,\sigma_\delta .
 \end{equation}
@@ -433,9 +584,12 @@ Depth error grows with the \emph{square} of the distance: a stereo
 camera that is precise to a centimetre at one metre is precise to a
 metre at ten. A wider baseline helps linearly, but makes near objects
 harder to match. \Cref{fig:stereo} shows the trade-off; the Monte Carlo
-dots also show that at long range the depth distribution becomes skewed
-(depth is the reciprocal of a Gaussian disparity), which is one reason
-modern systems parametrise far points by \emph{inverse} depth.
+dots follow the first-order law. What the figure does not show is that
+at long range the depth distribution becomes skewed, because depth is
+the reciprocal of a Gaussian disparity (sample skewness about $0.6$ at
+$15$\,m with the $6$\,cm baseline, against $0.1$ with the $30$\,cm
+one), which is one reason modern systems parametrise far points by
+\emph{inverse} depth.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -443,7 +597,10 @@ modern systems parametrise far points by \emph{inverse} depth.
 \includegraphics[width=0.85\linewidth]{figures/ch03_stereo.pdf}
 \caption{Depth uncertainty of a rectified stereo pair with $f=700$\,px
 and $0.25$\,px disparity noise, for three baselines. Lines:
-\eqref{eq:depthstd}; dots: Monte Carlo triangulation.}
+\eqref{eq:depthstd}; dots: Monte Carlo triangulation ($4000$ draws per
+dot). The shaded band marks the depths of interest on a lawn, from
+$0.5$ to $10$\,m; at $10$\,m the three baselines give
+$\sigma_Z=0.60$, $0.30$ and $0.12$\,m.}
 \label{fig:stereo}
 \end{figure}
 
@@ -460,7 +617,9 @@ What this chapter says about the camera to put on the mower:
   platform this distorts geometry in ways the pinhole model cannot
   express.
 \item \emph{Stereo, baseline 10--20\,cm.} It removes the monocular scale
-  gauge and, by \eqref{eq:depthstd}, gives useful depth to about 10\,m;
+  gauge and, by \eqref{eq:depthstd}, gives depth to a few percent up to
+  about 10\,m ($\sigma_Z$ between $0.36$ and $0.18$\,m at $10$\,m for
+  $f_x=700$\,px and $\sigma_\delta=0.25$\,px);
   Exercise~\ref{ex:3base} sizes it.
 \item \emph{Wide field of view, mounted high and tilted down.} A wide
   view keeps far, stable features (fences, trees, buildings) in sight

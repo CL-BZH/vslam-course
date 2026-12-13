@@ -34,6 +34,12 @@ from ch13_vio import setup, errors, CAM_RATE, KF_EVERY  # noqa: E402
 LEVER = np.array([-0.4, 0.0, 1.4])      # antenna: behind and above
 ENC_RATE = 50.0
 BLIND = (12.5, 16.5)
+# Figures are drawn at the size at which they are printed (the text is
+# 6.3 in wide), so that their lettering is read at its nominal size.
+TEXTWIDTH = 6.3
+plt.rcParams.update({"font.size": 8, "axes.titlesize": 8,
+                     "axes.labelsize": 8, "legend.fontsize": 7,
+                     "xtick.labelsize": 7, "ytick.labelsize": 7})
 
 
 def body_speed_rate(m, t):
@@ -175,7 +181,8 @@ def main() -> None:
               f"max {100 * e.max():5.1f}, max in blackout window "
               f"{100 * e[kb].max():5.1f} cm")
 
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.4),
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.6),
+                           layout="constrained",
                            gridspec_kw={"width_ratios": [1.1, 1]})
     ax[0].plot(gt[:, 0], gt[:, 1], "k", lw=2, label="truth")
     ax[0].plot(odo[:, 0], odo[:, 1], color="tab:orange", lw=1,
@@ -185,8 +192,8 @@ def main() -> None:
     ax[0].set_aspect("equal")
     ax[0].set_xlabel("x [m]")
     ax[0].set_ylabel("y [m]")
-    ax[0].legend(fontsize=7, loc="upper center", ncol=3,
-                 bbox_to_anchor=(0.5, -0.17))
+    fig.legend(*ax[0].get_legend_handles_labels(),
+               loc="outside lower left", ncol=1)
     for name, c in [("VIO", "tab:blue"), ("VIO, blind", "tab:red"),
                     ("VIO + wheels, blind", "tab:green")]:
         t, e, _ = runs[name]
@@ -194,9 +201,9 @@ def main() -> None:
     ax[1].axvspan(*BLIND, color="0.9", label="camera blind")
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("position error [cm]")
-    ax[1].legend(fontsize=7)
-    fig.tight_layout()
-    fig.savefig(out / "ch14_wheels.pdf", bbox_inches="tight")
+    fig.legend(*ax[1].get_legend_handles_labels(),
+               loc="outside lower right", ncol=2)
+    fig.savefig(out / "ch14_wheels.pdf")
 
     # ---------------------------------------------------- GNSS
     z, st, tg = sens["z"], sens["status"], sens["tg"]
@@ -219,7 +226,8 @@ def main() -> None:
               f"max {100 * e.max():5.1f}; |yaw| final "
               f"{abs(yaw[-1]):.3f} deg")
 
-    fig, ax = plt.subplots(1, 2, figsize=(12, 4.4),
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.6),
+                           layout="constrained",
                            gridspec_kw={"width_ratios": [1.1, 1]})
     ax[0].plot(gt[:, 0], gt[:, 1], color="0.7", lw=1)
     for s_, c, lab in [(0, "tab:green", "RTK fix"),
@@ -236,8 +244,8 @@ def main() -> None:
     ax[0].set_aspect("equal")
     ax[0].set_xlabel("x [m]")
     ax[0].set_ylabel("y [m]")
-    ax[0].legend(fontsize=7, loc="upper center", ncol=3,
-                 bbox_to_anchor=(0.5, -0.17))
+    fig.legend(*ax[0].get_legend_handles_labels(),
+               loc="outside lower left", ncol=1, markerscale=2)
     for name, c in [("VIO", "tab:blue"),
                     ("VIO + GNSS, least squares", "tab:red"),
                     ("VIO + GNSS, Cauchy", "tab:green"),
@@ -250,9 +258,9 @@ def main() -> None:
         ax[1].axvspan(tg[a + 1], tg[b], color="0.92")
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("position error [cm]")
-    ax[1].legend(fontsize=7, loc="upper left")
-    fig.tight_layout()
-    fig.savefig(out / "ch14_gnss.pdf", bbox_inches="tight")
+    fig.legend(*ax[1].get_legend_handles_labels(),
+               loc="outside lower right", ncol=1)
+    fig.savefig(out / "ch14_gnss.pdf")
 
     # ---------------------------------------------------- alignment
     yaw_err, p_err = np.radians(30.0), (3.0, -2.0, 0.0)
@@ -293,16 +301,18 @@ def main() -> None:
         theory.append(np.degrees(sens["rx"].sigma_fix * np.sqrt(12) /
                                  (lengths[-1] * np.sqrt(max(n_mov, 1)))))
         print(f"  alignment on {lengths[-1]:4.1f} m of driving: heading "
-              f"error {yerr[-1]:.3f} deg")
-    fig, ax = plt.subplots(1, 2, figsize=(12, 3.8))
-    ax[0].loglog(lengths, yerr, "o-", label="alignment of the VIO")
+              f"error {yerr[-1]:.3f} deg, prediction {theory[-1]:.3f} deg "
+              f"(ratio {yerr[-1] / theory[-1]:.2f})")
+    fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
+                           layout="constrained")
+    ax[0].loglog(lengths, yerr, "o-", ms=4, label="alignment of the VIO")
     ax[0].loglog(lengths, theory, "k--", lw=0.8,
                  label=r"$\sigma\sqrt{12}/(L\sqrt{n})$, Proposition 14.7")
-    ax[0].legend(fontsize=7)
+    ax[0].legend(loc="lower left")
     ax[0].set_xlabel("distance driven before the alignment [m]")
     ax[0].set_ylabel("heading error after alignment [deg]")
     ax[1].semilogy(ta, 100 * ea, color="tab:green",
-                   label="VIO started 30° and 3.6 m off, aligned at 8 s, "
+                   label="VIO started 30° and 3.6 m off,\naligned at 8 s, "
                          "then + GNSS")
     t, e, _ = runs["VIO + GNSS, Cauchy"]
     ax[1].semilogy(t, 100 * e, color="0.5", lw=0.8,
@@ -310,8 +320,7 @@ def main() -> None:
     ax[1].axvline(t_al, color="k", ls=":", lw=0.8)
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("position error [cm]")
-    ax[1].legend(fontsize=7)
-    fig.tight_layout()
+    ax[1].legend(loc="upper right")
     fig.savefig(out / "ch14_align.pdf")
     print("figures written to", out)
 

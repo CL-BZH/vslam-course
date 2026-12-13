@@ -170,3 +170,47 @@ def test_alignment_recovers_gravity_velocity_and_gyro_bias():
     assert np.linalg.norm(g - imu.GRAVITY) < 0.02
     vt = np.array([m.v(k * P.dt) for k in kf])
     assert np.abs(v - vt).max() < 0.02
+
+
+def test_tilt_and_accelerometer_bias_trade_without_rotation():
+    """Proposition 13.4: without rotation, a small horizontal rotation of
+    the states with db_a = -R^T (dtheta x g) leaves the IMU residual
+    unchanged to first order; with two headings in the window no common
+    db_a does."""
+    P = imu.ImuParams()
+    rng = np.random.default_rng(13)
+    g = imu.GRAVITY
+
+    def interval(R, v, p, f, ba, n=50):
+        """A keyframe pair without rotation: constant specific force f
+        (body frame), accelerometer bias ba, and its preintegration."""
+        pre = imu.Preintegration(np.zeros(3), np.zeros(3), P)
+        for _ in range(n):
+            pre.integrate(np.zeros(3), f + ba, P.dt)
+        si = imu.NavState(R, v, p)
+        return pre, si, pre.predict(si, np.zeros(3), ba)
+
+    def moved(s, Q):
+        return imu.NavState(Q @ s.R, Q @ s.v, Q @ s.p)
+
+    R = imu.euler_zyx(0.7, 0.02, -0.01)
+    ba = np.array([0.03, -0.02, 0.01])
+    f = R.T @ (np.array([0.3, -0.1, 0.05]) - g)
+    pre, si, sj = interval(R, rng.normal(size=3), rng.normal(size=3), f, ba)
+    assert np.allclose(pre.residual(si, sj, np.zeros(3), ba), 0, atol=1e-12)
+    dth = 1e-4 * np.array([0.6, -0.8, 0.0])           # horizontal
+    Q = lie.so3_exp(dth)
+    dba = -R.T @ np.cross(dth, g)
+    r_tilt = pre.residual(moved(si, Q), moved(sj, Q), np.zeros(3), ba)
+    r_both = pre.residual(moved(si, Q), moved(sj, Q), np.zeros(3), ba + dba)
+    # the tilt alone changes r_v by g |dtheta| dt_ij; with the bias change
+    # only second-order terms are left
+    assert np.isclose(np.linalg.norm(r_tilt[3:6]), 9.81e-4 * pre.dt,
+                      rtol=1e-3)
+    assert np.linalg.norm(r_both) < 1e-3 * np.linalg.norm(r_tilt)
+    # a second interval with another heading: the same db_a does not
+    # compensate the tilt there
+    R2 = lie.so3_exp(np.array([0.0, 0.0, np.pi / 2])) @ R
+    pre2, si2, sj2 = interval(R2, np.zeros(3), np.zeros(3), R2.T @ (-g), ba)
+    r2 = pre2.residual(moved(si2, Q), moved(sj2, Q), np.zeros(3), ba + dba)
+    assert np.linalg.norm(r2[3:6]) > 0.5 * 9.81e-4 * pre2.dt

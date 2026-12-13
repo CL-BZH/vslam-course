@@ -18,9 +18,11 @@ factor for the optimisation of Chapter~13 --- \emph{preintegration}.
 Notation for the whole of Part~IV:
 \begin{itemize}[nosep]
 \item the world frame $W$ has $z$ up, and gravity is
-  $\vect{g}=(0,0,-9.81)$\,m/s$^2$;
-\item the body (IMU) frame $B$ has pose $(R,\p)$ with $R=R_{WB}$, and
-  velocity $\vect{v}$ in $W$;
+  $\vect{g}=(0,0,-9.81)$\,m/s$^2$, of norm $g=\norm{\vect{g}}=
+  9.81$\,m/s$^2$;
+\item the body (IMU) frame $B$ has $x$ forward, $y$ to the left and $z$
+  up; its pose is $(R,\p)$ with $R=R_{WB}$, and its velocity is
+  $\vect{v}$ in $W$;
 \item perturbations are on the right as in Chapter~\ref{ch:rigid}:
   $R\leftarrow R\Exp(\delta\bphi)$,
   $\vect{v}\leftarrow\vect{v}+\delta\vect{v}$ and
@@ -78,7 +80,12 @@ standard deviation $\sigma_b\sqrt{\Delta t}$.
 \end{proposition}
 
 \begin{proof}
-Write the noise as $\sigma\,\dot W$ with $W$ a standard Wiener process.
+Write the noise as $\sigma\,\dot W$ with $W$ a standard Wiener process
+(Brownian motion): $W(0)=0$, the paths are continuous, and the increments
+over disjoint intervals are independent, with $W(t)-W(s)\sim\Normal(0,
+t-s)$ for $s<t$; consequently $\E[W(s)W(u)]=\min(s,u)$ (J.-F.~Le~Gall,
+\emph{Brownian Motion, Martingales, and Stochastic Calculus}, Springer,
+2016, Definition~2.12 and Propositions~2.2 and~2.3).
 The average over the interval is $\frac{\sigma}{\Delta t}(W(t+\Delta t)-
 W(t))$, of variance $\sigma^2\Delta t/\Delta t^2=\sigma^2/\Delta t$. The
 random walk $\sigma_bW$ changes by $\sigma_b(W(t+\Delta t)-W(t))$, of
@@ -122,18 +129,30 @@ White noise: $\bar y_k$ and $\bar y_{k+1}$ are averages over disjoint
 intervals, hence independent, each of variance $\sigma^2/\tau$
 (\cref{prop:discnoise}); their difference has variance $2\sigma^2/\tau$.
 
-Random walk: $y=\sigma_bW$. Then
+Random walk: $y=\sigma_bW$. Take $k=0$; the increments of $W$ have the
+same law after a shift of time, so the result holds for every $k$. Then
 \[
-\bar y_{k+1}-\bar y_k=\frac{\sigma_b}\tau\int_0^\tau\bigl(W(s+\tau)-
-W(s)\bigr)ds=\frac{\sigma_b}\tau\int_0^\tau\!\!\int_s^{s+\tau}dW(u)\,ds
-=\frac{\sigma_b}\tau\int_0^{2\tau}\kappa(u)\,dW(u),
+\bar y_1-\bar y_0=\frac{\sigma_b}\tau\int_0^\tau D(s)\,ds,\qquad
+D(s)=W(s+\tau)-W(s).
 \]
-taking $k=0$ without loss of generality and exchanging the integrals,
-where $\kappa(u)$ is the length of $\{s\in[0,\tau]:s\le u\le s+\tau\}$:
-$\kappa(u)=u$ on $[0,\tau]$ and $2\tau-u$ on $[\tau,2\tau]$. By the
-It\^o isometry the variance is $\frac{\sigma_b^2}{\tau^2}\int_0^{2\tau}
-\kappa(u)^2du=\frac{\sigma_b^2}{\tau^2}\cdot2\cdot\frac{\tau^3}3=
-\frac23\sigma_b^2\tau$. Halving gives $\sigma_b^2\tau/3$.
+For $0\le s\le u\le\tau$, split $D(s)=\bigl(W(u)-W(s)\bigr)+\bigl(W(s+
+\tau)-W(u)\bigr)$ and $D(u)=\bigl(W(s+\tau)-W(u)\bigr)+\bigl(W(u+\tau)-
+W(s+\tau)\bigr)$. The three increments are over the disjoint intervals
+$[s,u]$, $[u,s+\tau]$ and $[s+\tau,u+\tau]$, hence independent and
+zero-mean, so $\E[D(s)D(u)]=\E\bigl[(W(s+\tau)-W(u))^2\bigr]=\tau-(u-s)$;
+in general $\E[D(s)D(u)]=\tau-|s-u|$. The mean of $\bar y_1-\bar y_0$ is
+zero, and its variance is
+\[
+\frac{\sigma_b^2}{\tau^2}\int_0^\tau\!\!\int_0^\tau\E[D(s)D(u)]\,du\,ds
+=\frac{\sigma_b^2}{\tau^2}\Bigl(\tau^3-\int_0^\tau\!\!\int_0^\tau|s-u|
+\,du\,ds\Bigr)=\frac{\sigma_b^2}{\tau^2}\Bigl(\tau^3-\frac{\tau^3}3\Bigr)
+=\tfrac23\sigma_b^2\tau .
+\]
+The expectation and the integrals were exchanged by Fubini's theorem,
+which applies because $\E|D(s)D(u)|\le\tau$ (Cauchy--Schwarz); and
+$\int_0^\tau\!\int_0^\tau|s-u|\,du\,ds=2\int_0^\tau\!\int_0^s(s-u)\,du\,ds
+=2\int_0^\tau\frac{s^2}2ds=\frac{\tau^3}3$. Halving the variance gives
+$\sigma_b^2\tau/3$.
 
 Additivity: for $y=y_1+y_2$ independent and zero-mean, the cross term of
 $\E[(\Delta\bar y_1+\Delta\bar y_2)^2]$ vanishes.
@@ -162,8 +181,8 @@ comes from the few independent averages left.}
 \Cref{fig:allan} also shows a trap. For the accelerometer the two lines
 cross near 1\,s, so reading the white-noise density at $\tau=1$\,s gives
 $2.6\times10^{-3}$ instead of $2.0\times10^{-3}$: both slopes must be
-fitted. Tools such as \code{allan\_variance\_ros} or Kalibr's
-\code{imu\_utils} do this on a recording of a few hours.
+fitted. Tools such as \code{allan\_variance\_ros} or \code{imu\_utils}
+do this on a recording of a few hours.
 
 \section{Kinematics and strapdown integration}
 
@@ -184,25 +203,50 @@ constant and $R$ is replaced by $R(t)$ on the interval, then
 \begin{equation}\label{eq:imustep}
 \vect{v}(t+\Delta t)=\vect{v}+\vect{a}\Delta t,\qquad
 \p(t+\Delta t)=\p+\vect{v}\Delta t+\tfrac12\vect{a}\Delta t^2,\qquad
-\vect{a}=R(t)\tilde{\vect{a}}'+\vect{g},
+\vect{a}=R(t)\vect{f}+\vect{g},
 \end{equation}
-with $\tilde{\vect{a}}'$ the bias-corrected specific force; the error of
-this approximation is of order $\Delta t^2$ per step.
+with $\vect{v}=\vect{v}(t)$, $\p=\p(t)$ and $\vect{f}=\tilde{\vect{a}}-
+\vect{b}_a$ the bias-corrected specific force; the error of this
+approximation is of order $\Delta t^2$ per step.
 \end{lemma}
 
 \begin{proof}
 With $\bomega$ constant, $\dot R=R\hatop{\bomega}$ is a linear ODE with a
-constant matrix, whose solution is $R(t)\exp(\hatop{\bomega}(s-t))$
-(\cref{lem:dexp}). For the velocity, $\vect{a}(s)=R(s)\tilde{\vect{a}}'
-+\vect{g}$ and $R(s)=R(t)+O(s-t)$, so $\int_t^{t+\Delta t}\vect{a}=
-\vect{a}(t)\Delta t+O(\Delta t^2)$; the position is the same with one
-more integration.
+constant matrix. The function $R_1(s)=R(t)\exp(\hatop{\bomega}(s-t))$
+satisfies it. Indeed, apply \cref{lem:dexp} to $X(s)=\hatop{\bomega}
+(s-t)$: its derivative $\hatop{\bomega}$ commutes with $\exp(uX(s))$ for
+every real $u$ (a power series in $\hatop{\bomega}$), so the integrand
+of the lemma is $\exp(-uX)\hatop{\bomega}\exp(uX)=\hatop{\bomega}$ and
+$\frac{d}{ds}\exp(X(s))=\exp(X(s))\hatop{\bomega}$; and $R_1(t)=R(t)$.
+It is the only
+solution with that initial value: if $R_2$ is another one, then, $R_1(s)$
+being a rotation and so invertible, and $\frac{d}{ds}R_1^{-1}=-R_1^{-1}
+\dot R_1R_1^{-1}=-\hatop{\bomega}R_1^{-1}$,
+\[
+\frac{d}{ds}\bigl(R_2R_1^{-1}\bigr)=R_2\hatop{\bomega}R_1^{-1}-R_2
+\hatop{\bomega}R_1^{-1}=0,
+\]
+so $R_2R_1^{-1}$ keeps its initial value $I$. For the velocity,
+$\vect{a}(s)=R(s)\vect{f}+\vect{g}$ and $R(s)=R(t)+O(s-t)$, so
+$\int_t^{t+\Delta t}\vect{a}=\vect{a}(t)\Delta t+O(\Delta t^2)$; the
+position is the same with one more integration.
 \end{proof}
 
 Over $n=T/\Delta t$ steps the errors of order $\Delta t^2$ add up to an
-error of order $\Delta t$: the scheme is first order. Its velocity
-error over an interval is about $\frac12\Delta t$ times the change of
-the acceleration in that interval, which at 200\,Hz on a mower is
+error of order $\Delta t$: the scheme is first order. How large the
+error is depends on when the samples are taken. In our simulator
+(\code{imu.simulate}) each sample is the value at the middle of its
+step, the best constant value for that step. The scheme nevertheless
+rotates the specific force with the orientation at the start of the
+step, and $R(t+\frac12\Delta t)\approx R(t)(I+\frac12\Delta t\,\hatop{
+\bomega})$, so each step leaves out $\frac12\Delta t\,R\,\hatop{\bomega}
+\vect{f}\,\Delta t$. Over an interval $[t_i,t_j]$ the velocity error, in
+the frame of the body at $t_i$, is therefore about
+\[
+\tfrac12\Delta t\int_{t_i}^{t_j}R(t_i)\T R(t)\,\hatop{\bomega(t)}\,
+\vect{f}(t)\,dt ,
+\]
+which at 200\,Hz on a mower is
 comparable to the noise (\cref{fig:imubias}, right). Higher-order
 schemes exist (midpoint integration, closed-form preintegration); this
 one is what most systems and GTSAM use.
@@ -212,11 +256,13 @@ the errors for a level IMU at rest, which is also what governs a slowly
 moving mower.
 
 \begin{proposition}{Strapdown drift}{drift}
-Consider a level IMU at rest whose integration starts with the exact
-state. Along one horizontal axis, an accelerometer bias error $\delta
-b_a$, a gyroscope bias error $\delta b_g$ (about the perpendicular
-horizontal axis), and white noises of densities $\sigma_a$, $\sigma_g$
-produce, to first order, the position error
+Consider a level IMU at rest ($R=I$) whose integration starts with the
+exact state. Let $\delta b_a$ be the part of the accelerometer bias along
+$x$ that the integration does not correct (the true bias minus the value
+it subtracts), $\delta b_g$ the same for the gyroscope bias about $y$,
+and let the noises along these two axes have densities $\sigma_a$ and
+$\sigma_g$. To first order, the error of the integrated position along
+$x$ (integrated minus true) is
 \begin{equation}\label{eq:drift}
 \delta p(t)=\tfrac12\delta b_a\,t^2+\tfrac16\,g\,\delta b_g\,t^3+
 \epsilon(t),\qquad
@@ -225,20 +271,44 @@ produce, to first order, the position error
 \end{proposition}
 
 \begin{proof}
-A tilt error $\delta\theta$ about the perpendicular horizontal axis makes
-the integration project gravity onto the axis: $g\,\delta\theta$ (up to
-a sign fixed by the axes, which the variance and the magnitudes do not
-see). The errors therefore obey $\delta\dot\theta=\delta b_g+\eta_g$,
-$\delta\ddot p=g\,\delta\theta+\delta b_a+\eta_a$, all starting at zero.
-Hence $\delta\theta(s)=\delta b_g\,s+\int_0^s\eta_g$, and integrating
-twice, $\delta p(t)=\int_0^t(t-s)\bigl(g\,\delta\theta(s)+\delta b_a+
-\eta_a(s)\bigr)ds$. The deterministic terms give $\frac12\delta b_at^2$
-and $g\,\delta b_g\int_0^t(t-s)s\,ds=g\,\delta b_gt^3/6$. The
-accelerometer noise gives $\int_0^t(t-s)\eta_a(s)ds$, of variance
-$\sigma_a^2\int_0^t(t-s)^2ds=\sigma_a^2t^3/3$. The gyroscope noise gives
-$g\int_0^t(t-s)\sigma_gW(s)ds$, of variance $g^2\sigma_g^2\int_0^t\!\int_0^t
-(t-s)(t-u)\min(s,u)\,du\,ds$; by symmetry this is twice the integral
-over $u<s$:
+Let $\delta\theta$ be the error of the integrated rotation about $y$:
+with $\vect{e}_y=(0,1,0)$, the integration holds $\Exp(\delta\theta\,
+\vect{e}_y)$ where the truth is $I$. The rate it integrates about $y$
+is the measured one minus the
+bias it subtracts, that is $\delta b_g+\eta_g$ where the truth is zero,
+so $\delta\dot\theta=\delta b_g+\eta_g$. The true specific force is
+$-\vect{g}=(0,0,g)$; the integration rotates the measured one, corrected
+by its bias value, into the world frame and adds $\vect{g}$. To first
+order the $x$ component of the result is
+\[
+\bigl(\Exp(\delta\theta\,\vect{e}_y)(0,0,g)\T\bigr)_x+\delta b_a+\eta_a
+=g\sin\delta\theta+\delta b_a+\eta_a\approx g\,\delta\theta+\delta b_a+
+\eta_a ,
+\]
+where the true acceleration is zero: a tilt error projects gravity onto
+the horizontal. The errors therefore obey $\delta\dot\theta=\delta b_g+
+\eta_g$ and $\delta\ddot p=g\,\delta\theta+\delta b_a+\eta_a$, all
+starting at zero. Write the noises as $\eta_g=\sigma_g\dot W_g$ and
+$\eta_a=\sigma_a\dot W_a$ with independent standard Wiener processes
+$W_g$, $W_a$, as in the proof of \cref{prop:discnoise}. Then $\delta
+\theta(s)=\delta b_g\,s+\sigma_gW_g(s)$ and the velocity error is
+$\delta\dot p(s)=g\int_0^s\delta\theta+\delta b_a\,s+\sigma_aW_a(s)$.
+Integrating once more, and using $\int_0^t\!\int_0^sh(u)\,du\,ds=
+\int_0^t(t-u)h(u)\,du$ for the tilt term,
+\[
+\delta p(t)=\int_0^t(t-s)\,g\,\delta\theta(s)\,ds+\tfrac12\delta b_a
+t^2+\sigma_a\int_0^tW_a(s)\,ds .
+\]
+The deterministic part of the first term is $g\,\delta b_g\int_0^t(t-s)
+s\,ds=g\,\delta b_g\bigl(\frac{t^3}2-\frac{t^3}3\bigr)=g\,\delta b_g
+t^3/6$. The accelerometer noise gives $\sigma_a\int_0^tW_a(s)\,ds$, of
+mean zero and variance $\sigma_a^2\int_0^t\!\int_0^t\min(s,u)\,du\,ds=
+2\sigma_a^2\int_0^t\!\int_0^su\,du\,ds=\sigma_a^2t^3/3$. The gyroscope
+noise gives $g\,\sigma_g\int_0^t(t-s)W_g(s)\,ds$, of mean zero and
+variance $g^2\sigma_g^2\int_0^t\!\int_0^t(t-s)(t-u)\min(s,u)\,du\,ds$
+(expectation and integrals exchanged by Fubini's theorem, as in the
+proof of \cref{prop:allanforms}); by symmetry the double integral is
+twice the integral over $u<s$:
 \[
 2\int_0^t(t-s)\int_0^s(t-u)u\,du\,ds
 =2\int_0^t(t-s)\Bigl(\frac{ts^2}2-\frac{s^3}3\Bigr)ds
@@ -248,14 +318,17 @@ over $u<s$:
 The two noises are independent, so their variances add.
 \end{proof}
 
+\Cref{fig:imudrift} compares \eqref{eq:drift} with a simulation, and
+shows what small bias errors add.
+
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.78\linewidth]{figures/ch12_drift.pdf}
 \caption{Dead reckoning with the EuRoC IMU. Blue: position error of a
 level IMU at rest with exactly known biases (200 Monte Carlo runs),
-against \eqref{eq:drift}. Orange and red: the effect of small bias
-errors alone.}
-\label{fig:drift}
+against the standard deviation of \eqref{eq:drift} (black, dashed).
+Orange and red: the effect of small bias errors alone.}
+\label{fig:imudrift}
 \end{figure}
 
 \begin{inwords}
@@ -307,26 +380,28 @@ R_i\,\Delta\p_{ij}.
 
 \begin{proof}
 By induction on $j$. For $j=i$, \eqref{eq:preintrel} holds trivially.
-Suppose it holds for $j$, and write $\vect{f}=\vect{f}_j$, $\tau=\Delta t$.
-Then $R_{j+1}=R_j\Exp(\bomega_j\tau)=R_i\Delta R_{ij}\Exp(\bomega_j\tau)
-=R_i\Delta R_{i,j+1}$. Next,
+Suppose it holds for $j$, and write $\vect{f}=\vect{f}_j$. Then
+$R_{j+1}=R_j\Exp(\bomega_j\Delta t)=R_i\Delta R_{ij}\Exp(\bomega_j\Delta
+t)=R_i\Delta R_{i,j+1}$. Next,
 \[
-\vect{v}_{j+1}=\vect{v}_j+(R_j\vect{f}+\vect{g})\tau
-=\vect{v}_i+\vect{g}(\Delta t_{ij}+\tau)+R_i\bigl(\Delta\vect{v}_{ij}+
-\Delta R_{ij}\vect{f}\tau\bigr),
+\vect{v}_{j+1}=\vect{v}_j+(R_j\vect{f}+\vect{g})\Delta t
+=\vect{v}_i+\vect{g}(\Delta t_{ij}+\Delta t)+R_i\bigl(\Delta\vect{v}_{ij}+
+\Delta R_{ij}\vect{f}\Delta t\bigr),
 \]
 and the bracket is $\Delta\vect{v}_{i,j+1}$. Finally,
 \[
 \begin{aligned}
-\p_{j+1}&=\p_j+\vect{v}_j\tau+\tfrac12(R_j\vect{f}+\vect{g})\tau^2\\
-&=\p_i+\vect{v}_i(\Delta t_{ij}+\tau)
-+\tfrac12\vect{g}\bigl(\Delta t_{ij}^2+2\Delta t_{ij}\tau+\tau^2\bigr)
-+R_i\bigl(\Delta\p_{ij}+\Delta\vect{v}_{ij}\tau+\tfrac12\Delta R_{ij}
-\vect{f}\tau^2\bigr),
+\p_{j+1}&=\p_j+\vect{v}_j\Delta t+\tfrac12(R_j\vect{f}+\vect{g})
+\Delta t^2\\
+&=\p_i+\vect{v}_i(\Delta t_{ij}+\Delta t)
++\tfrac12\vect{g}\bigl(\Delta t_{ij}^2+2\Delta t_{ij}\Delta t+
+\Delta t^2\bigr)\\
+&\quad+R_i\bigl(\Delta\p_{ij}+\Delta\vect{v}_{ij}\Delta t+\tfrac12
+\Delta R_{ij}\vect{f}\Delta t^2\bigr),
 \end{aligned}
 \]
-in which $\Delta t_{ij}^2+2\Delta t_{ij}\tau+\tau^2=\Delta t_{i,j+1}^2$
-and the last bracket is $\Delta\p_{i,j+1}$.
+in which $\Delta t_{ij}^2+2\Delta t_{ij}\Delta t+\Delta t^2=
+\Delta t_{i,j+1}^2$ and the last bracket is $\Delta\p_{i,j+1}$.
 \end{proof}
 
 The preintegrated measurements depend on the IMU samples and the biases
@@ -359,17 +434,27 @@ second is exact, since by \cref{lem:hatid}~(v)
 R\Exp(R\T\vect{x})R\T=\exp\bigl(R\,\hatop{(R\T\vect{x})}\,R\T\bigr)
 =\exp(\hatop{\vect{x}})=\Exp(\vect{x}).
 \]
-The third holds up to second-order terms.
+The third is the first with $\bphi=\vect{x}$ and $\vect{y}$ in the
+place of $\vect{x}$: $\Exp(\vect{x}+\vect{y})\approx\Exp(\vect{x})\Exp(
+J_r(\vect{x})\vect{y})$, and $J_r(\vect{x})=I+O(\norm{\vect{x}})$ by
+\eqref{eq:jr}, so $J_r(\vect{x})\vect{y}$ differs from $\vect{y}$ by a
+second-order term.
 
 \begin{proposition}{Noise propagation}{preintnoise}
-Let the samples carry noise, $\tilde\bomega_k=\bomega_k+\vect{b}_g+
-\vect{\eta}_{g,k}$ and $\tilde{\vect{a}}_k=\vect{f}_k+\vect{b}_a+
-\vect{\eta}_{a,k}$ with independent $\vect\eta_{g,k}\sim\Normal(0,
+Let the samples carry noise: $\tilde\bomega_k=\mathring\bomega_k+
+\vect{b}_g+\vect{\eta}_{g,k}$ and $\tilde{\vect{a}}_k=\mathring{\vect{f}}_k
++\vect{b}_a+\vect{\eta}_{a,k}$, where $\mathring\bomega_k$ and
+$\mathring{\vect{f}}_k$ are the noise-free angular rate and specific
+force, with independent $\vect\eta_{g,k}\sim\Normal(0,
 \frac{\sigma_g^2}{\Delta t}I)$ and $\vect\eta_{a,k}\sim\Normal(0,
-\frac{\sigma_a^2}{\Delta t}I)$ (\cref{prop:discnoise}). Let $\Delta
-\tilde R_{ij},\Delta\tilde{\vect{v}}_{ij},\Delta\tilde\p_{ij}$ be
-\eqref{eq:preint} computed from the noisy samples and $\Delta R_{ij},
-\Delta\vect{v}_{ij},\Delta\p_{ij}$ from the noise-free ones. Define the
+\frac{\sigma_a^2}{\Delta t}I)$ (\cref{prop:discnoise}). In this
+proposition and its proof, let $\Delta\tilde R_{ij},\Delta
+\tilde{\vect{v}}_{ij},\Delta\tilde\p_{ij}$ be \eqref{eq:preint} computed
+from the noisy samples (with $\bomega_k=\tilde\bomega_k-\vect{b}_g$ and
+$\vect{f}_k=\tilde{\vect{a}}_k-\vect{b}_a$, as in \cref{thm:preint}) and
+$\Delta R_{ij},\Delta\vect{v}_{ij},\Delta\p_{ij}$ the same sums and
+products computed from $\mathring\bomega_k$ and $\mathring{\vect{f}}_k$.
+Define the
 errors $\delta\bphi_{ij},\delta\vect{v}_{ij},\delta\p_{ij}$ by
 \begin{equation}\label{eq:preinterr}
 \Delta\tilde R_{ij}=\Delta R_{ij}\Exp(\delta\bphi_{ij}),\quad
@@ -379,31 +464,32 @@ errors $\delta\bphi_{ij},\delta\vect{v}_{ij},\delta\p_{ij}$ by
 To first order, $\vect{e}_{ij}=(\delta\bphi_{ij},\delta\vect{v}_{ij},
 \delta\p_{ij})$ obeys $\vect{e}_{ii}=\vect{0}$ and
 $\vect{e}_{i,j+1}=A_j\vect{e}_{ij}+B_j\vect{n}_j$ with
-$\vect{n}_j=(\vect\eta_{g,j},\vect\eta_{a,j})$ and, writing $\tau=\Delta
-t$, $\tilde{\vect{f}}=\tilde{\vect{a}}_j-\vect{b}_a$ and $\Delta
-\tilde R_{j,j+1}=\Exp((\tilde\bomega_j-\vect{b}_g)\tau)$,
+$\vect{n}_j=(\vect\eta_{g,j},\vect\eta_{a,j})$ and, writing
+$\tilde{\vect{f}}=\tilde{\vect{a}}_j-\vect{b}_a$ and $\Delta
+\tilde R_{j,j+1}=\Exp((\tilde\bomega_j-\vect{b}_g)\Delta t)$,
 \begin{equation}\label{eq:preintAB}
 A_j=\begin{pmatrix}\Delta\tilde R_{j,j+1}\T&0&0\\
--\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\tau&I&0\\
--\frac12\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\tau^2&I\tau&I
+-\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t&I&0\\
+-\frac12\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t^2&I\Delta t&I
 \end{pmatrix},\quad
-B_j=\begin{pmatrix}J_r^j\tau&0\\0&\Delta\tilde R_{ij}\tau\\
-0&\frac12\Delta\tilde R_{ij}\tau^2\end{pmatrix},
+B_j=\begin{pmatrix}J_r^j\Delta t&0\\0&\Delta\tilde R_{ij}\Delta t\\
+0&\frac12\Delta\tilde R_{ij}\Delta t^2\end{pmatrix},
 \end{equation}
-where $J_r^j=J_r((\tilde\bomega_j-\vect{b}_g)\tau)$. Hence the
+where $J_r^j=J_r((\tilde\bomega_j-\vect{b}_g)\Delta t)$. Hence the
 covariance obeys $\Sigma_{i,j+1}=A_j\Sigma_{ij}A_j\T+B_jQB_j\T$,
 $Q=\diag(\frac{\sigma_g^2}{\Delta t}I_3,\frac{\sigma_a^2}{\Delta t}I_3)$.
 \end{proposition}
 
 \begin{proof}
 \emph{Rotation.} Let $\tilde{\vect{w}}_k=(\tilde\bomega_k-\vect{b}_g)
-\tau$. By the first identity \eqref{eq:so3id}, each noise-free factor
-is
+\Delta t$, so that $\mathring\bomega_k\Delta t=\tilde{\vect{w}}_k-
+\vect\eta_{g,k}\Delta t$. By the first identity \eqref{eq:so3id}, each
+noise-free factor $\Exp(\mathring\bomega_k\Delta t)$ is
 \[
-\Exp(\tilde{\vect{w}}_k-\vect\eta_{g,k}\tau)\approx
-\Exp(\tilde{\vect{w}}_k)\Exp(-J_r^k\vect\eta_{g,k}\tau).
+\Exp(\tilde{\vect{w}}_k-\vect\eta_{g,k}\Delta t)\approx
+\Exp(\tilde{\vect{w}}_k)\Exp(-J_r^k\vect\eta_{g,k}\Delta t).
 \] Write
-$\vect{x}_k=J_r^k\vect\eta_{g,k}\tau$. Then
+$\vect{x}_k=J_r^k\vect\eta_{g,k}\Delta t$. Then
 \[
 \Delta R_{i,j+1}=\Delta R_{ij}\Exp(\tilde{\vect{w}}_j)\Exp(-\vect{x}_j)
 =\Delta\tilde R_{ij}\Exp(-\delta\bphi_{ij})\Delta\tilde R_{j,j+1}
@@ -414,43 +500,55 @@ the left with the second identity and merging with the third,
 $\Delta R_{i,j+1}\approx\Delta\tilde R_{i,j+1}\Exp\bigl(-(\Delta\tilde
 R_{j,j+1}\T\delta\bphi_{ij}+\vect{x}_j)\bigr)$, so
 $\delta\bphi_{i,j+1}=\Delta\tilde R_{j,j+1}\T\delta\bphi_{ij}+J_r^j
-\vect\eta_{g,j}\tau$.
+\vect\eta_{g,j}\Delta t$.
 
-\emph{Velocity.} The noise-free increment is $\Delta R_{ij}(\tilde{\vect{f}}
--\vect\eta_{a,j})\tau$ with $\Delta R_{ij}=\Delta\tilde R_{ij}
-\Exp(-\delta\bphi_{ij})\approx\Delta\tilde R_{ij}(I-\hatop{\delta
-\bphi_{ij}})$. To first order,
+\emph{Velocity.} The noise-free increment is
 \[
-\Delta R_{ij}(\tilde{\vect{f}}-\vect\eta_{a,j})\tau\approx
-\Delta\tilde R_{ij}\tilde{\vect{f}}\tau
-+\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\tau
--\Delta\tilde R_{ij}\vect\eta_{a,j}\tau ,
+\Delta R_{ij}\mathring{\vect{f}}_j\Delta t=\Delta R_{ij}(\tilde{\vect{f}}
+-\vect\eta_{a,j})\Delta t,\qquad
+\Delta R_{ij}=\Delta\tilde R_{ij}\Exp(-\delta\bphi_{ij})\approx
+\Delta\tilde R_{ij}(I-\hatop{\delta\bphi_{ij}}).
+\]
+To first order,
+\[
+\Delta R_{ij}(\tilde{\vect{f}}-\vect\eta_{a,j})\Delta t\approx
+\Delta\tilde R_{ij}\tilde{\vect{f}}\Delta t
++\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\Delta t
+-\Delta\tilde R_{ij}\vect\eta_{a,j}\Delta t ,
 \]
 using $-\hatop{\delta\bphi}\tilde{\vect{f}}=\hatop{\tilde{\vect{f}}}\delta
-\bphi$. The noisy increment is $\Delta\tilde R_{ij}\tilde{\vect{f}}\tau$,
+\bphi$ and dropping the product of $\delta\bphi_{ij}$ and
+$\vect\eta_{a,j}$. The noisy increment is $\Delta\tilde R_{ij}
+\tilde{\vect{f}}\Delta t$, and the error grows by the noisy increment
+minus the noise-free one,
 so $\delta\vect{v}_{i,j+1}=\delta\vect{v}_{ij}-\Delta\tilde R_{ij}
-\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\tau+\Delta\tilde R_{ij}
-\vect\eta_{a,j}\tau$.
+\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\Delta t+\Delta\tilde R_{ij}
+\vect\eta_{a,j}\Delta t$.
 
-\emph{Position.} In the same way, the increment
-$\Delta\vect{v}_{ij}\tau+\frac12\Delta R_{ij}\vect{f}\tau^2$ gives
-$\delta\p_{i,j+1}=\delta\p_{ij}+\delta\vect{v}_{ij}\tau-\frac12
-\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\tau^2+
-\frac12\Delta\tilde R_{ij}\vect\eta_{a,j}\tau^2$.
+\emph{Position.} In the same way, the noise-free increment is
+$\Delta\vect{v}_{ij}\Delta t+\frac12\Delta R_{ij}(\tilde{\vect{f}}-
+\vect\eta_{a,j})\Delta t^2$ and the noisy one $\Delta\tilde{\vect{v}}_{ij}
+\Delta t+\frac12\Delta\tilde R_{ij}\tilde{\vect{f}}\Delta t^2$; their
+difference, with $\Delta\tilde{\vect{v}}_{ij}-\Delta\vect{v}_{ij}=\delta
+\vect{v}_{ij}$ and the expansion used for the velocity, gives
+$\delta\p_{i,j+1}=\delta\p_{ij}+\delta\vect{v}_{ij}\Delta t-\frac12
+\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\delta\bphi_{ij}\Delta t^2+
+\frac12\Delta\tilde R_{ij}\vect\eta_{a,j}\Delta t^2$.
 
-These three lines are $A_j\vect{e}_{ij}+B_j\vect{n}_j$ (the sign of the
-noise terms does not affect the covariance). $\vect{n}_j$ is
-independent of $\vect{e}_{ij}$, which depends on earlier samples only,
-so the covariance propagates as stated.
+These three lines are $A_j\vect{e}_{ij}+B_j\vect{n}_j$. The noise
+$\vect{n}_j$ is independent of $\vect{e}_{ij}$, which depends on earlier
+samples only, so the covariance propagates as stated.
 \end{proof}
+
+\Cref{fig:preint} checks the recursion against a Monte Carlo simulation.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch12_preint.pdf}
 \caption{Standard deviations of the preintegration errors along one
 second of the lawn trajectory (driving along a row over bumps), from the
-recursion of \cref{prop:preintnoise}, and from 1000 Monte Carlo runs at
-the end (dots). They agree within 4\,\%.}
+recursion of \cref{prop:preintnoise} (lines), and from 1000 Monte Carlo
+runs at the end (dots). They agree within 4\,\%.}
 \label{fig:preint}
 \end{figure}
 
@@ -473,19 +571,23 @@ J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}\delta\vect{b}_a,\\
 J^{p,g}_{ij}\delta\vect{b}_g+J^{p,a}_{ij}\delta\vect{b}_a,
 \end{aligned}
 \end{equation}
-where the Jacobians start at zero and are updated with each sample, with
-the quantities of \cref{prop:preintnoise} at $\bar{\vect{b}}$, by
+where the Jacobians start at zero and are updated with each sample by
 \begin{equation}\label{eq:biasrec}
 \begin{aligned}
-J^R_{i,j+1}&=\Delta R_{j,j+1}\T J^R_{ij}-J_r^j\tau,&
-J^{v,a}_{i,j+1}&=J^{v,a}_{ij}-\Delta R_{ij}\tau,\\
-J^{v,g}_{i,j+1}&=J^{v,g}_{ij}-\Delta R_{ij}\hatop{\vect{f}}J^R_{ij}\tau,&
-J^{p,a}_{i,j+1}&=J^{p,a}_{ij}+J^{v,a}_{ij}\tau-\tfrac12\Delta R_{ij}\tau^2,
-\\
-J^{p,g}_{i,j+1}&=J^{p,g}_{ij}+J^{v,g}_{ij}\tau-\tfrac12\Delta R_{ij}
-\hatop{\vect{f}}J^R_{ij}\tau^2 .
+J^R_{i,j+1}&=\Delta R_{j,j+1}\T J^R_{ij}-J_r^j\Delta t,\\
+J^{v,g}_{i,j+1}&=J^{v,g}_{ij}-\Delta R_{ij}\hatop{\vect{f}_j}J^R_{ij}
+\Delta t,&
+J^{v,a}_{i,j+1}&=J^{v,a}_{ij}-\Delta R_{ij}\Delta t,\\
+J^{p,g}_{i,j+1}&=J^{p,g}_{ij}+J^{v,g}_{ij}\Delta t-\tfrac12\Delta R_{ij}
+\hatop{\vect{f}_j}J^R_{ij}\Delta t^2,&
+J^{p,a}_{i,j+1}&=J^{p,a}_{ij}+J^{v,a}_{ij}\Delta t-\tfrac12\Delta R_{ij}
+\Delta t^2 .
 \end{aligned}
 \end{equation}
+Here $\Delta R_{ij}$, $\Delta R_{j,j+1}=\Exp(\bomega_j\Delta t)$,
+$\vect{f}_j$ and $J_r^j=J_r(\bomega_j\Delta t)$ are those of
+\cref{thm:preint}, computed from the measured samples at the biases
+$\bar{\vect{b}}$.
 \end{proposition}
 
 \begin{proof}
@@ -493,7 +595,10 @@ Changing the biases by $\delta\vect{b}$ changes every bias-corrected
 sample exactly as noise $\vect\eta_{g,k}=\delta\vect{b}_g$,
 $\vect\eta_{a,k}=\delta\vect{b}_a$ would: the measurements at
 $\vect{b}$ are the ``noise-free'' ones of \cref{prop:preintnoise} and
-those at $\bar{\vect{b}}$ the ``noisy'' ones. Hence $\Delta R_{ij}(
+those at $\bar{\vect{b}}$ the ``noisy'' ones, written there with a
+tilde ($\Delta\tilde R_{ij}$, $\tilde{\vect{f}}$) and here without. The
+derivation of that recursion is algebraic and does not use the
+randomness of the noise. Hence $\Delta R_{ij}(
 \vect{b})=\Delta R_{ij}(\bar{\vect{b}})\Exp(-\delta\bphi_{ij})$,
 $\Delta\vect{v}_{ij}(\vect{b})=\Delta\vect{v}_{ij}(\bar{\vect{b}})-\delta
 \vect{v}_{ij}$ and $\Delta\p_{ij}(\vect{b})=\Delta\p_{ij}(\bar{\vect{b}})
@@ -516,7 +621,8 @@ the coefficients of $\delta\vect{b}_g$ and $\delta\vect{b}_a$ gives
 \eqref{eq:biasupd} against re-integration over 0.5\,s, as the gyroscope
 bias changes; dotted: the noise standard deviations of the same
 quantities. Right: error of the first-order integration scheme on the
-lawn trajectory, without noise, against the IMU rate.}
+lawn trajectory, without noise, against the IMU rate; crosses: the
+estimate given after \cref{lem:imustep}.}
 \label{fig:imubias}
 \end{figure}
 
@@ -524,11 +630,12 @@ The left of \cref{fig:imubias} shows that the error of the update grows
 quadratically. It reaches the noise level only for a bias change of
 about $5^\circ$/s, far more than a gyroscope bias moves within a
 sliding window (its random walk, $\sigma_{bg}\sqrt{t}$, is
-$0.001^\circ$/s after one second). Implementations nonetheless integrate again
-(at the new linearisation point) when the change exceeds a threshold,
-to keep the error well below the noise. The right of the figure is the
-discretisation error of \cref{lem:imustep}: first order, 1.5\,mm/s after
-1\,s at 200\,Hz, of the order of the noise.
+$0.001^\circ$/s after one second). Implementations nonetheless
+integrate again (at the new linearisation point) when the change exceeds
+a threshold, to keep the error well below the noise. The right of the
+figure is the discretisation error of \cref{lem:imustep}: first order,
+1.5\,mm/s after 1\,s at 200\,Hz, of the order of the noise, and equal to
+the estimate given after that lemma.
 
 \section{The IMU factor}
 

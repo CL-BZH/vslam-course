@@ -148,7 +148,9 @@ def simulate(traj: Trajectory, duration: float, params: ImuParams,
              rng: np.random.Generator, bg0=None, ba0=None, t0: float = 0.0,
              noise: bool = True) -> ImuData:
     """Sample the IMU at params.rate over [t0, t0 + duration). Sample k
-    is taken at t_k and is held constant over [t_k, t_k + dt)."""
+    is stamped t_k = t0 + k dt and is the value of the angular rate and
+    of the specific force at the middle of [t_k, t_k + dt), which the
+    integration holds constant over that interval."""
     dt = params.dt
     n = int(round(duration / dt))
     t = t0 + dt * np.arange(n)

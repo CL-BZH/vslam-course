@@ -49,7 +49,7 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
     algebras, $\Exp$/$\Log$ in closed form, left and right Jacobians,
     adjoints, uncertainty on manifolds, perturbation calculus.
   \item \textbf{Cameras.} Pinhole projection, lens distortion, intrinsic
-    calibration (Zhang's method), stereo and RGB-D models, the Jacobians of
+    calibration (Zhang's method), the stereo model, the Jacobians of
     projection.
   \item \textbf{Nonlinear least squares on manifolds.} Gauss--Newton,
     Levenberg--Marquardt, trust regions, robust kernels (Huber, Cauchy) as
@@ -91,18 +91,19 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
   \item \textbf{Wheels and satellites.} Differential-drive odometry and
     slip, RTK-GNSS factors, frame alignment (ENU/local map), handling
     tree-canopy outages.
-  \item \textbf{Capstone: a mower localisation stack.} Assembling the
-    pieces, evaluation (ATE/RPE), a simulated garden, and the path to the
-    real mower.
+  \item \textbf{Capstone.} A localisation stack for the mower:
+    assembling the pieces, evaluation (ATE/RPE), a simulated garden, and
+    the path to the real mower.
   \end{enumerate}
 \end{description}
 
 \section*{How each chapter is built}
 
-Each chapter mixes four kinds of boxes. \textcolor{defblue}{Blue} boxes
+Each chapter mixes several kinds of boxes. \textcolor{defblue}{Blue} boxes
 are definitions, \textcolor{thmred}{red} boxes theorems,
 \textcolor{propamber}{amber} boxes propositions and lemmas, all with full
-proofs. \textcolor{wordsgreen}{Green} \emph{In words} boxes say what a
+proofs; worked examples have a box of their own.
+\textcolor{wordsgreen}{Green} \emph{In words} boxes say what a
 formula means and why we want it. Grey \emph{Practice} boxes point to code
 in the companion repository, and \textcolor{lawngreen!70!black}{On the
 lawn} boxes connect the material to the mower.
@@ -110,28 +111,39 @@ lawn} boxes connect the material to the mower.
 \section*{The companion code}
 
 The Python package \code{vslam} grows chapter by chapter. Everything is
-written from scratch with NumPy (and OpenCV only for image I/O and, later,
-feature detection), so that every formula in these notes has a line of
-code you can read. Every analytic Jacobian is checked against a numerical
-one in the test suite. Where production systems do things differently, the
-text points to the corresponding C++ components (Sophus, g2o, GTSAM,
-Ceres, ORB-SLAM3, VINS-Fusion). No GPU is needed anywhere.
+written from scratch with NumPy and SciPy, so that every formula in
+these notes has a line of code you can read. OpenCV is used only to draw
+and warp the synthetic images, for one comparison with its ORB detector
+in Chapter~\ref{ch:features}, and for a few reference routines of
+Chapters~6 and~7 (a five-point essential-matrix solver, the
+decomposition of a homography, a three-point pose solver). Every analytic
+Jacobian is checked against a numerical one in the test suite. Where
+production systems do things differently, the text points to the
+corresponding C++ components (Sophus, g2o, GTSAM, Ceres, ORB-SLAM3,
+VINS-Fusion). No GPU is needed anywhere.
 
 \begin{lstlisting}[language=bash,caption={Repository layout}]
 vslam-course/
   course/          LaTeX sources of these notes
   code/vslam/      the Python package (lie.py, camera.py, ...)
   code/tests/      pytest suite, including Jacobian checks
-  code/examples/   one script per practical
+  code/examples/   one script per practical (they draw the figures)
+  code/notebooks/  one Jupyter notebook per chapter
 \end{lstlisting}
+
+Install the package once with \code{cd code \&\& pip install -e .}; every
+example is then run from \code{code/} as
+\code{python examples/chNN\_name.py}.
 
 \section*{Data}
 
 Synthetic data comes first: each practical generates its own scene, so
-ground truth is exact and bugs are easy to localise. Real data enters in
-Part~II with standard benchmarks: TUM RGB-D (indoor, RGB-D), EuRoC MAV
-(stereo + IMU, ideal for Part~IV) and KITTI (outdoor stereo driving). For
-the garden, the Rosario dataset (stereo, IMU, wheel odometry and RTK-GNSS
-recorded by a wheeled robot in a soybean field) is the closest public
-analogue to a lawn; the last step is to record sequences on the mower
-itself.
+ground truth is exact and bugs are easy to localise. Every experiment of
+the course is synthetic; the repository contains no loader for real
+data. The natural next step is to run the same code on the standard
+benchmarks: TUM RGB-D (indoor, RGB-D), EuRoC MAV (stereo + IMU, ideal for
+Part~IV; the IMU noise values of Chapter~12 are those distributed with
+it) and KITTI (outdoor stereo driving). For the garden, the Rosario
+dataset (stereo, IMU, wheel odometry and RTK-GNSS recorded by a wheeled
+robot in a soybean field) is the closest public analogue to a lawn; the
+last step is to record sequences on the mower itself.

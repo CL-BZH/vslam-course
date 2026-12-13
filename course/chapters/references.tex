@@ -47,11 +47,17 @@
   robust independent elementary features'', ECCV 2010.
 \item E.~Rublee, V.~Rabaud, K.~Konolige and G.~Bradski, ``ORB: an
   efficient alternative to SIFT or SURF'', ICCV 2011.
+\item D.~G.~Lowe, ``Distinctive image features from scale-invariant
+  keypoints'', \emph{International Journal of Computer Vision} 60(2),
+  2004.
+\item B.~D.~Lucas and T.~Kanade, ``An iterative image registration
+  technique with an application to stereo vision'', IJCAI 1981.
 \item S.~Baker and I.~Matthews, ``Lucas--Kanade 20 years on: a unifying
   framework'', \emph{International Journal of Computer Vision} 56(3),
   2004.
-\item M.~A.~Fischler and R.~C.~Bolles, ``Random sample consensus'',
-  \emph{Communications of the ACM} 24(6), 1981.
+\item M.~A.~Fischler and R.~C.~Bolles, ``Random sample consensus: a
+  paradigm for model fitting with applications to image analysis and
+  automated cartography'', \emph{Communications of the ACM} 24(6), 1981.
 \end{itemize}
 \item[Two-view geometry]\mbox{}\vspace{-\baselineskip}
 \begin{itemize}[nosep]
@@ -72,9 +78,12 @@
 \end{itemize}
 \item[Visual odometry and PnP]\mbox{}\vspace{-\baselineskip}
 \begin{itemize}[nosep]
-\item D.~Scaramuzza and F.~Fraundorfer, ``Visual odometry'' (parts I and
-  II), \emph{IEEE Robotics and Automation Magazine} 18(4), 2011, and
-  19(2), 2012.
+\item D.~Scaramuzza and F.~Fraundorfer, ``Visual odometry: part I: the
+  first 30 years and fundamentals'', \emph{IEEE Robotics and Automation
+  Magazine} 18(4), 2011.
+\item F.~Fraundorfer and D.~Scaramuzza, ``Visual odometry: part II:
+  matching, robustness, optimization, and applications'', \emph{IEEE
+  Robotics and Automation Magazine} 19(2), 2012.
 \item D.~Nist\'er, O.~Naroditsky and J.~Bergen, ``Visual odometry'',
   CVPR 2004.
 \item V.~Lepetit, F.~Moreno-Noguer and P.~Fua, ``EPnP: an accurate
@@ -109,6 +118,9 @@
 \item H.~Yang, P.~Antonante, V.~Tzoumas and L.~Carlone, ``Graduated
   non-convexity for robust spatial perception'', \emph{IEEE Robotics and
   Automation Letters} 5(2), 2020.
+\item G.~P.~Huang, A.~I.~Mourikis and S.~I.~Roumeliotis, ``A
+  first-estimates Jacobian EKF for improving SLAM consistency'',
+  International Symposium on Experimental Robotics (ISER), 2008.
 \item G.~P.~Huang, A.~I.~Mourikis and S.~I.~Roumeliotis,
   ``Observability-based rules for designing consistent EKF SLAM
   estimators'', \emph{International Journal of Robotics Research}
@@ -140,16 +152,22 @@
 \end{itemize}
 \item[Dense maps and coverage]\mbox{}\vspace{-\baselineskip}
 \begin{itemize}[nosep]
+\item H.~P.~Moravec and A.~Elfes, ``High resolution maps from wide
+  angle sonar'', ICRA 1985.
 \item A.~Elfes, ``Using occupancy grids for mobile robot perception and
   navigation'', \emph{IEEE Computer} 22(6), 1989.
-\item S.~Thrun, W.~Burgard and D.~Fox, \emph{Probabilistic Robotics},
-  MIT Press, 2005 (chapter~9, occupancy grid mapping).
+\item Thrun, Burgard and Fox, \emph{Probabilistic Robotics} (listed
+  under Textbooks), chapter~9, occupancy grid mapping.
 \item H.~Hirschm\"uller, ``Stereo processing by semiglobal matching and
   mutual information'', \emph{IEEE Transactions on Pattern Analysis and
   Machine Intelligence} 30(2), 2008.
 \item A.~Hornung, K.~M.~Wurm, M.~Bennewitz, C.~Stachniss and W.~Burgard,
   ``OctoMap: an efficient probabilistic 3D mapping framework based on
   octrees'', \emph{Autonomous Robots} 34(3), 2013.
+\item R.~A.~Newcombe, S.~Izadi, O.~Hilliges, D.~Molyneaux, D.~Kim,
+  A.~J.~Davison, P.~Kohli, J.~Shotton, S.~Hodges and A.~Fitzgibbon,
+  ``KinectFusion: real-time dense surface mapping and tracking'', ISMAR
+  2011.
 \item H.~Oleynikova, Z.~Taylor, M.~Fehr, R.~Siegwart and J.~Nieto,
   ``Voxblox: incremental 3D Euclidean signed distance fields for on-board
   MAV planning'', IROS 2017.
@@ -213,9 +231,8 @@ inertial fusion for smooth and consistent state estimation'',
 \item R.~Mur-Artal, J.~M.~M.~Montiel and J.~D.~Tard\'os, ``ORB-SLAM: a
   versatile and accurate monocular SLAM system'', \emph{IEEE Transactions
   on Robotics} 31(5), 2015.
-\item C.~Campos et al., ``ORB-SLAM3: an accurate open-source library for
-  visual, visual--inertial and multimap SLAM'', \emph{IEEE Transactions
-  on Robotics} 37(6), 2021.
+\item ORB-SLAM3: Campos et al., 2021 (listed under
+  Visual--inertial).
 \end{itemize}
 \item[Visual--inertial]\mbox{}\vspace{-\baselineskip}
 \begin{itemize}[nosep]
@@ -280,14 +297,26 @@ inertial fusion for smooth and consistent state estimation'',
   inertial sensors using Allan variance'', \emph{IEEE Transactions on
   Instrumentation and Measurement} 57(1), 2008.
 \end{itemize}
+\item[Probability]\mbox{}\vspace{-\baselineskip}
+\begin{itemize}[nosep]
+\item W.~Hoeffding, ``Probability inequalities for sums of bounded random
+  variables'', \emph{Journal of the American Statistical Association}
+  58(301), 1963.
+\item S.~Boucheron, G.~Lugosi and P.~Massart, \emph{Concentration
+  Inequalities: A Nonasymptotic Theory of Independence}, Oxford
+  University Press, 2013 (Theorem~2.8, Hoeffding's inequality).
+\item J.-F.~Le~Gall, \emph{Brownian Motion, Martingales, and Stochastic
+  Calculus}, Graduate Texts in Mathematics 274, Springer, 2016
+  (chapter~2 for the Wiener process).
+\end{itemize}
 \item[Datasets]\mbox{}\vspace{-\baselineskip}
 \begin{itemize}[nosep]
-\item J.~Sturm et al., ``A benchmark for the evaluation of RGB-D SLAM
-  systems'' (TUM RGB-D), IROS 2012.
+\item TUM RGB-D: Sturm et al., 2012 (listed under Evaluation and
+  consistency).
 \item M.~Burri et al., ``The EuRoC micro aerial vehicle datasets'',
   \emph{International Journal of Robotics Research} 35(10), 2016.
-\item A.~Geiger, P.~Lenz and R.~Urtasun, ``Are we ready for autonomous
-  driving? The KITTI vision benchmark suite'', CVPR 2012.
+\item KITTI: Geiger, Lenz and Urtasun, 2012 (listed under Evaluation and
+  consistency).
 \item T.~Pire et al., ``The Rosario dataset: multisensor data for
   localization and mapping in agricultural environments'',
   \emph{International Journal of Robotics Research} 38(6), 2019.

@@ -80,7 +80,9 @@ the wheels add is the velocity.
 
 \begin{proposition}{The wheel factor}{wheelfactor}
 Let the body origin be at the axle centre, and let the wheels measure
-the forward speed $s$. The \emph{wheel factor} of a keyframe state is
+the forward speed $s$, along the body's $x$ axis (the body frame has $x$
+forward, $y$ to the left and $z$ up, as in all of Part~IV). The
+\emph{wheel factor} of a keyframe state $(R,\vect{v},\p)$ is
 \begin{equation}\label{eq:wheelres}
 \vect{r}=\Sigma_w^{-1/2}\bigl(R\T\vect{v}-(s,0,0)\T\bigr),\qquad
 \Sigma_w=\diag(\sigma_s^2,\sigma_{\mathrm{lat}}^2,\sigma_{\mathrm{vert}}^2).
@@ -126,9 +128,13 @@ Chapter~\ref{ch:vio} drifted to 60\,cm on its unresolved accelerometer
 bias. With the wheel factor the velocity cannot drift, and the error
 peaks at about 10\,cm (\cref{fig:wheels}, right). There is a price,
 though. With the camera working, the wheel factor makes the VIO slightly
-\emph{worse}: 3.0\,cm RMS instead of 2.5\,cm. The wheels' scale error
-(1\,\%) and their slip in the turns are biases, not noise, and the
-factor passes them on. The remedy is to estimate what is systematic:
+\emph{worse}: 3.0\,cm RMS instead of 2.5\,cm. The wheels' slip in the
+turns (6\,\% in our simulation, that is 6\,cm/s at 1\,m/s, three times
+$\sigma_s$) is a bias, not noise, and the factor passes it on. The
+radius errors matter much less here: they nearly cancel in the mean
+speed $\frac12(v_l+v_r)$, which is too large by $\frac12(\epsilon_l+
+\epsilon_r)=0.1\,\%$ on a straight row. The remedy is to estimate what
+is systematic:
 the wheel radii, or a single scale factor, as additional states, which
 the vision makes observable while it works. That is the approach of the
 ``VINS on wheels'' line of work. A cheaper remedy is to switch the
@@ -181,36 +187,46 @@ N=\frac{a}{\sqrt{1-e^2\sin^2\varphi}},
 with $a$ and $e^2$ the semi-major axis and squared eccentricity of the
 ellipsoid. At a reference point $(\varphi_0,\lambda_0)$ with ECEF
 position $\vect{x}_0$, the ENU coordinates are $R_{\mathrm{enu}}(\vect{x}-
-\vect{x}_0)$, where the rows of $R_{\mathrm{enu}}$ are
+\vect{x}_0)$, where the rows of $R_{\mathrm{enu}}$ are the unit vectors
+pointing east, north and up at the reference point,
 \begin{equation}\label{eq:renu}
-\vect{e}=\begin{pmatrix}-\sin\lambda_0\\\cos\lambda_0\\0\end{pmatrix},\quad
-\vect{n}=\begin{pmatrix}-\sin\varphi_0\cos\lambda_0\\-\sin\varphi_0
+\vect{e}_E=\begin{pmatrix}-\sin\lambda_0\\\cos\lambda_0\\0\end{pmatrix},
+\quad
+\vect{e}_N=\begin{pmatrix}-\sin\varphi_0\cos\lambda_0\\-\sin\varphi_0
 \sin\lambda_0\\\cos\varphi_0\end{pmatrix},\quad
-\vect{u}=\begin{pmatrix}\cos\varphi_0\cos\lambda_0\\\cos\varphi_0
-\sin\lambda_0\\\sin\varphi_0\end{pmatrix}.
+\vect{e}_U=\begin{pmatrix}\cos\varphi_0\cos\lambda_0\\\cos\varphi_0
+\sin\lambda_0\\\sin\varphi_0\end{pmatrix},
 \end{equation}
+written in ECEF coordinates.
 \end{proposition}
 
 \begin{proof}
-In the meridian plane of the point, with coordinates $\rho$ (distance from
-the axis) and $z$, the ellipsoid is the ellipse $\rho=a\cos\beta$,
-$z=b\sin\beta$, $b=a\sqrt{1-e^2}$. Its tangent is $(-a\sin\beta,b\cos
-\beta)$, so its outward normal is along $(b\cos\beta,a\sin\beta)$. The
-geodetic latitude is the angle of that normal: $\tan\varphi=\frac ab
-\tan\beta$, i.e.\ $\tan\beta=\sqrt{1-e^2}\tan\varphi$. Then
+Write $\kappa=\sqrt{1-e^2}$, so that the semi-minor axis of the
+ellipsoid is $\kappa a$. In the meridian plane of the point, with
+coordinates $\rho$ (distance from the axis) and $z$, the ellipsoid is
+the ellipse $\rho=a\cos\beta$, $z=\kappa a\sin\beta$, with $\beta$ a
+parameter. Its tangent is $(-a\sin\beta,\kappa a\cos\beta)$, so its
+outward normal is along $(\kappa\cos\beta,\sin\beta)$. The geodetic
+latitude is the angle of that normal with the equatorial plane:
+$\tan\varphi=\frac1\kappa\tan\beta$, i.e.\ $\tan\beta=\sqrt{1-e^2}
+\tan\varphi$. Then
 \[
 \cos\beta=\frac1{\sqrt{1+(1-e^2)\tan^2\varphi}}=\frac{\cos\varphi}{\sqrt{1-
 e^2\sin^2\varphi}},
 \]
 so $\rho=a\cos\beta=N\cos\varphi$ and
-$z=b\sin\beta=b\tan\beta\cos\beta=a(1-e^2)\sin\varphi/\sqrt{1-e^2\sin^2
-\varphi}=N(1-e^2)\sin\varphi$. Moving a distance $h$ along the unit normal
+\[
+z=\kappa a\sin\beta=\kappa a\tan\beta\cos\beta=\kappa^2a\tan\varphi
+\cos\beta=\frac{a(1-e^2)\sin\varphi}{\sqrt{1-e^2\sin^2\varphi}}=
+N(1-e^2)\sin\varphi .
+\]
+Moving a distance $h$ along the unit normal
 $(\cos\varphi,\sin\varphi)$ adds $h\cos\varphi$ to $\rho$ and $h\sin\varphi$
 to $z$, and rotating the meridian plane by $\lambda$ about the $z$ axis
-gives \eqref{eq:ecef}. The vector $\vect{u}$ is that unit normal at the
-reference point; $\vect{e}$ is $\partial\vect{x}/\partial\lambda$
-normalised, the direction of increasing longitude; and $\vect{n}=\vect{u}
-\times\vect{e}$ completes a right-handed orthonormal basis.
+gives \eqref{eq:ecef}. The vector $\vect{e}_U$ is that unit normal at
+the reference point; $\vect{e}_E$ is $\partial\vect{x}/\partial\lambda$
+normalised, the direction of increasing longitude; and $\vect{e}_N=
+\vect{e}_U\times\vect{e}_E$ completes a right-handed orthonormal basis.
 \end{proof}
 
 The inverse, from ECEF to latitude and height, has no simple closed
@@ -254,7 +270,8 @@ The lever arm matters. Its horizontal part rotates with the heading,
 by $0.8$\,m between the two directions of a row, and its vertical part
 turns every tilt of the mower into a horizontal displacement of the
 antenna, $1.4$\,m$\times1^\circ=2.4$\,cm. Leaving it out costs up to
-24\,cm in the turns (\cref{fig:gnss}).
+24\,cm in the turns (the purple curve of \cref{fig:gnss}, in the results
+below).
 
 GNSS also provides time. A receiver delivers a pulse per second aligned
 to GPS time to within tens of nanoseconds, which is how the camera and
@@ -271,30 +288,44 @@ window by such a transformation leaves its cost unchanged, prior
 included (\code{SlidingWindowVIO.transform}; the test suite checks it).
 
 \begin{proposition}{4-DoF alignment}{align4}
-Let $\vect{a}_i$ be points in one frame and $\vect{b}_i$ the same points
-in another, $i=1,\dots,n$, with centroids $\bar{\vect{a}}$ and
-$\bar{\vect{b}}$ and centred coordinates $\vect{a}_i'$ and $\vect{b}_i'$.
-The rotation $R_z(\psi)$ about the vertical and the translation
-$\vect{t}$ minimising $\sum_i\norm{\vect{b}_i-R_z(\psi)\vect{a}_i-
-\vect{t}}^2$ are
+With the notation of \cref{prop:umeyama}, let $\vect{a}_i$ be points in
+one frame and $\vect{a}^\ast_i$ the same points in another, $i=1,\dots,
+n$, with centroids $\bar{\vect{a}}$ and $\bar{\vect{a}}^\ast$ and centred
+versions $\vect{\alpha}_i=\vect{a}_i-\bar{\vect{a}}$ and
+$\vect{\alpha}^\ast_i=\vect{a}^\ast_i-\bar{\vect{a}}^\ast$, of components
+$(\alpha_{ix},\alpha_{iy},\alpha_{iz})$ and $(\alpha^\ast_{ix},
+\alpha^\ast_{iy},\alpha^\ast_{iz})$. Let
+\[
+C=\sum_i(\alpha_{ix}\alpha^\ast_{ix}+\alpha_{iy}\alpha^\ast_{iy}),\qquad
+S=\sum_i(\alpha_{ix}\alpha^\ast_{iy}-\alpha_{iy}\alpha^\ast_{ix}),
+\]
+not both zero. The rotation $R_z(\psi)$ about the vertical and the
+translation $\vect{t}$ minimising $\sum_i\norm{\vect{a}^\ast_i-R_z(\psi)
+\vect{a}_i-\vect{t}}^2$ are
 \begin{equation}\label{eq:align4}
-\psi=\operatorname{atan2}\Bigl(\sum_i(a'_{ix}b'_{iy}-a'_{iy}b'_{ix}),\;
-\sum_i(a'_{ix}b'_{ix}+a'_{iy}b'_{iy})\Bigr),\qquad
-\vect{t}=\bar{\vect{b}}-R_z(\psi)\bar{\vect{a}}.
+\psi=\operatorname{atan2}(S,C),\qquad
+\vect{t}=\bar{\vect{a}}^\ast-R_z(\psi)\bar{\vect{a}}.
 \end{equation}
 \end{proposition}
 
 \begin{proof}
-For fixed $\psi$ the cost is quadratic in $\vect{t}$ and minimised at
-$\vect{t}=\bar{\vect{b}}-R_z\bar{\vect{a}}$, which leaves
-$\sum_i\norm{\vect{b}_i'-R_z\vect{a}_i'}^2$. The vertical components do
-not depend on $\psi$. Horizontally, $\norm{\vect{b}'-R_z\vect{a}'}^2=
-\norm{\vect{a}'}^2+\norm{\vect{b}'}^2-2\vect{b}'\cdot R_z\vect{a}'$ and
-$\vect{b}'\cdot R_z\vect{a}'=\cos\psi\,(a'_xb'_x+a'_yb'_y)+\sin\psi\,
-(a'_xb'_y-a'_yb'_x)$. Writing the two sums as $C$ and $S$, we must
-maximise $C\cos\psi+S\sin\psi=\sqrt{C^2+S^2}\cos(\psi-\operatorname{atan2}
-(S,C))$, which gives \eqref{eq:align4}. (This is \cref{prop:umeyama}
-restricted to rotations about one axis.)
+For fixed $\psi$ the cost is a convex quadratic in $\vect{t}$, whose
+gradient vanishes at $\vect{t}=\bar{\vect{a}}^\ast-R_z\bar{\vect{a}}$,
+which leaves $\sum_i\norm{\vect{\alpha}^\ast_i-R_z\vect{\alpha}_i}^2$
+(as in the proof of \cref{prop:umeyama}). Each term is
+$\norm{\vect{\alpha}_i}^2+\norm{\vect{\alpha}^\ast_i}^2-2\vect{\alpha}^
+\ast_i\cdot R_z\vect{\alpha}_i$, since a rotation keeps the norm. The
+rotation $R_z(\psi)$ leaves the $z$ component alone and turns the
+horizontal part by $\psi$, so
+\[
+\vect{\alpha}^\ast_i\cdot R_z\vect{\alpha}_i=\cos\psi\,(\alpha_{ix}
+\alpha^\ast_{ix}+\alpha_{iy}\alpha^\ast_{iy})+\sin\psi\,(\alpha_{ix}
+\alpha^\ast_{iy}-\alpha_{iy}\alpha^\ast_{ix})+\alpha_{iz}\alpha^\ast_{iz}.
+\]
+Summing over $i$, we must maximise $C\cos\psi+S\sin\psi=\sqrt{C^2+S^2}
+\cos\bigl(\psi-\operatorname{atan2}(S,C)\bigr)$, which gives
+\eqref{eq:align4}. This is the problem of \cref{prop:umeyama} with
+$s=1$ and the rotation restricted to one axis.
 \end{proof}
 
 How accurately is the heading determined? While the mower drives a
@@ -313,12 +344,20 @@ deviation
 \end{proposition}
 
 \begin{proof}
-In coordinates along ($s$) and across ($c$) the segment, the fit is a
-straight-line regression $c=\alpha+\beta s$, whose slope estimate has
-variance $\sigma^2/\sum_i(s_i-\bar s)^2$. For $n$ evenly spaced points on
-a segment of length $L$, $\sum_i(s_i-\bar s)^2\approx nL^2/12$ (the
-variance of the uniform distribution on $[0,L]$ is $L^2/12$). For small
-angles, $\psi\approx\beta$.
+In coordinates along ($\ell$) and across ($c$) the segment, the fit is
+a straight-line regression $c=\gamma+\beta\ell$ on the points $(\ell_i,
+c_i)$, with $\bar\ell=\frac1n\sum_i\ell_i$. Its least-squares slope is
+$\hat\beta=\sum_i(\ell_i-\bar\ell)c_i/\sum_i(\ell_i-\bar\ell)^2$, a
+linear combination of the $c_i$, whose errors are independent with
+variance $\sigma^2$; so its variance is
+\[
+\frac{\sigma^2\sum_i(\ell_i-\bar\ell)^2}{\bigl(\sum_i(\ell_i-\bar\ell)^2
+\bigr)^2}=\frac{\sigma^2}{\sum_i(\ell_i-\bar\ell)^2}.
+\]
+For $n$ evenly spaced points on a segment of length $L$, $\sum_i(\ell_i-
+\bar\ell)^2\approx nL^2/12$ (the variance of the uniform distribution on
+$[0,L]$ is $L^2/12$). The heading of the line is $\arctan\hat\beta$, and
+for small angles $\arctan\hat\beta\approx\hat\beta$.
 \end{proof}
 
 \begin{figure}[ht]
@@ -333,8 +372,13 @@ the right frame.}
 \end{figure}
 
 With fixes at 4\,Hz, 1.5\,cm of noise and 1\,m/s, a 10\,m drive
-determines the heading to $0.05^\circ$ (\cref{fig:align}, left: the
-measured errors scatter around the prediction). In the full experiment,
+determines the heading to $0.05^\circ$. The left of \cref{fig:align}
+compares the prediction with one run. Beyond 1.5\,m the measured error
+is within a factor of three of the prediction, and equal to it
+($0.05^\circ$) after 9.5\,m; for the shortest drives it happens to be
+well below. The agreement cannot be closer: the proposition takes the
+aligned trajectory as exact, whereas the VIO's own heading error, about
+$0.1^\circ$, is part of what is measured here. In the full experiment,
 the VIO starts $30^\circ$ and 3.6\,m off. It is aligned after 8\,s on
 the 16 fixes taken before the tree's canopy, which corrects
 $30.35^\circ$ of heading. From then on, the GNSS factors make it
@@ -349,7 +393,9 @@ with an error of 1.1\,cm.
 \caption{Left: the RTK measurements of the drive: fixes in the open,
 float solutions under the tree (dotted circle) and near the house
 (dotted line), and multipath outliers. Right: position errors of the
-VIO and of the VIO with GNSS factors (grey bands: degraded GNSS).}
+VIO alone (blue), with GNSS factors (least squares in red, Cauchy
+kernel in green), and with GNSS factors but the lever arm left out
+(purple); grey bands: degraded GNSS.}
 \label{fig:gnss}
 \end{figure}
 

@@ -90,6 +90,12 @@ def test_stack_rejects_an_outlier_and_reports_covariance():
                       (zg, np.array([0.015, 0.015, 0.03])))
         last = n
         assert np.all(np.linalg.eigvalsh(rep.cov_p) > 0)
+    # the health flag is the alarm of Chapter 15: reported horizontal
+    # 3 sigma below 15 cm
+    assert st.alarm == pytest.approx(0.05)
+    for r in st.reports:
+        sig_h = np.sqrt(np.linalg.eigvalsh(r.cov_p[:2, :2]).max())
+        assert r.healthy == (3 * sig_h < 0.15)
     dec = [r.gnss for r in st.reports]
     assert dec[6] == "rejected"
     assert dec.count("accepted") >= len(dec) - 2
