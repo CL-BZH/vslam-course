@@ -1,0 +1,441 @@
+% Essentials of Chapter 6: Two-view geometry
+\esschapter{ch:twoview}{Two-view geometry}{Two images of a rigid scene
+are tied by one scalar equation per correspondence, the epipolar
+constraint, whose matrix $E=\hatop{\vect{t}}R$ holds the relative
+rotation and the \emph{direction} of the translation, never its length.
+Retain how $E$ is estimated (eight points, five points) and decomposed
+(four candidates, one in front of both cameras), that depth accuracy is
+set by the parallax angle, and the two degenerate cases that describe a
+mower: a planar scene (use a homography) and a turn on the spot (update
+the rotation only).}
+
+\esssection{The epipolar constraint}
+
+\begin{essthm}[3]{The epipolar constraint}{prop:epipolar}
+Throughout the chapter image points are in normalised coordinates
+$\vect{x}=\pi(\vect{q})$ (Definition~\bk{def:camframe}), with
+$\tilde{\vect{x}}=(\vect{x},1)$, and the \emph{relative pose}
+$(R,\vect{t})$, $R\in\SO3$, maps the coordinates of a point in camera~1
+to its coordinates in camera~2: $\vect{q}_2=R\vect{q}_1+\vect{t}$ (in
+terms of the camera poses, $(R,\vect{t})=T_{wc_2}^{-1}T_{wc_1}$). If
+$\vect{x}_1$ and $\vect{x}_2$ are the images of one point in the two
+cameras, then
+\[
+  \tilde{\vect{x}}_2\T E\,\tilde{\vect{x}}_1=0,\qquad
+  E=\hatop{\vect{t}}R .
+\]
+In pixels, $\tilde{\vect{u}}_2\T F\tilde{\vect{u}}_1=0$ with the
+\emph{fundamental matrix} $F=K_2^{-\mathsf T}EK_1^{-1}$, where $K_1$,
+$K_2$ are the intrinsic matrices of the two cameras.
+\esswords{given $\vect{x}_1$, its partner lies on a line of image~2:
+matching becomes a one-dimensional search, and every correspondence
+gives one scalar equation in the unknown motion. Multiplying $\vect{t}$
+by any $\lambda>0$ leaves the equation unchanged: two images give the
+direction of the translation, never its length (the monocular scale
+gauge of Chapter~\bk{ch:slam}).}
+\end{essthm}
+
+\begin{essproof}[3]{Three coplanar vectors}{prop:epipolar}
+$\vect{q}_2-R\vect{q}_1-\vect{t}=\vect0$: the vectors $\vect{q}_2$,
+$\vect{t}$ and $R\vect{q}_1$ are linearly dependent, so their triple
+product vanishes, $\vect{q}_2\T(\vect{t}\times R\vect{q}_1)=
+\vect{q}_2\T\hatop{\vect{t}}R\vect{q}_1=0$. Divide by the depths
+$Z_1Z_2>0$, using $\vect{q}_i=Z_i\tilde{\vect{x}}_i$. For pixels,
+substitute $\tilde{\vect{x}}_i=K_i^{-1}\tilde{\vect{u}}_i$.
+\end{essproof}
+
+\begin{essdef}[2]{Epipoles and epipolar lines}{def:epipoles}
+With the relative pose $(R,\vect{t})$ and $E=\hatop{\vect{t}}R$ of
+Proposition~\bk{prop:epipolar}: the \emph{epipole} $\vect{e}_2$ is the
+image in camera~2 of the centre of camera~1, and $\vect{e}_1$ the image
+in camera~1 of the centre of camera~2 (homogeneous vectors, defined up
+to a nonzero factor). The \emph{epipolar line} of $\vect{x}_1$ in
+image~2 is the set of $\vect{x}$ with $\tilde{\vect{x}}\T\vect{l}_2=0$,
+$\vect{l}_2=E\tilde{\vect{x}}_1$. Then (Proposition~\bk{prop:epipoles})
+\[
+  \vect{e}_2\sim\vect{t},\qquad\vect{e}_1\sim-R\T\vect{t},\qquad
+  \vect{e}_2\T E=\vect0\T,\qquad E\,\vect{e}_1=\vect0,
+\]
+and every epipolar line of image~2 passes through $\vect{e}_2$:
+$\vect{e}_2\T\vect{l}_2=0$.
+\end{essdef}
+
+\esstikz{\begin{tikzpicture}[scale=0.95,>=Stealth]
+  \coordinate (C1) at (0,0);
+  \coordinate (C2) at (5,0.3);
+  \coordinate (X) at (2.6,3.4);
+  \fill[lawngreen!12] (C1) -- (X) -- (C2) -- cycle;
+  \draw[fill=defblue!8,draw=defblue,fill opacity=0.6] (0.3,0.9) --
+    (1.6,1.4) -- (1.6,2.6) -- (0.3,2.1) -- cycle;
+  \draw[fill=defblue!8,draw=defblue,fill opacity=0.6] (3.6,1.4) --
+    (4.8,0.9) -- (4.8,2.2) -- (3.6,2.7) -- cycle;
+  \fill (C1) circle (1.5pt) node[below left] {$\vect{c}_1$};
+  \fill (C2) circle (1.5pt) node[below right] {$\vect{c}_2$};
+  \fill (X) circle (1.8pt) node[above] {$\p$};
+  \draw[thick] (C1) -- (X) -- (C2);
+  \draw[dashed] (C1) -- (C2);
+  \node[below] at (2.5,0.1) {baseline $\vect{t}$};
+  \coordinate (x1) at ($(C1)!0.43!(X)$);
+  \coordinate (x2) at ($(C2)!0.43!(X)$);
+  \coordinate (e1) at ($(C1)!0.27!(C2)$);
+  \coordinate (e2) at ($(C2)!0.24!(C1)$);
+  \draw[wordsgreen,thick] (e2) -- ($(e2)!1.55!(x2)$)
+    node[above right,font=\small] {epipolar line
+    $E\tilde{\vect{x}}_1$};
+  \fill[thmred] (x1) circle (1.6pt) node[left] {$\vect{x}_1$};
+  \fill[thmred] (x2) circle (1.6pt) node[right] {$\vect{x}_2$};
+  \fill[wordsgreen] (e2) circle (1.6pt) node[above left] {$\vect{e}_2$};
+  \fill[wordsgreen] (e1) circle (1.6pt) node[above right]
+    {$\vect{e}_1$};
+\end{tikzpicture}}{Epipolar geometry (course,
+Figure~\bk{fig:epipolar}). The two optical centres $\vect{c}_1$,
+$\vect{c}_2$ and the point $\p$ span the epipolar plane (light green).
+Whatever the depth of $\p$ along the ray of $\vect{x}_1$ (red), its
+image $\vect{x}_2$ lies where that plane cuts image~2: on the epipolar
+line (green), which passes through the epipole $\vect{e}_2$, the image
+of $\vect{c}_1$.}
+
+\esssection{The essential matrix}
+
+\begin{essthm}[3]{Characterisation of essential matrices}{thm:essential}
+A nonzero $3\times3$ matrix is of the form $\hatop{\vect{t}}R$ with
+$R\in\SO3$ and $\vect{t}\neq\vect0$ (an \emph{essential matrix}) if and
+only if its singular values are $(s,s,0)$ with $s>0$.
+\esswords{an essential matrix has five degrees of freedom: three for the
+rotation and two for the direction of the translation, its scale being
+irrelevant.}
+\end{essthm}
+
+\begin{essproof}[2]{Singular values $(s,s,0)$}{thm:essential}
+($\Rightarrow$) $EE\T=\hatop{\vect{t}}RR\T(\hatop{\vect{t}})\T=
+-(\hatop{\vect{t}})^2=\norm{\vect{t}}^2I-\vect{t}\vect{t}\T$
+(Lemma~\bk{lem:hatid}), with eigenvalues $\norm{\vect{t}}^2$ twice (on
+the plane orthogonal to $\vect{t}$) and $0$ (on $\vect{t}$).
+($\Leftarrow$) Write $E=U\diag(s,s,0)V\T$ with $U,V\in\SO3$ (change the
+sign of a third column if needed), and
+\[
+  W=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\qquad
+  S=\begin{pmatrix}0&1&0\\-1&0&0\\0&0&0\end{pmatrix},\qquad
+  SW=\diag(1,1,0).
+\]
+Then $E=s\,(USU\T)(UWV\T)$: a skew-symmetric matrix,
+$s\,USU\T=\hatop{(-s\vect{u}_3)}$ with $\vect{u}_3$ the third column of
+$U$, times the rotation $UWV\T$.
+\end{essproof}
+
+\begin{essthm}[3]{The four decompositions}{prop:decompose}
+Let $E=U\diag(1,1,0)V\T$ with $U,V\in\SO3$, $\vect{u}_3$ the third
+column of $U$ and $W$ the matrix of the box above (the rotation by
+$90^\circ$ about the third axis). The pairs $(R,\vect{t})$ with
+$\norm{\vect{t}}=1$ and $\hatop{\vect{t}}R=\pm E$ are exactly
+\[
+  (UWV\T,\ \pm\vect{u}_3),\qquad(UW\T V\T,\ \pm\vect{u}_3).
+\]
+For a candidate $(R,\vect{t})$, the \emph{depths} of a correspondence
+$(\vect{x}_1,\vect{x}_2)$ are the numbers $(Z_1,Z_2)$ with
+$Z_2\tilde{\vect{x}}_2=Z_1R\tilde{\vect{x}}_1+\vect{t}$; the
+triangulated point is in front of both cameras when $Z_1>0$ and
+$Z_2>0$. For a correspondence in general position, exactly one of the
+four candidates places it in front of both cameras (the
+\emph{cheirality} test). General position means: for the candidate
+$(UWV\T,\vect{u}_3)$ the depths exist and are nonzero,
+$\tilde{\vect{x}}_2$ is not parallel to $\vect{t}$, and
+$\vect{t}\T(Z_2\tilde{\vect{x}}_2)\neq\frac12$.
+\esswords{the two rotations differ by a half-turn about the baseline
+(\exr{ex:6twist}), the two translations by their sign; the four depth
+sign patterns $(+,+)$, $(-,-)$, $(+,-)$, $(-,+)$ each occur once.}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[scale=0.72,>=Stealth,
+  cam/.style={fill=defblue,draw=defblue},
+  lab/.style={font=\small,align=center}]
+\foreach \dx/\bx/\bs/\px/\py/\ok/\name/\txt in {
+  0/2/1/1/1.6/1/(a)/in front of both,
+  5.5/-2/1/-1/-1.6/0/(b)/behind both,
+  11/2/-1/1/1.6/0/(c)/behind camera 2,
+  16.5/-2/-1/-1/-1.6/0/(d)/behind camera 1}{
+  \begin{scope}[xshift=\dx cm, shift={(-\bx/2,0)}]
+  \draw[gray!60] (\bx/2-1.9,0) -- (\bx/2+1.9,0);
+  \draw[gray] (0,0) -- (\px,\py) -- (\bx,0);
+  \draw[thick,->] (0,0) -- (0,0.9);
+  \draw[thick,->] (\bx,0) -- (\bx,0.9*\bs);
+  \fill[cam] (0,0) circle (2.5pt);
+  \fill[cam] (\bx,0) circle (2.5pt);
+  \node[font=\scriptsize] at (-0.3,-\py*0.2) {1};
+  \node[font=\scriptsize] at (\bx+\bx*0.17,-\py*0.2) {2};
+  \ifnum\ok=1 \fill[wordsgreen] (\px,\py) circle (3pt);
+  \else \fill[thmred] (\px,\py) circle (3pt); \fi
+  \node[lab] at (\bx/2,-2.5) {\name\ \txt};
+  \end{scope}}
+\end{tikzpicture}}{The fourfold ambiguity, schematically (course,
+Figure~\bk{fig:fourfold}; blue dots: the cameras 1 and 2, arrows: their
+optical axes, disc: the triangulated point). From (a), reversing the
+baseline gives (b); turning camera~2 by a half-turn about the baseline
+gives (c), the ``twisted pair''; doing both gives (d). Only (a), green,
+has the point in front of both cameras.}
+
+\esssection{Estimating the essential matrix}
+
+\begin{essmethod}[3]{The eight-point algorithm}{lem:closestE}
+The epipolar constraint is linear in the nine entries of $E$:
+$\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=(\tilde{\vect{x}}_2\otimes
+\tilde{\vect{x}}_1)\T\vect{\eta}$, with $\vect{\eta}\in\R^9$ the rows
+of $E$ stacked.
+\begin{steps}
+  \item Apply Hartley's normalisation to the two point sets, as for the
+        DLT (Proposition~\bk{prop:dlt}).
+  \item Stack one row per correspondence, eight or more, into
+        $A\vect{\eta}=\vect0$, and take the right singular vector of $A$
+        for its smallest singular value: a matrix $\hat E$, which is
+        not an essential matrix in general.
+  \item Replace $\hat E$ by the closest essential matrix: if
+        $\hat E=U\diag(s_1,s_2,s_3)V\T$ is a singular value
+        decomposition with $s_1\ge s_2\ge s_3\ge0$ and $s_1+s_2>0$,
+        and $\bar s=(s_1+s_2)/2$, then $U\diag(\bar s,\bar s,0)V\T$
+        minimises the Frobenius distance $\norm{\hat E-M}_F$ over all
+        essential matrices $M$ (Lemma~\bk{lem:closestE}). Since $E$ is
+        defined up to scale, take $U\diag(1,1,0)V\T$.
+\end{steps}
+\end{essmethod}
+
+\begin{essthm}[2]{The cubic constraints and the five-point
+algorithm}{prop:demazure}
+Every essential matrix satisfies $\det E=0$ and the nine cubic
+equations
+\[
+  2\,EE\T E-\tr(EE\T)\,E=0
+\]
+(with $E=U\diag(s,s,0)V\T$: $EE\T E=s^2E$ and $\tr(EE\T)=2s^2$). Five
+correspondences leave a four-dimensional null space,
+$E=\beta_1E_1+\beta_2E_2+\beta_3E_3+E_4$; substituting into these
+constraints gives ten cubic equations in $(\beta_1,\beta_2,\beta_3)$,
+which Nist\'er reduces to a polynomial of degree ten (quoted; the
+solver is not derived in the course, whose code calls OpenCV). Up to
+ten real solutions are returned, and RANSAC keeps the one with the
+largest consensus.
+\esswords{what matters is the sample size. At an inlier ratio $w=0.3$,
+RANSAC needs 1893 samples of five points against $70\,188$ of eight
+(Proposition~\bk{prop:ransacN}). And the five-point algorithm uses the
+cubic constraints where the eight-point one ignores them, so a planar
+scene does not wreck it in the same way, without making it immune.}
+\end{essthm}
+
+\begin{essthm}[2]{Sampson distance}{prop:sampson}
+The algebraic residual $\epsilon=\tilde{\vect{x}}_2\T
+E\tilde{\vect{x}}_1$ of a correspondence $(\vect{x}_1,\vect{x}_2)$ has
+no geometric meaning. Let $\vect{j}\in\R^4$ be its gradient with
+respect to $(\vect{x}_1,\vect{x}_2)$, $\vect{j}=\bigl((E\T
+\tilde{\vect{x}}_2)_{1:2},\ (E\tilde{\vect{x}}_1)_{1:2}\bigr)$. To
+first order, the smallest perturbation of the correspondence that
+satisfies the epipolar constraint has the norm
+\[
+  d_S=\frac{|\epsilon|}{\norm{\vect{j}}}=
+  \frac{|\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1|}{\sqrt{
+  (E\tilde{\vect{x}}_1)_1^2+(E\tilde{\vect{x}}_1)_2^2+
+  (E\T\tilde{\vect{x}}_2)_1^2+(E\T\tilde{\vect{x}}_2)_2^2}} .
+\]
+It is the residual to use in RANSAC and in a refinement. (Proof: the
+minimum-norm $\vect\delta$ with $\epsilon+\vect{j}\T\vect\delta=0$ is
+$-\epsilon\,\vect{j}/\norm{\vect{j}}^2$.)
+\end{essthm}
+
+\esssection{Triangulation}
+
+\begin{essmethod}[2]{Linear triangulation}{prop:parallax}
+Given the relative pose $(R,\vect{t})$ and a correspondence
+$(\vect{x}_1,\vect{x}_2)$, the two rays do not meet when there is
+noise.
+\begin{steps}
+  \item With $P_1=[\,I\ \ \vect0\,]$, $P_2=[\,R\ \ \vect{t}\,]$ and
+        $\tilde\p\in\R^4$ the homogeneous coordinates of the point in
+        the frame of camera~1, write $\tilde{\vect{x}}_i\times
+        P_i\tilde\p=\vect0$ for $i=1,2$ and keep two independent rows
+        per view.
+  \item Take the right singular vector of the $4\times4$ system for
+        its smallest singular value.
+  \item This is an initial value: the optimal estimate minimises the
+        reprojection error in both images (Chapter~\bk{ch:nls}), which
+        bundle adjustment does for all points at once
+        (Chapter~\bk{ch:ba}).
+\end{steps}
+\end{essmethod}
+
+\begin{essthm}[3]{Depth accuracy and parallax}{prop:parallax}
+Let a point at depth $Z$ be seen from two centres a distance $b$ apart,
+with a pixel noise of standard deviation $\sigma$ in each image and the
+focal length $f$ (in pixels). The \emph{parallax} $\theta$ is the angle
+between the two rays, at the point.
+\begin{tight}
+  \item If the baseline is perpendicular to the line of sight,
+        $\theta\approx b/Z$ and, to first order,
+        \[
+          \frac{\sigma_Z}{Z}\approx\frac{\sqrt2\,\sigma}{f\,\theta} .
+        \]
+  \item If the camera moves by $b$ along a direction making the angle
+        $\alpha$ with the line of sight of a point at distance
+        $\rho\gg b$, the parallax is
+        $\theta\approx(b/\rho)\sin\alpha$.
+\end{tight}
+\esswords{the relative depth error is inversely proportional to the
+angle between the two rays. When the camera moves forward, as a mower
+does nearly all the time, the parallax of a point is proportional to
+its angular distance from the direction of motion (the epipole):
+straight ahead there is none. Systems create a new keyframe only when
+enough points have reached a minimum parallax, typically one or two
+degrees. (Proof: the first item is the stereo configuration of
+Proposition~\bk{prop:disparity} with a disparity that combines two
+independent pixel errors, $\sigma_\delta=\sqrt2\,\sigma$; the second
+is the law of sines in the triangle of the two centres and the
+point.)}
+\end{essthm}
+
+\begin{essex}[2]{A tree seen while driving straight}{fig:triangulation}
+The mower drives $b=30$\,cm straight ahead, with $f=500$\,px and
+$\sigma=0.5$\,px; a tree is $\rho=6$\,m away (\exr{ex:6forward}). At
+$10^\circ$ off the direction of motion: $\theta\approx(0.3/6)
+\sin10^\circ=8.7\times10^{-3}$\,rad $=0.50^\circ$, and
+$\sigma_Z/Z\approx\sqrt2\times0.5/(500\times8.7\times10^{-3})\approx
+16\,\%$, about a metre. At $45^\circ$: $\theta\approx0.035$\,rad
+$=2.0^\circ$, and about $4\,\%$, 25\,cm: the same tree is four times
+better triangulated when it is to the side.
+\end{essex}
+
+\essfig[0.72\linewidth]{figures/ch06_triangulation.pdf}{Left: median
+relative depth error of DLT triangulation against the parallax angle;
+dots: Monte Carlo, line: the first formula of
+Proposition~\bk{prop:parallax} times $0.67$, the median of
+$|\Normal(0,1)|$. Right: parallax of each pixel after a 30\,cm forward
+motion, for a wall 5\,m ahead; contours at 0.5, 1 and 1.5 degrees
+(course, Figure~\bk{fig:triangulation}).}
+
+\esssection{Degenerate configurations}
+
+\begin{essthm}[3]{Planar scenes}{prop:planar}
+With the relative pose $(R,\vect{t})$ of
+Proposition~\bk{prop:epipolar}, suppose that all the points lie on a
+plane $\vect{n}\T\vect{q}_1=d$, $d>0$, written in the frame of
+camera~1. Then:
+\begin{tight}
+  \item every correspondence satisfies
+        $\tilde{\vect{x}}_2\sim H\tilde{\vect{x}}_1$ with the
+        homography $H=R+\vect{t}\vect{n}\T/d$;
+  \item for every $\vect{a}\in\R^3$, the matrix $\hatop{\vect{a}}H$
+        satisfies the epipolar constraint for all the correspondences.
+        If moreover the centre of camera~2 is not on the plane, that
+        is $\vect{n}\T R\T\vect{t}\neq-d$, then $H$ is invertible and
+        the eight-point system has a null space of dimension at least
+        three: it determines nothing.
+\end{tight}
+\esswords{on a plane the data obey a homography, and a whole
+three-parameter family of matrices explains them. Calibration helps,
+but not enough: in that family there are in general \emph{two}
+essential matrices, the true one ($\vect{a}=\vect{t}$) and a ``twin'',
+both placing every point in front of both cameras (Longuet-Higgins,
+quoted). The five-point algorithm returns one of them.}
+\end{essthm}
+
+\begin{essproof}[2]{Planar scenes}{prop:planar}
+For a point of the plane $\vect{n}\T\vect{q}_1/d=1$, so
+$\vect{q}_2=R\vect{q}_1+\vect{t}=(R+\vect{t}\vect{n}\T/d)\vect{q}_1$;
+divide by the depths. Then $H\tilde{\vect{x}}_1=\lambda
+\tilde{\vect{x}}_2$ with $\lambda=Z_2/Z_1$, and
+$\tilde{\vect{x}}_2\T\hatop{\vect{a}}H\tilde{\vect{x}}_1=\lambda\,
+\tilde{\vect{x}}_2\T(\vect{a}\times\tilde{\vect{x}}_2)=0$. Finally
+$\det H=1+\vect{n}\T R\T\vect{t}/d$ (matrix determinant lemma); when it
+is nonzero, $\vect{a}\mapsto\hatop{\vect{a}}H$ is injective, and its
+image is a three-dimensional space of solutions.
+\end{essproof}
+
+\begin{essmethod}[3]{Homography or essential matrix}{prop:planar}
+\begin{steps}
+  \item Estimate a homography from four points, with the DLT in RANSAC
+        (Chapter~\bk{ch:features}), and test whether it explains
+        (nearly) all the matches at the noise level. If it does not,
+        the scene has relief: use the five-point algorithm.
+  \item If it does, decompose it into $(R,\vect{t}/d,\vect{n})$
+        (Faugeras and Lustman; Malis and Vargas; not derived in the
+        course): up to four solutions, two of which pass the
+        cheirality test.
+  \item Break the tie by prior knowledge: the height and the tilt of
+        the mower's camera are known, so the normal of the ground is
+        known approximately; keep the solution whose $\vect{n}$ is
+        closest to it.
+\end{steps}
+\end{essmethod}
+
+\begin{essthm}[3]{Pure rotation}{prop:purerot}
+If $\vect{t}=\vect0$, then $E=0$ and every correspondence satisfies
+$\tilde{\vect{x}}_2\sim R\tilde{\vect{x}}_1$, whatever the depth of
+the point. The rotation is determined (as soon as two correspondences
+have non-parallel bearings); the direction of the translation and the
+structure are not.
+\esswords{near a turn on the spot the direction of the translation
+becomes very poorly determined while the rotation stays good. Recognise
+the situation (the homography $R$ explains all the matches), update
+only the rotation, and triangulate nothing.}
+\end{essthm}
+
+\begin{essex}[3]{A camera on the mower}{fig:degeneracy}
+Camera 0.8\,m above the ground, 0.5\,px of noise, 40 trials per
+setting. On a perfect lawn the eight-point algorithm fails; the
+five-point algorithm returns the wrong twin in 20 to 33\,\% of the
+trials, with a rotation error of about $20^\circ$, and never fails
+once the scene has 10\,cm of relief; the homography, disambiguated by
+the known ground normal, never fails on a lawn but breaks once the
+scene has real relief. As the forward motion shrinks towards a pure
+rotation, the rotation error of the five-point estimate stays near
+$0.2^\circ$ while the error on the direction of translation grows from
+$1^\circ$ to $45^\circ$.
+\end{essex}
+
+\essfig[0.8\linewidth]{figures/ch06_degeneracy.pdf}{Relative pose from
+a mower camera 0.8\,m above the ground, 0.5\,px noise (course,
+Figure~\bk{fig:degeneracy}). Left: percentage of 40 trials with a
+rotation error above $1^\circ$, as the scene goes from a perfect lawn
+to 1\,m of relief. Right: median errors of the eight-point (orange) and
+five-point (blue) estimates as the forward motion shrinks towards a
+pure rotation; solid lines with discs: rotation, dashed lines with
+squares: direction of translation.}
+
+\begin{esspitfall}
+\begin{tight}
+  \item $(R,\vect{t})$ maps camera-1 coordinates to camera-2
+        coordinates; it is $T_{c_2c_1}$, not the pose of camera~2 in
+        the frame of camera~1.
+  \item The translation recovered from $E$ has unit norm: scale is not
+        in the images. The wheel odometry, the IMU or a stereo rig must
+        supply the metres.
+  \item The output of the eight-point algorithm is not an essential
+        matrix until it has been projected (singular values $(1,1,0)$).
+  \item A fundamental matrix has rank 2 but need not have two equal
+        singular values: that is a property of calibrated cameras
+        (\exr{ex:6fdof}).
+  \item Forward motion leaves a blind spot ahead: points near the
+        centre of a forward-looking image are tracked, but can only be
+        triangulated once the mower turns or once they drift towards
+        the image border.
+  \item A lawn is a plane and a mower turns on the spot: the two
+        degenerate cases are the mower's everyday. Initialise on the
+        ground plane with the homography; use turns on the spot to
+        update the orientation only.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:6epi}: in pixels the epipoles are $K_2\vect{e}_2$ and
+        $K_1\vect{e}_1$, and they span the left and right null spaces
+        of $F$ (trains: Propositions~\bk{prop:epipolar} and
+        \bk{prop:epipoles}).
+  \item \exr{ex:6twist}: $(UW\T V\T)(UWV\T)\T=U(W\T)^2U\T$ is the
+        rotation by $\pi$ about $\vect{u}_3$ (trains:
+        Proposition~\bk{prop:decompose}).
+  \item \exr{ex:6fdof}: $F$ has rank 2 and seven degrees of freedom
+        (eight as a homogeneous matrix, minus one for $\det F=0$)
+        (trains: Theorem~\bk{thm:essential}, calibrated against
+        uncalibrated).
+  \item \exr{ex:6forward}: parallax and depth error of a tree seen
+        while driving straight (trains:
+        Proposition~\bk{prop:parallax}).
+\end{tight}
+\end{essexercises}

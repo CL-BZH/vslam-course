@@ -36,10 +36,21 @@ code/examples/   one script per practical; they also regenerate the figures
 code/notebooks/  one Jupyter notebook per chapter (theory checks + practicals)
 ```
 
+## Essentials
+
+`course/essentials.pdf` is a companion volume: chapter by chapter, what to
+retain from the course (definitions, results, methods, the proofs worth
+knowing as their idea, classic examples, pitfalls, and the exercises that
+train each skill), with figures where a picture makes a result easier to
+remember. Each item carries from zero to three stars, and each box points to
+the number and page of the corresponding item of the course. Its chapter
+files are in `course/essentials/`.
+
 ## Building
 
 ```bash
 make pdf        # course/main.pdf (needs latexmk + a TeX Live install)
+make essentials # course/essentials.pdf (build course/main.pdf first)
 make test       # runs the pytest suite
 make figures    # reruns the practicals and rewrites course/figures/
 make notebooks  # re-executes the notebooks in place

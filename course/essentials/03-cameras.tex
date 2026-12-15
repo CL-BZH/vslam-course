@@ -1,0 +1,408 @@
+% Essentials of Chapter 3: Cameras
+\esschapter{ch:cameras}{Cameras}{A camera composes three maps: a rigid
+motion into the camera frame, a perspective division that throws away
+the depth, and a lens-and-sensor map to pixels. Retain the projection
+and its Jacobians (translation moves a pixel in proportion to $1/Z$,
+rotation independently of $Z$), how a planar target gives the intrinsic
+matrix (Zhang's method, an initialisation only), and that the depth
+error of a stereo pair grows with the square of the depth.}
+
+\esssection{The pinhole model}
+
+\begin{essdef}[3]{Camera frame and normalised coordinates}{def:camframe}
+The \emph{camera frame} has its origin at the optical centre, its $z$
+axis along the optical axis pointing into the scene, its $x$ axis to the
+right and its $y$ axis down in the image (the OpenCV convention). A
+point $\vect{q}=(X,Y,Z)\T$ with $Z>0$ in this frame has the
+\emph{normalised coordinates}
+\[
+  \vect{x}=\pi(\vect{q})=\Bigl(\frac XZ,\ \frac YZ\Bigr)\T,
+\]
+the first two coordinates of the point where the line through the
+optical centre and $\vect{q}$ meets the plane $Z=1$.
+\end{essdef}
+
+\begin{essdef}[3]{Intrinsic matrix}{def:intrinsics}
+A camera of focal length $f>0$ forms the image on the plane $Z=f$, where
+the image of $\vect{q}$ is at $f\vect{x}$ ($\vect{x}$ the normalised
+coordinates of Definition~\bk{def:camframe}); the sensor samples that
+plane with pixels of size $\ell_u\times\ell_v$. The \emph{pixel
+coordinates} of $\vect{q}$ are $\vect{u}=(u,v)\T$ with
+\[
+  \begin{pmatrix}u\\v\\1\end{pmatrix}=K\begin{pmatrix}x\\y\\1
+  \end{pmatrix},\qquad
+  K=\begin{pmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{pmatrix},
+\]
+where $f_x=f/\ell_u$ and $f_y=f/\ell_v$ are the focal lengths in pixels,
+$(c_x,c_y)$ is the \emph{principal point} (where the optical axis meets
+the sensor) and $s$ is a skew, zero for every modern sensor.
+\end{essdef}
+
+\esstikz{\begin{tikzpicture}[>=Stealth]
+  \draw[->,thick] (0,0) -- (7.2,0) node[right] {$z$};
+  \draw[->,thick] (0,0) -- (0,-2.9) node[below] {$y$};
+  \fill (0,0) circle (1.6pt) node[above left] {optical centre};
+  \draw[thick,propamber] (0.99,0.5) -- (0.99,-2.7)
+    node[below] {$Z=f$};
+  \draw[thick,defblue] (2.2,0.5) -- (2.2,-2.7) node[below] {$Z=1$};
+  \draw[thmred,thick] (0,0) -- (5.72,-2.2);
+  \fill[thmred] (5.72,-2.2) circle (1.8pt)
+    node[right] {$\vect{q}=(X,Y,Z)$};
+  \fill[propamber] (0.99,-0.381) circle (1.5pt);
+  \fill[defblue] (2.2,-0.846) circle (1.5pt);
+  \draw[densely dashed] (5.72,0) -- (5.72,-2.2);
+  \node[right] at (5.72,-1.1) {$Y$};
+  \draw[decorate,decoration={brace,amplitude=5pt}] (0,0.62) -- (5.72,0.62)
+    node[midway,above=5pt] {$Z$};
+  \node[defblue,right] at (2.2,-0.5) {$y=Y/Z$};
+  \draw[propamber,<-] (0.93,-0.40) -- (0.45,-1.5) node[below] {$fy$};
+\end{tikzpicture}}{The pinhole model seen from the side, in the plane of
+the $y$ (down) and $z$ (optical) axes of the camera frame (course,
+Figure~\bk{fig:pinhole}). The red line from the optical centre to
+$\vect{q}$ meets the plane $Z=1$ (blue) at the height $y=Y/Z$ and the
+image plane $Z=f$ (amber) at the height $fy$, by similar triangles.}
+
+\begin{essthm}[3]{The projection matrix}{prop:projmat}
+Two nonzero vectors of $\R^3$ are \emph{equivalent}, written $\sim$,
+when one is a nonzero multiple of the other; the classes form the
+projective plane $\mathbb{P}^2$ (Definition~\bk{def:p2}), a point
+$\vect{u}\in\R^2$ being represented by $\tilde{\vect{u}}=(\vect{u},1)$.
+Let the camera have the pose $T_{wc}=(R_{wc},\vect{c})$, so that its
+centre is $\vect{c}$ in the world frame, and write
+$T_{cw}=T_{wc}^{-1}=(R_{cw},\vect{t}_{cw})$. Ignoring lens distortion, a
+world point $\p_w$ in front of the camera projects to
+\[
+  \tilde{\vect{u}}\sim P\tilde\p_w,\qquad
+  P=K\,[\,R_{cw}\ \ \vect{t}_{cw}\,]\in\R^{3\times4},
+\]
+with $\tilde\p_w=(\p_w,1)$ and $K$ the intrinsic matrix of
+Definition~\bk{def:intrinsics}.
+\end{essthm}
+
+\begin{essthm}[3]{The ray of a pixel}{lem:ray}
+With the notation of Proposition~\bk{prop:projmat}, the points of $\R^3$
+in front of the camera that project to the pixel $\vect{u}$ form the
+open ray $\{\vect{c}+\lambda R_{wc}K^{-1}\tilde{\vect{u}}:\lambda>0\}$.
+\esswords{a camera measures directions, not points. Depth must come from
+elsewhere: a second view taken from another place, a second camera, or a
+motion sensor. This is the monocular scale gauge of
+Chapter~\bk{ch:slam}, seen from the sensor's side.}
+\end{essthm}
+
+\esssection{Lens distortion}
+
+\begin{essdef}[2]{Radial--tangential distortion}{def:distortion}
+Let $\vect{x}=(x,y)$ be normalised coordinates
+(Definition~\bk{def:camframe}), $r^2=x^2+y^2$, and
+$(k_1,k_2,p_1,p_2,k_3)$ the distortion coefficients. The distortion map
+$d:\vect{x}\mapsto\vect{x}_d$ is
+\begin{align*}
+  x_d&=x\,\gamma(r^2)+2p_1xy+p_2(r^2+2x^2),\\
+  y_d&=y\,\gamma(r^2)+p_1(r^2+2y^2)+2p_2xy,\qquad
+  \gamma(r^2)=1+k_1r^2+k_2r^4+k_3r^6 .
+\end{align*}
+The full projection is $\vect{u}=\kappa(d(\pi(\vect{q})))$ with the
+affine map $\kappa(\vect{x}_d)=(f_xx_d+c_x,\ f_yy_d+c_y)$ (zero skew).
+The radial term models the shape of the lens ($k_1<0$: \emph{barrel}
+distortion, typical of wide-angle lenses); $p_1,p_2$ model a lens
+slightly decentred or tilted. For fisheye lenses the polynomial model
+breaks down and one uses a model in the angle between the ray and the
+optical axis.
+\end{essdef}
+
+\begin{essthm}[2]{Undistortion is well posed near the centre}%
+{prop:undistort}
+With the distortion map $d$ of Definition~\bk{def:distortion}, write
+$\gamma=\gamma(r^2)$ and $g=2k_1+4k_2r^2+6k_3r^4$. The Jacobian of $d$
+at $\vect{x}$ is
+\[
+  D=\frac{\partial\vect{x}_d}{\partial\vect{x}}=
+  \begin{pmatrix}
+  \gamma+gx^2+2p_1y+6p_2x & gxy+2p_1x+2p_2y\\
+  gxy+2p_1x+2p_2y & \gamma+gy^2+6p_1y+2p_2x
+  \end{pmatrix}.
+\]
+It equals $I$ at $\vect{x}=\vect0$, so $d$ is a diffeomorphism from a
+neighbourhood of $\vect0$ onto a neighbourhood of $\vect0$, and Newton's
+iteration $\vect{x}\leftarrow\vect{x}-D(\vect{x})^{-1}
+(d(\vect{x})-\vect{x}_d)$, started at $\vect{x}=\vect{x}_d$, converges
+quadratically to $d^{-1}(\vect{x}_d)$ when $\vect{x}_d$ is close enough
+to $\vect0$.
+\end{essthm}
+
+\begin{essex}[1]{A wide-angle lens}{fig:distortion}
+For the wide-angle lens of the course's experiments ($k_1=-0.28$,
+$k_2=0.07$, image of $752\times480$ pixels), distortion moves the ideal
+pixels by 84 to 96 pixels at the corners of the image. In the notebook,
+the reprojection residuals of the linear calibration of a simulated
+wide-angle camera, which ignores distortion, are about 3\,px and
+systematic, thirty times the pixel noise.
+\end{essex}
+
+\esssection{The reprojection Jacobians}
+
+\begin{essthm}[3]{Jacobians of the projection}{prop:projjac}
+Every visual residual of the course has the form
+$\vect{e}=\z-\vect{u}(T_{wc},\p_w)$. Let
+$\vect{q}=T_{wc}^{-1}\p_w=(X,Y,Z)$ and
+$\vect{u}=\kappa(d(\pi(\vect{q})))$ (Definition~\bk{def:distortion}).
+With a right perturbation $\bxi=(\brho,\bphi)$ of $T_{wc}$
+(Definition~\bk{def:plusminus}),
+\[
+  \frac{\partial\vect{u}}{\partial\bxi}=K_2\,D\,\Pi\,
+  [\,-I\ \ \hatop{\vect{q}}\,],\qquad
+  \frac{\partial\vect{u}}{\partial\p_w}=K_2\,D\,\Pi\,R_{wc}\T,
+\]
+where $K_2=\diag(f_x,f_y)$ is the Jacobian of $\kappa$, $D$ is the
+Jacobian of the distortion (Proposition~\bk{prop:undistort}) and
+\[
+  \Pi=\frac{\partial\pi}{\partial\vect{q}}=
+  \begin{pmatrix}1/Z&0&-X/Z^2\\0&1/Z&-Y/Z^2\end{pmatrix}.
+\]
+Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
+\[
+  \frac{\partial\vect{u}}{\partial\bxi}=\begin{pmatrix}
+  -\dfrac{f_x}{Z}&0&\dfrac{f_xx}{Z}&f_xxy&-f_x(1+x^2)&f_xy\\[2mm]
+  0&-\dfrac{f_y}{Z}&\dfrac{f_yy}{Z}&f_y(1+y^2)&-f_yxy&-f_yx
+  \end{pmatrix}.
+\]
+\esswords{read it column by column. A translation of the camera (first
+three columns) moves the pixel in proportion to $1/Z$: near points move
+a lot, far points barely. A rotation (last three columns) moves every
+pixel by an amount that does not depend on $Z$. So far features
+constrain rotation well and translation poorly: on an open lawn vision
+gives the heading of the mower much better than its position.}
+\end{essthm}
+
+\begin{essproof}[2]{Chain rule through $\kappa\circ d\circ\pi$}%
+{prop:projjac}
+The chain rule gives the factor $K_2D\Pi$, and
+$\partial\vect{q}/\partial\bxi=[\,-I\ \ \hatop{\vect{q}}\,]$,
+$\partial\vect{q}/\partial\p_w=R_{wc}\T$ are \exr{ex:2cam}:
+$(T\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)\vect{q}\approx
+\vect{q}-(\brho-\hatop{\vect{q}}\bphi)$.
+\end{essproof}
+
+\esssection{Calibration from a planar target}
+
+\begin{essthm}[2]{The board-to-image homography}{lem:boardH}
+A \emph{homography} is an invertible map of $\mathbb{P}^2$ given by an
+invertible $3\times3$ matrix $H$ defined up to scale,
+$\tilde{\vect{u}}\mapsto H\tilde{\vect{u}}$
+(Definition~\bk{def:homography}). Let a checkerboard have its corners at
+known positions $(X,Y,0)$ in a \emph{board frame}, let
+$T_{cb}=(R,\vect{t})$ be the pose of the board in the camera frame, and
+$\vect{r}_1,\vect{r}_2,\vect{r}_3$ the columns of $R$. Ignoring
+distortion, the corner $(X,Y,0)$ projects to
+\[
+  \tilde{\vect{u}}\sim H(X,Y,1)\T,\qquad
+  H\sim K[\,\vect{r}_1\ \ \vect{r}_2\ \ \vect{t}\,].
+\]
+If the camera centre is not in the plane of the board, this matrix is
+invertible, so it is a homography.
+\end{essthm}
+
+\begin{essthm}[3]{Direct linear transform (DLT)}{prop:dlt}
+Let $\vect{h}\in\R^9$ stack the rows of a $3\times3$ matrix $H$. A
+correspondence $\vect{p}=(X,Y,1)\T\mapsto(u,v)$ with
+$(u,v,1)\T\sim H\vect{p}$ gives two linear equations
+\[
+  \begin{pmatrix}\vect0\T&-\vect{p}\T&v\,\vect{p}\T\\
+  \vect{p}\T&\vect0\T&-u\,\vect{p}\T\end{pmatrix}\vect{h}=\vect0 .
+\]
+Stacking $N\ge4$ correspondences gives $A\vect{h}=\vect0$ with
+$A\in\R^{2N\times9}$. The minimiser of $\norm{A\vect{h}}$ subject to
+$\norm{\vect{h}}=1$ is the right singular vector of $A$ for its smallest
+singular value.
+\esswords{``equal up to scale'' is written as a vanishing cross product
+$\tilde{\vect{u}}\times H\vect{p}=\vect0$, which is linear in $H$; the
+SVD then solves the homogeneous system in the least-squares sense.}
+\end{essthm}
+
+\begin{essmethod}[2]{Hartley's normalisation}{prop:dlt}
+The DLT minimises an \emph{algebraic} error that depends on the
+coordinate system: pixel coordinates in the hundreds next to the
+constant $1$ make $A$ badly conditioned. Always:
+\begin{steps}
+  \item Apply to each of the two point sets a similarity of the plane
+        ($3\times3$ matrices $S$ and $S'$) that moves its centroid to
+        the origin and scales it to the mean distance $\sqrt2$.
+  \item Estimate $\hat H$ between the normalised sets by the DLT.
+  \item Return $H=S'^{-1}\hat HS$ (this is exact).
+\end{steps}
+\end{essmethod}
+
+\begin{essthm}[2]{Zhang's constraints}{thm:zhang}
+Let $\vect{h}_1,\vect{h}_2$ be the first two columns of a board
+homography $H$ (Lemma~\bk{lem:boardH}) and $B=K^{-\mathsf T}K^{-1}$.
+Then
+\[
+  \vect{h}_1\T B\,\vect{h}_2=0,\qquad
+  \vect{h}_1\T B\,\vect{h}_1=\vect{h}_2\T B\,\vect{h}_2 .
+\]
+These equations are linear in the six distinct entries
+$\vect{b}=(B_{11},B_{12},B_{22},B_{13},B_{23},B_{33})$ of the symmetric
+matrix $B$.
+\esswords{each view of a plane shows two directions, the board's $X$ and
+$Y$ axes, that are known to be orthogonal and equally scaled; that
+knowledge pins down $B$, hence $K$.}
+\end{essthm}
+
+\begin{essproof}[2]{The columns of a rotation are orthonormal}{thm:zhang}
+$H=\mu K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ for some $\mu\neq0$, so
+$K^{-1}\vect{h}_i=\mu\vect{r}_i$ for $i=1,2$ and
+$\vect{h}_i\T B\vect{h}_j=(K^{-1}\vect{h}_i)\T(K^{-1}\vect{h}_j)=
+\mu^2\,\vect{r}_i\T\vect{r}_j$, with $\vect{r}_1\T\vect{r}_2=0$ and
+$\vect{r}_1\T\vect{r}_1=\vect{r}_2\T\vect{r}_2=1$.
+\end{essproof}
+
+\begin{essthm}[1]{Recovering $K$ from $B$}{prop:kfromb}
+Let $\hat B=\mu K^{-\mathsf T}K^{-1}$ be the estimate, with $\mu\neq0$
+unknown. Replace $\hat B$ by $-\hat B$ if $\hat B_{11}<0$. Then
+$\hat B\succ0$, its Cholesky factorisation $\hat B=LL\T$ satisfies
+$L=\sqrt\mu\,K^{-\mathsf T}$, and $K$ is $(L\T)^{-1}$ divided by its
+$(3,3)$ entry.
+\end{essthm}
+
+\begin{essthm}[2]{Nearest rotation}{lem:nearestrot}
+Let $M=U\Sigma V\T$ be an SVD of a $3\times3$ matrix, with
+$\Sigma=\diag(\sigma_1,\sigma_2,\sigma_3)$,
+$\sigma_1\ge\sigma_2\ge\sigma_3\ge0$. A rotation minimising the
+Frobenius distance $\norm{R-M}_F$ over $\SO3$ is
+\[
+  R^\star=U\diag\bigl(1,1,\det(UV\T)\bigr)V\T,
+\]
+which is $UV\T$ when $\det(UV\T)=1$. The minimiser need not be unique
+(for $M=0$ every rotation is one).
+\esswords{minimising $\norm{R-M}_F$ is maximising $\tr(R\T M)$. The same
+argument solves $\min_R\sum_i\norm{R\vect{a}_i-\vect{b}_i}^2$, with
+$M=\sum_i\vect{b}_i\vect{a}_i\T$ (Chapter~\bk{ch:nls}).}
+\end{essthm}
+
+\begin{essmethod}[3]{Calibrating a camera (Zhang, then refinement)}%
+{thm:zhang}
+\begin{steps}
+  \item For each view of the board, estimate the homography $H$ by the
+        normalised DLT (Proposition~\bk{prop:dlt}).
+  \item Each view gives the two equations of Theorem~\bk{thm:zhang};
+        stack the $2n$ equations of $n$ views into $V\vect{b}=\vect0$
+        and take the right singular vector for the smallest singular
+        value. $\vect{b}$ has five degrees of freedom (six entries up
+        to scale): three views suffice when $V$ has rank $5$
+        (\emph{general position}); two views with the extra equation
+        $B_{12}=0$ when the skew is known to be zero.
+  \item Recover $K$ from $B$ (Proposition~\bk{prop:kfromb}).
+  \item For each view: $\vect{r}_i=\lambda K^{-1}\vect{h}_i$ ($i=1,2$)
+        with $\lambda=1/\norm{K^{-1}\vect{h}_1}$,
+        $\vect{t}=\lambda K^{-1}\vect{h}_3$,
+        $\vect{r}_3=\vect{r}_1\times\vect{r}_2$, the sign of $\lambda$
+        such that $t_z>0$; replace $[\,\vect{r}_1\ \vect{r}_2\
+        \vect{r}_3\,]$ by the nearest rotation
+        (Lemma~\bk{lem:nearestrot}).
+  \item This linear step ignores distortion and minimises algebraic
+        errors: it is an \emph{initialisation}. Minimise the
+        reprojection error over $K$, the distortion and all the board
+        poses together, by nonlinear least squares
+        (Chapter~\bk{ch:nls}).
+\end{steps}
+\end{essmethod}
+
+\essfig[0.8\linewidth]{figures/ch03_zhang.pdf}{Median relative error on
+$f_x$ of the linear step of Zhang's method, 40 random trials per point
+(course, Figure~\bk{fig:zhang}). Left: ideal lens; the error scales
+linearly with the pixel noise and decreases with the number of views.
+Right: the wide-angle lens of Figure~\bk{fig:distortion}, whose
+distortion the linear step ignores: a bias of a few percent remains.}
+
+\esssection{Stereo and depth sensors}
+
+\begin{essdef}[3]{Rectified stereo pair}{def:stereo}
+Two identical undistorted pinhole cameras whose frames differ by a pure
+translation of $b>0$ (the \emph{baseline}) along the $x$ axis of the
+left camera. A point $\vect{q}=(X,Y,Z)$ in the left frame is measured
+as
+\[
+  \z=(u_l,v,u_r),\quad u_l=f_x\frac XZ+c_x,\quad
+  v=f_y\frac YZ+c_y,\quad u_r=f_x\frac{X-b}{Z}+c_x .
+\]
+Real stereo cameras are \emph{rectified} to this form by warping both
+images after calibration, so that matching points share the same row
+$v$.
+\end{essdef}
+
+\begin{essthm}[3]{Depth from disparity}{prop:disparity}
+For the rectified stereo pair of Definition~\bk{def:stereo}, the
+\emph{disparity} $\delta=u_l-u_r$ equals $f_xb/Z$, so $Z=f_xb/\delta$.
+If $\delta$ is measured with the standard deviation $\sigma_\delta$, the
+first-order standard deviation of the depth is
+\[
+  \sigma_Z=\frac{Z^2}{f_x\,b}\,\sigma_\delta .
+\]
+\esswords{the depth error grows with the \emph{square} of the distance;
+a wider baseline helps linearly, but makes near objects harder to match.
+The proof is $\mathrm{d}Z/\mathrm{d}\delta=-f_xb/\delta^2=-Z^2/(f_xb)$.}
+\end{essthm}
+
+\begin{essex}[2]{Numbers for the mower}{fig:stereo}
+With $f_x=700$\,px and $\sigma_\delta=0.25$\,px, at $Z=10$\,m:
+$\sigma_Z=\frac{100}{700\,b}\times0.25=0.60$, $0.30$ and $0.12$\,m for
+the baselines $b=6$, $12$ and $30$\,cm, and between $0.36$ and
+$0.18$\,m for $b$ between $10$ and $20$\,cm. Asking for
+$\sigma_Z\le5$\,cm needs $b\ge Z^2\sigma_\delta/(f_x\sigma_Z)$:
+$0.18$\,m at $5$\,m, but $0.71$\,m at $10$\,m, too wide for a mower
+(\exr{ex:3base}): beyond a few metres depth must come from the motion
+of the mower. At long range the depth distribution is also skewed
+(depth is the reciprocal of a Gaussian disparity), one reason to
+parametrise far points by \emph{inverse} depth.
+\end{essex}
+
+\essfig[0.62\linewidth]{figures/ch03_stereo.pdf}{Depth uncertainty of a
+rectified stereo pair with $f=700$\,px and $0.25$\,px of disparity
+noise, for three baselines (course, Figure~\bk{fig:stereo}). Lines: the
+formula of Proposition~\bk{prop:disparity}; dots: Monte Carlo
+triangulation. The shaded band marks the depths of interest on a lawn,
+$0.5$ to $10$\,m.}
+
+\begin{esspitfall}
+\begin{tight}
+  \item $T_{wc}$ maps camera to world; the projection matrix uses its
+        inverse $T_{cw}$, and $\vect{t}_{cw}=-R_{wc}\T\vect{c}$ is not
+        the camera centre.
+  \item The camera $y$ axis points \emph{down} (OpenCV convention).
+  \item The distortion acts on normalised coordinates, between $\pi$
+        and $K$, not on pixels. Far from the centre the polynomial
+        model can fold back on itself; calibration only constrains it
+        where the target was seen, so never trust it outside the
+        calibrated field of view.
+  \item The DLT without Hartley's normalisation is badly conditioned:
+        the normalisation is never optional.
+  \item Zhang's linear step is biased by the distortion it ignores (a
+        few percent on $f_x$ for the wide-angle lens, however many
+        views): never stop there.
+  \item Parallel boards add no constraint: the two equations of the
+        second are combinations of those of the first.
+  \item Two views from the same centre (the mower turning on the spot)
+        are related by one homography $KRK^{-1}$ whatever the depths:
+        the rotation is seen very well, nothing new can be
+        triangulated.
+  \item RGB-D cameras are nearly useless outdoors (sunlight swamps
+        their infrared signal), and a rolling shutter distorts the
+        geometry on a vibrating, moving platform: use a global-shutter
+        stereo camera.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:3centre}: the camera centre $(\vect{c},1)$ spans the
+        null space of $P$, and $P$ has 11 degrees of freedom (trains:
+        Proposition~\bk{prop:projmat}).
+  \item \exr{ex:3rot}: for a pure rotation,
+        $\tilde{\vect{u}}_2\sim KRK^{-1}\tilde{\vect{u}}_1$ whatever
+        the depth (trains: Lemma~\bk{lem:ray}, homographies).
+  \item \exr{ex:3skew}: $B_{12}=-s/(f_x^2f_y)$, so $B_{12}=0$ exactly
+        when the skew vanishes (trains: Theorem~\bk{thm:zhang}).
+  \item \exr{ex:3base}: size the baseline for a given depth accuracy
+        (trains: Proposition~\bk{prop:disparity}).
+\end{tight}
+\end{essexercises}

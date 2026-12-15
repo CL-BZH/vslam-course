@@ -1,0 +1,378 @@
+% Essentials of Chapter 1: The SLAM problem
+\esschapter{ch:slam}{The SLAM problem}{Under four independence
+assumptions the posterior of the whole trajectory and map is a product
+of small local factors; with Gaussian noise its maximum is a weighted
+nonlinear least-squares problem whose sparsity is the factor graph.
+Forgetting a variable (filtering) connects all its neighbours, which is
+why visual SLAM keeps the past poses (smoothing). Measurements that only
+see relative geometry leave a gauge freedom, and the Hessian is then
+singular.}
+
+\esssection{Variables, models and assumptions}
+
+\begin{essdef}[3]{SLAM variables}{def:slamvars}
+Over the discrete times $k=0,\dots,K$:
+\begin{tight}
+  \item the \emph{states} (poses) $\x_k\in\mathcal{X}$ of the robot,
+        collected in $X=\x_{0:K}$;
+  \item the \emph{landmarks} $\m_j\in\mathcal{M}$, $j=1,\dots,N$,
+        collected in $M=\m_{1:N}$;
+  \item the \emph{controls} or proprioceptive measurements $\uu_k$,
+        $k=1,\dots,K$ (wheel odometry, IMU), collected in $U$;
+  \item the \emph{observations} $\z_{kj}$, for the pairs $(k,j)$ of a
+        set $\mathcal{O}$ (``landmark $j$ seen at time $k$''), collected
+        in $Z$.
+\end{tight}
+The unknowns are $\btheta=(X,M)$; the data are $(U,Z)$. For a ground
+robot $\mathcal{X}$ is $\SE2$ or $\SE3$; in visual SLAM a landmark is
+typically a 3D point, $\mathcal{M}=\R^3$, and $\z_{kj}\in\R^2$ is a
+pixel. In this chapter the state space is treated as a vector space
+(states are subtracted); Chapter~\bk{ch:rigid} makes that legitimate.
+\end{essdef}
+
+\begin{essdef}[3]{Motion and observation models}{def:models}
+With the variables of Definition~\bk{def:slamvars}, a \emph{motion
+model} $f$ and an \emph{observation model} $h$ are functions such that
+\[
+  \x_k=f(\x_{k-1},\uu_k)+\vect{w}_k,\quad
+  \vect{w}_k\sim\Normal(\vect0,Q_k),\qquad
+  \z_{kj}=h(\x_k,\m_j)+\vect{v}_{kj},\quad
+  \vect{v}_{kj}\sim\Normal(\vect0,R_{kj}),
+\]
+all the noises being mutually independent and independent of the initial
+state $\x_0\sim\Normal(\check\x_0,P_0)$. For a camera, $h$ transforms the
+point into the camera frame, then projects it on the image.
+\end{essdef}
+
+\begin{essdef}[2]{The four assumptions (A1)--(A4)}{def:markov}
+With the variables of Definition~\bk{def:slamvars}:
+\begin{tight}
+  \item (A1) \emph{Markov motion}: given $\x_{k-1}$ and $\uu_k$, the
+        state $\x_k$ is independent of all earlier states and controls
+        and of the landmarks,
+        $p(\x_k\mid\x_{0:k-1},\uu_{1:k},M)=p(\x_k\mid\x_{k-1},\uu_k)$.
+  \item (A2) \emph{Measurement independence}: given the states and the
+        landmarks, the observations are mutually independent, each
+        depends only on its pose and its landmark, and on nothing in
+        $U$: $p(Z\mid X,M,U)=\prod_{(k,j)\in\mathcal{O}}
+        p(\z_{kj}\mid\x_k,\m_j)$.
+  \item (A3) \emph{Prior}: $p(\x_0,M)=p(\x_0)\,p(M)$, with $p(M)$ flat
+        or itself factorised.
+  \item (A4) \emph{Exogenous controls}: $p(\x_0,M\mid U)=p(\x_0,M)$
+        and, for $k=1,\dots,K$, $p(\x_k\mid\x_{0:k-1},M,U)=
+        p(\x_k\mid\x_{0:k-1},M,\uu_{1:k})$.
+\end{tight}
+(A4) holds when the controls are chosen in advance, or are measurements
+whose noise is independent of everything else.
+\end{essdef}
+
+\esssection{The posterior and its factorisation}
+
+\begin{essthm}[3]{Factorisation of the SLAM posterior}{prop:factorisation}
+With the variables of Definition~\bk{def:slamvars} and under the
+assumptions (A1)--(A4) of Definition~\bk{def:markov},
+\[
+  p(X,M\mid U,Z)\;\propto\;p(\x_0)\,p(M)
+  \prod_{k=1}^{K}p(\x_k\mid\x_{k-1},\uu_k)
+  \prod_{(k,j)\in\mathcal{O}}p(\z_{kj}\mid\x_k,\m_j).
+\]
+\esswords{the posterior over everything is a product of small local
+pieces, one prior, one per odometry step, one per pixel observation,
+each touching only the few variables it involves. This locality is what
+makes problems with thousands of poses and hundreds of thousands of
+points solvable in real time.}
+\end{essthm}
+
+\begin{essproof}[2]{Bayes' rule, then the chain rule in time}%
+{prop:factorisation}
+Conditioning on $U$, Bayes' rule gives $p(X,M\mid U,Z)\propto
+p(Z\mid X,M,U)\,p(X,M\mid U)$, the denominator $p(Z\mid U)$ not
+depending on $(X,M)$. The first factor is the product of the observation
+likelihoods by (A2). The chain rule writes the second as
+$p(\x_0,M\mid U)\prod_{k=1}^Kp(\x_k\mid\x_{0:k-1},M,U)$; (A4) then (A3)
+turn $p(\x_0,M\mid U)$ into $p(\x_0)\,p(M)$, and in each other factor
+(A4) removes the controls after time $k$ and (A1) everything but
+$\x_{k-1}$ and $\uu_k$.
+\end{essproof}
+
+\esssection{From MAP to nonlinear least squares}
+
+\begin{essthm}[3]{MAP is weighted nonlinear least squares}{prop:mapnls}
+Write $\norm{\vect{e}}_\Sigma^2=\vect{e}\T\Sigma^{-1}\vect{e}$ (squared
+Mahalanobis norm). Under the Gaussian models of
+Definition~\bk{def:models}, a flat landmark prior and (A1)--(A4), the
+maximum a posteriori estimate
+$\btheta^\star=\arg\max_{\btheta}p(\btheta\mid U,Z)$ is
+\[
+  \btheta^\star=\arg\min_{\btheta}F(\btheta),\qquad
+  F(\btheta)=\tfrac12\norm{\vect{e}_0}_{P_0}^2
+  +\tfrac12\sum_{k=1}^{K}\norm{\vect{e}^{u}_k}_{Q_k}^2
+  +\tfrac12\sum_{(k,j)\in\mathcal{O}}\norm{\vect{e}^{z}_{kj}}_{R_{kj}}^2,
+\]
+with the residuals $\vect{e}_0=\x_0-\check\x_0$,
+$\vect{e}^u_k=\x_k-f(\x_{k-1},\uu_k)$ and
+$\vect{e}^z_{kj}=\z_{kj}-h(\x_k,\m_j)$.
+\esswords{find the trajectory and the map that best explain all the
+evidence, each piece weighted by its reliability. The proof is one
+line: $-\log$ of a Gaussian density is half a squared Mahalanobis norm
+plus a constant (the covariances are known).}
+\end{essthm}
+
+\begin{essmethod}[3]{Whitening the residuals}{prop:mapnls}
+\begin{steps}
+  \item Factorise each covariance, $\Sigma=LL\T$ (Cholesky).
+  \item Replace each residual $\vect{e}$ by $L^{-1}\vect{e}$: then
+        $\norm{\vect{e}}_\Sigma^2=\norm{L^{-1}\vect{e}}^2$.
+  \item Stack all the whitened residuals into $\vect{r}(\btheta)$: the
+        cost is $F(\btheta)=\tfrac12\norm{\vect{r}(\btheta)}^2$, the form
+        that every solver of Chapter~\bk{ch:nls} minimises. Each
+        component of $\vect{r}$ is then measured in standard deviations.
+\end{steps}
+\end{essmethod}
+
+\esssection{Factor graphs and sparsity}
+
+\begin{essdef}[3]{Factor graph}{def:factorgraph}
+A \emph{factor graph} is a bipartite graph with \emph{variable nodes}
+$\mathcal{V}$ and \emph{factor nodes} $\mathcal{F}$. Each factor
+$a\in\mathcal{F}$ is a nonnegative function $\varphi_a(\btheta_a)$ of
+the variables $\btheta_a$ it is connected to, and the graph represents
+the product $\varphi(\btheta)=\prod_{a\in\mathcal{F}}
+\varphi_a(\btheta_a)$. For Gaussian factors
+$\varphi_a=\exp\bigl(-\tfrac12\norm{\vect{e}_a(\btheta_a)}^2_{\Sigma_a}
+\bigr)$, so that $-\log\varphi=\sum_a\tfrac12\norm{\vect{e}_a}^2_{
+\Sigma_a}=F$. By Proposition~\bk{prop:factorisation}, the SLAM posterior
+is a factor graph.
+\end{essdef}
+
+\esstikz{\begin{tikzpicture}[scale=0.8,
+  var/.style={circle,draw,thick,minimum size=7mm,inner sep=0pt},
+  lm/.style={circle,draw,thick,fill=lawngreen!15,minimum size=7mm,
+    inner sep=0pt},
+  fac/.style={rectangle,fill=black,minimum size=2mm,inner sep=0pt}]
+\foreach \i in {0,...,3}{
+  \node[var] (x\i) at (2.6*\i,0) {$\x_{\i}$};}
+\node[lm] (m1) at (1.3,2.0) {$\m_1$};
+\node[lm] (m2) at (5.2,2.0) {$\m_2$};
+\node[lm] (m3) at (7.8,2.0) {$\m_3$};
+\node[fac,label=left:{\small prior}] (p0) at (-1.1,0) {};
+\draw[thick] (p0)--(x0);
+\foreach \i [evaluate=\i as \j using int(\i+1)] in {0,1,2}{
+  \node[fac,label=below:{\small$\uu_{\j}$}] (u\j) at (2.6*\i+1.3,0) {};
+  \draw[thick] (x\i)--(u\j)--(x\j);}
+\foreach \k/\j in {0/1,1/1,1/2,2/2,3/2,3/3}{
+  \path (x\k) -- coordinate[pos=0.55] (c\k\j) (m\j);
+  \node[fac] at (c\k\j) {};
+  \draw[thick] (x\k)--(c\k\j)--(m\j);}
+\end{tikzpicture}}{The factor graph of a small SLAM problem (course,
+Figure~\bk{fig:fg}). White nodes are poses, green nodes landmarks, black
+squares factors: one prior, three odometry factors and six observation
+factors.}
+
+\begin{essthm}[3]{The factor graph is the sparsity pattern}{prop:sparsity}
+Let $\vect{r}(\btheta)$ be the stacked whitened residuals,
+$J=\partial\vect{r}/\partial\btheta$, $H=J\T J$ (the Gauss--Newton
+approximation of the Hessian) and $\vect{g}=J\T\vect{r}$; the solvers
+iterate on $H\,\delta\btheta=-\vect{g}$. Partition $\btheta$ into blocks
+$\btheta_i$ (one per pose, one per landmark) and $\vect{r}$ into blocks
+$\vect{r}_a$ (one per factor). The block $H_{ij}$ can be nonzero only if
+the variables $i$ and $j$ are both connected to at least one common
+factor: $H$ has the sparsity pattern of the adjacency matrix of the
+graph obtained by connecting any two variables that share a factor.
+\esswords{a pose sees a few hundred points and a point is seen by a
+handful of poses, so $H$ is overwhelmingly zero.}
+\end{essthm}
+
+\begin{essproof}[2]{$H$ is a sum over the factors}{prop:sparsity}
+$H=\sum_aJ_a\T J_a$ with $J_a=\partial\vect{r}_a/\partial\btheta$, so
+$H_{ij}=\sum_a(J_{a,i})\T J_{a,j}$ with
+$J_{a,i}=\partial\vect{r}_a/\partial\btheta_i$. The residual $\vect{r}_a$
+depends only on $\btheta_a$, so $J_{a,i}=0$ when
+$\btheta_i\notin\btheta_a$: a term of the sum is zero unless both
+$\btheta_i$ and $\btheta_j$ belong to $\btheta_a$.
+\end{essproof}
+
+\esssection{Filtering versus smoothing}
+
+\begin{essthm}[3]{Gaussian marginalisation in information form}{lem:schur}
+Let $\x=(\x_a,\x_b)$ have a density proportional to
+$\exp\bigl(-\tfrac12\x\T\Lambda\x+\vect\eta\T\x\bigr)$, with
+\[
+  \Lambda=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\
+  \Lambda_{ba}&\Lambda_{bb}\end{pmatrix}\succ0,\qquad
+  \vect\eta=\begin{pmatrix}\vect\eta_a\\\vect\eta_b\end{pmatrix}.
+\]
+Then the marginal of $\x_a$ is proportional to
+$\exp\bigl(-\tfrac12\x_a\T\Lambda'\x_a+\vect\eta'^{\mathsf T}\x_a\bigr)$
+with
+\[
+  \Lambda'=\Lambda_{aa}-\Lambda_{ab}\Lambda_{bb}^{-1}\Lambda_{ba},\qquad
+  \vect\eta'=\vect\eta_a-\Lambda_{ab}\Lambda_{bb}^{-1}\vect\eta_b .
+\]
+$\Lambda'$ is the \emph{Schur complement} of $\Lambda_{bb}$ in $\Lambda$.
+\end{essthm}
+
+\begin{essproof}[2]{Complete the square in $\x_b$}{lem:schur}
+The terms of the exponent that contain $\x_b$ are
+$-\tfrac12\x_b\T\Lambda_{bb}\x_b+\x_b\T\vect{c}$ with
+$\vect{c}=\vect\eta_b-\Lambda_{ba}\x_a$. With
+$\vect\mu=\Lambda_{bb}^{-1}\vect{c}$ ($\Lambda_{bb}\succ0$ as a principal
+block of $\Lambda$) they equal $-\tfrac12(\x_b-\vect\mu)\T\Lambda_{bb}
+(\x_b-\vect\mu)+\tfrac12\vect{c}\T\Lambda_{bb}^{-1}\vect{c}$. The
+integral over $\x_b$ of the exponential of the first term does not
+depend on $\x_a$; expanding $\tfrac12\vect{c}\T\Lambda_{bb}^{-1}\vect{c}$
+in $\x_a$ gives the corrections to $\Lambda_{aa}$ and $\vect\eta_a$.
+\end{essproof}
+
+\begin{essthm}[3]{Marginalisation creates fill-in}{prop:fillin}
+Marginalise a variable $\x_b$ out of a Gaussian factor graph with
+information matrix $\Lambda$, and call \emph{neighbours} of $\x_b$ the
+variables that share a factor with it. For $i,j\neq b$, the block
+$(i,j)$ of the new information matrix is
+$\Lambda_{ij}-\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$, and the
+correction can be nonzero only if $i$ and $j$ are both neighbours of
+$\x_b$. In the scalar case (every variable in $\R$), if
+$\Lambda_{ib}\neq0$ and $\Lambda_{bj}\neq0$ the correction is nonzero:
+two such variables that were not connected ($\Lambda_{ij}=0$) become
+connected. For matrix blocks the correction can vanish or cancel
+$\Lambda_{ij}$ only under an exact algebraic relation, so in practice
+all the neighbours of a marginalised variable become pairwise connected
+(\emph{fill-in}).
+\esswords{forgetting a pose does not forget what it saw: its information
+is pushed onto everything it was connected to.}
+\end{essthm}
+
+\begin{essdef}[3]{Filtering and smoothing}{prop:fillin}
+A \emph{filter} (Kalman filter, EKF-SLAM with the state $(\x_k,M)$)
+keeps only the current pose: it marginalises each old pose as soon as
+the next one arrives. By Proposition~\bk{prop:fillin} the landmark block
+of the information matrix then becomes dense, and the filter costs
+$O(N^2)$ per step in the number $N$ of landmarks. A \emph{smoother}
+keeps the past poses, so the graph stays sparse. A second difference: an
+EKF linearises each measurement once, at the estimate of that moment; a
+smoother re-linearises the whole trajectory at each iteration, so early
+errors can be corrected later.
+\end{essdef}
+
+\essfig[0.55\linewidth]{figures/ch01_sparsity.pdf}{The one-dimensional
+problem of Example~\bk{ex:oned} (course, Figure~\bk{fig:ch1sparsity}).
+Left: sparsity of $H=A\T A$, poses first, then landmarks. Right: the
+information matrix of the landmarks after marginalising every pose,
+which is dense.}
+
+\esssection{Gauge freedom}
+
+\begin{essthm}[3]{Gauge invariance and singular Hessian}{prop:gauge}
+Let the unknowns $\btheta$ range over a vector space and let a group $G$
+act on poses and landmarks, $\btheta\mapsto g\cdot\btheta$. Suppose that
+every residual except the prior is invariant,
+$\vect{r}_a(g\cdot\btheta_a)=\vect{r}_a(\btheta_a)$ for all $g\in G$,
+and remove the prior on $\x_0$. Then:
+\begin{tight}
+  \item $F(g\cdot\btheta)=F(\btheta)$ for all $g\in G$; if
+        $\btheta^\star$ minimises $F$, so does every
+        $g\cdot\btheta^\star$, and the minimiser is not unique as soon
+        as some $g$ moves it.
+  \item If $t\mapsto g(t)$ is a family of elements of $G$ with $g(0)=e$
+        (the neutral element) and $t\mapsto g(t)\cdot\btheta$ is
+        differentiable at $t=0$, then
+        $\vect{v}=\tfrac{d}{dt}\bigl(g(t)\cdot\btheta\bigr)|_{t=0}$
+        satisfies $J(\btheta)\vect{v}=0$, hence $H(\btheta)\vect{v}=0$.
+\end{tight}
+With states in $\SE3$ the same holds with $\vect{v}$ a tangent vector
+and $J$ the Jacobian with respect to a perturbation
+(Chapter~\bk{ch:rigid}).
+\esswords{move the whole world and the whole trajectory together and
+every image stays the same; the cost is flat along those directions.
+The proof of the second point: $t\mapsto\vect{r}(g(t)\cdot\btheta)$ is
+constant, and its derivative at $0$ is $J\vect{v}$.}
+\end{essthm}
+
+\begin{essex}[3]{The gauge of each sensor suite}{prop:gauge}
+\centering
+\begin{tabular}{@{}llc@{}}
+\toprule
+Sensors & Gauge group & Dimension\\
+\midrule
+Stereo or RGB-D camera & $\SE3$ (global rigid motion) & 6\\
+Monocular camera & $\mathrm{Sim}(3)$ (rigid motion and scale) & 7\\
+Camera + IMU & yaw and translation (gravity fixes roll, pitch) & 4\\
+Camera + IMU + GNSS & none (GNSS fixes the world frame) & 0\\
+\bottomrule
+\end{tabular}
+
+\smallskip\raggedright
+The remedies: add a prior (as in Proposition~\bk{prop:mapnls}), hold
+some variables constant, or let the damping of the solver handle the
+null space.
+\end{essex}
+
+\esssection{A linear SLAM problem solved by hand}
+
+\begin{essex}[2]{One-dimensional SLAM}{ex:oned}
+A robot moves along a line, with positions $x_k\in\R$ and landmarks
+$m_j\in\R$:
+\[
+  x_k=x_{k-1}+u_k+w_k,\ \ w_k\sim\Normal(0,\sigma_u^2),\qquad
+  z_{kj}=m_j-x_k+v_{kj},\ \ v_{kj}\sim\Normal(0,\sigma_z^2),
+\]
+and the prior $x_0\sim\Normal(0,\sigma_0^2)$. The residuals are linear
+in $\btheta=(x_0,\dots,x_K,m_1,\dots,m_N)$: $\vect{r}(\btheta)=A\btheta-
+\vect{b}$, and $F$ is minimised in one step by solving
+$A\T A\,\btheta=A\T\vect{b}$. The whitened rows of $A$ are
+$\tfrac1{\sigma_0}$ at $x_0$ (prior, right-hand side $0$);
+$-\tfrac1{\sigma_u}$ at $x_{k-1}$ and $+\tfrac1{\sigma_u}$ at $x_k$
+(odometry $k$, right-hand side $u_k/\sigma_u$); $-\tfrac1{\sigma_z}$ at
+$x_k$ and $+\tfrac1{\sigma_z}$ at $m_j$ (observation $(k,j)$, right-hand
+side $z_{kj}/\sigma_z$). The posterior covariance is exactly
+$(A\T A)^{-1}$, the model being linear and Gaussian.
+
+In the course's script the robot drives out along 11 landmarks spaced
+1\,m apart and comes back (40 steps), seeing a landmark only within
+0.75\,m. The \emph{filtered} standard deviation ($x_k$ given the
+data up to time $k$) grows while only new landmarks are met and shrinks
+on the way back, a one-dimensional loop closure; the \emph{smoothed} one
+($x_k$ given all the data, from $\diag(H^{-1})$) benefits from both
+legs: $\sigma=0.010$\,m at the first pose, which carries the prior,
+and $0.108$\,m at the last.
+\end{essex}
+
+\essfig[0.55\linewidth]{figures/ch01_trajectory.pdf}{Filtered (orange)
+and smoothed (green) $\pm3\sigma$ bands along the trajectory of the
+one-dimensional problem, and the error of the smoothed MAP estimate
+(course, Figure~\bk{fig:ch1traj}).}
+
+\begin{esspitfall}
+\begin{tight}
+  \item The factorisation needs all four assumptions: with a feedback
+        controller, whose commands depend on the estimated poses, (A4)
+        can fail.
+  \item Marginalising is not deleting: the information of the removed
+        variable is kept, at the price of fill-in.
+  \item Without a prior (or another way of fixing the gauge) $H$ is
+        singular and the minimiser is not unique: do not read a
+        covariance from $H^{-1}$ before the gauge is fixed.
+  \item The seventh gauge dimension of a monocular camera, the scale,
+        is only fixed locally: it drifts.
+  \item A lawn is close to the worst case for pure vision (repetitive
+        texture, nearly planar ground, changing light, grass that the
+        mower itself cuts): hence the fusion with IMU, wheels and GNSS.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:1tri}: with no landmark, $H$ is tridiagonal and positive
+        definite, and solving it by elimination is a Kalman filter
+        forwards and a Rauch--Tung--Striebel smoother backwards (trains:
+        Proposition~\bk{prop:sparsity}, Lemma~\bk{lem:schur} as
+        elimination).
+  \item \exr{ex:1gauge}: without the prior, $\vect1$ spans the null
+        space of $H$ on a connected graph: the gauge group of the line
+        is $(\R,+)$ (trains: Proposition~\bk{prop:gauge}).
+  \item \exr{ex:1marg}: marginalise one pose $x_k$ and write the new
+        dense factor on $x_{k-1}$, $x_{k+1}$ and the landmarks seen at
+        time $k$ (trains: Lemma~\bk{lem:schur},
+        Proposition~\bk{prop:fillin}).
+\end{tight}
+\end{essexercises}

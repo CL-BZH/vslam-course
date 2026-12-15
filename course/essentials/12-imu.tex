@@ -1,0 +1,433 @@
+% Essentials of Chapter 12: The IMU
+\esschapter{ch:imu}{The IMU}{An IMU measures the angular rate and the
+specific force (acceleration minus gravity), each with a slowly varying
+bias and white noise. Integrated alone it drifts by metres within half
+a minute, mostly through tilt errors that project gravity onto the
+horizontal; over the fraction of a second between two keyframes it is
+excellent. Preintegration condenses the samples between two keyframes
+into one factor that does not depend on the states, with a covariance
+and a first-order correction for a change of the biases.}
+
+\esssection{What an IMU measures}
+
+\begin{essdef}[3]{Frames and perturbations of Part IV}{ch:imu}
+The world frame $W$ has $z$ up, and gravity is
+$\vect{g}=(0,0,-9.81)$\,m/s$^2$, of norm $g=9.81$\,m/s$^2$. The body
+(IMU) frame $B$ has $x$ forward, $y$ to the left and $z$ up. The pose of
+the body is $(R,\p)$ with $R=R_{WB}$, and $\vect{v}$ is its velocity in
+$W$. Perturbations are on the right: $R\leftarrow R\Exp(\delta\bphi)$,
+$\vect{v}\leftarrow\vect{v}+\delta\vect{v}$ and
+$\p\leftarrow\p+R\,\delta\p$.
+\end{essdef}
+
+\begin{essdef}[3]{IMU measurement model}{def:imumodel}
+With the frames of the previous box, at time $t$ the IMU returns
+\[
+  \tilde{\bomega}=\bomega+\vect{b}_g+\vect{\eta}_g,\qquad
+  \tilde{\vect{a}}=R\T(\vect{a}-\vect{g})+\vect{b}_a+\vect{\eta}_a,
+\]
+where $\bomega$ is the angular rate in the body frame, $\vect{a}=\ddot\p$
+the acceleration in the world frame, $\vect{b}_g,\vect{b}_a$ slowly
+varying biases, and $\vect{\eta}_g,\vect{\eta}_a$ white noise. The
+quantity $R\T(\vect{a}-\vect{g})$ is the \emph{specific force}. The
+biases follow random walks, $\dot{\vect{b}}_g=\vect{\eta}_{bg}$,
+$\dot{\vect{b}}_a=\vect{\eta}_{ba}$, driven by white noise.
+\esswords{an accelerometer measures acceleration \emph{minus gravity}:
+resting on a table it reads $+9.81$\,m/s$^2$ upwards, and in free fall
+it reads zero.}
+\end{essdef}
+
+\esssection{Noise, and how to measure it}
+
+\begin{essthm}[3]{Density and discrete-time noise}{prop:discnoise}
+White noise in continuous time is specified by its \emph{density}
+$\sigma$: its integral over an interval of length $\Delta t$ has
+variance $\sigma^2\Delta t$. A sensor whose output is white noise of
+density $\sigma$, averaged over a sampling interval $\Delta t$, delivers
+samples with standard deviation $\sigma/\sqrt{\Delta t}$. A random walk
+driven by white noise of density $\sigma_b$ changes between two samples
+by a Gaussian increment of standard deviation $\sigma_b\sqrt{\Delta t}$.
+\esswords{the noise of a sample depends on the rate, the density does
+not; that is why datasheets give the density (gyroscope:
+rad/s/$\sqrt{\text{Hz}}$, accelerometer: m/s$^2$/$\sqrt{\text{Hz}}$).}
+\end{essthm}
+
+\begin{essex}[2]{The EuRoC IMU}{prop:discnoise}
+The simulations of Part~IV use the noise parameters of the IMU of the
+EuRoC dataset (an ADIS16448): gyroscope density
+$\sigma_g=1.7\times10^{-4}$\,rad/s/$\sqrt{\text{Hz}}$, accelerometer
+density $\sigma_a=2.0\times10^{-3}$\,m/s$^2$/$\sqrt{\text{Hz}}$,
+gyroscope bias random walk $\sigma_{bg}=1.9\times10^{-5}$. At 200\,Hz
+the gyroscope's noise per sample is $\sigma_g\sqrt{200}=
+2.4\times10^{-3}$\,rad/s, that is $0.14^\circ$/s.
+\end{essex}
+
+\begin{essdef}[2]{Allan variance}{def:allan}
+Let $y(t)$ be a sensor output and $\bar y_k(\tau)=\frac1\tau
+\int_{k\tau}^{(k+1)\tau}y(t)\,dt$ its averages over consecutive
+intervals of length $\tau$. The \emph{Allan variance} is
+\[
+  \sigma_A^2(\tau)=\tfrac12\,\E\bigl[(\bar y_{k+1}(\tau)-
+  \bar y_k(\tau))^2\bigr],
+\]
+and $\sigma_A(\tau)$ is the \emph{Allan deviation}. Differencing
+successive averages removes any constant: a constant bias does not
+contribute.
+\end{essdef}
+
+\begin{essthm}[2]{Allan variance of white noise and of a random
+walk}{prop:allanforms}
+For white noise of density $\sigma$, $\sigma_A^2(\tau)=\sigma^2/\tau$.
+For a random walk driven by white noise of density $\sigma_b$,
+$\sigma_A^2(\tau)=\sigma_b^2\tau/3$. For independent processes the Allan
+variances add.
+\esswords{on a log--log plot of $\sigma_A$, white noise is a line of
+slope $-\frac12$ that passes through $\sigma$ at $\tau=1$\,s, and a bias
+random walk a line of slope $+\frac12$ that passes through $\sigma_b$ at
+$\tau=3$\,s.}
+\end{essthm}
+
+\begin{essmethod}[2]{Measuring the noise of an IMU}{fig:allan}
+\begin{steps}
+  \item Leave the IMU still for a few hours (engine off) and compute
+        the Allan deviation of each axis.
+  \item Fit \emph{both} lines, of slopes $-\frac12$ and $+\frac12$:
+        their sum has its minimum at $\tau^*=\sqrt3\,\sigma/\sigma_b$,
+        where the two terms are equal.
+  \item Real sensors also show a flat region between the two lines, the
+        \emph{bias instability} (flicker noise). The model has no such
+        term; it is absorbed by inflating $\sigma_b$.
+\end{steps}
+\end{essmethod}
+
+\essfig[0.7\linewidth]{figures/ch12_allan}{Allan deviations of two
+hours of a simulated stationary IMU with the EuRoC noise parameters
+(dots), against the two lines of Proposition~\bk{prop:allanforms}
+(dashed: white noise; dotted: random walk) and their sum. The lines
+cross at $\tau^*=15$\,s for the gyroscope and 1.2\,s for the
+accelerometer (course, Figure~\bk{fig:allan}).}
+
+\esssection{Kinematics and strapdown integration}
+
+\begin{essthm}[3]{Kinematics and one integration step}{lem:imustep}
+With the model and the frames of the boxes above, the state
+$(R,\vect{v},\p)$ evolves as
+\[
+  \dot R=R\,\hatop{\bomega},\qquad\dot{\vect{v}}=\vect{a}=
+  R(\tilde{\vect{a}}-\vect{b}_a-\vect{\eta}_a)+\vect{g},\qquad
+  \dot\p=\vect{v},
+\]
+with $\bomega=\tilde\bomega-\vect{b}_g-\vect{\eta}_g$. Integrating these
+equations with the measurements is \emph{strapdown} integration. If
+$\bomega$ is constant on $[t,t+\Delta t]$, then $R(t+\Delta t)=R(t)
+\Exp(\bomega\Delta t)$ exactly. If moreover the specific force is
+constant and $R$ is replaced by $R(t)$ on the interval, then, with
+$\vect{v}=\vect{v}(t)$, $\p=\p(t)$ and $\vect{f}=\tilde{\vect{a}}-
+\vect{b}_a$ the bias-corrected specific force,
+\[
+  \vect{v}(t+\Delta t)=\vect{v}+\vect{a}\Delta t,\qquad
+  \p(t+\Delta t)=\p+\vect{v}\Delta t+\tfrac12\vect{a}\Delta t^2,\qquad
+  \vect{a}=R(t)\vect{f}+\vect{g};
+\]
+the error of this approximation is of order $\Delta t^2$ per step.
+Over $T/\Delta t$ steps these errors add up to an error of order
+$\Delta t$: the scheme is first order. At 200\,Hz on the lawn
+trajectory of the course its velocity error is 1.5\,mm/s after 1\,s, of
+the order of the noise.
+\end{essthm}
+
+\begin{essthm}[3]{Strapdown drift}{prop:drift}
+Consider a level IMU at rest ($R=I$) whose integration starts with the
+exact state. Let $\delta b_a$ be the part of the accelerometer bias
+along $x$ that the integration does not correct (the true bias minus the
+value it subtracts), $\delta b_g$ the same for the gyroscope bias about
+$y$, and let the noises along these two axes have densities $\sigma_a$
+and $\sigma_g$. To first order, the error of the integrated position
+along $x$ (integrated minus true) is
+\[
+  \delta p(t)=\tfrac12\delta b_a\,t^2+\tfrac16\,g\,\delta b_g\,t^3+
+  \epsilon(t),\qquad
+  \E\,\epsilon(t)^2=\frac{\sigma_a^2t^3}3+\frac{g^2\sigma_g^2t^5}{20},
+\]
+where $\epsilon(t)$, of mean zero, is the part due to the two noises.
+\esswords{inertial errors grow like powers of time, and the gyroscope
+dominates through gravity: a tilt error projects a fraction of
+$9.81$\,m/s$^2$ onto the horizontal, which is then integrated twice.}
+\end{essthm}
+
+\begin{essproof}[3]{Strapdown drift}{prop:drift}
+Let $\delta\theta$ be the error of the integrated rotation about $y$.
+The integration sees the rate $\delta b_g+\eta_g$ where the truth is
+zero, so $\delta\dot\theta=\delta b_g+\eta_g$. The true specific force is
+$(0,0,g)$; rotated by the tilted estimate, its $x$ component is
+$g\sin\delta\theta\approx g\,\delta\theta$, where the true acceleration
+is zero. Hence
+\[
+  \delta\ddot p=g\,\delta\theta+\delta b_a+\eta_a ,
+\]
+everything starting at zero. Integrate: the accelerometer bias gives
+$\frac12\delta b_at^2$; the gyroscope bias gives a tilt
+$\delta b_g\,t$, an acceleration $g\,\delta b_g\,t$ and a position
+$\frac16g\,\delta b_g\,t^3$. For the noises, written as $\sigma\dot W$
+with $W$ a standard Wiener process, the variances follow from
+$\E[W(s)W(u)]=\min(s,u)$: $\sigma_a\int_0^tW_a$ has variance
+$\sigma_a^2t^3/3$, and $g\,\sigma_g\int_0^t(t-s)W_g(s)\,ds$ has variance
+$g^2\sigma_g^2t^5/20$. The two noises are independent, so the variances
+add.
+\end{essproof}
+
+\begin{essex}[3]{Dead reckoning with the EuRoC IMU}{fig:imudrift}
+With the biases known exactly, the noise alone costs 12\,cm after 10\,s
+and 1.8\,m after 30\,s. A gyroscope bias error of $0.05^\circ$/s, small
+next to the turn-on bias of a consumer gyroscope, costs 1.4\,m after
+10\,s and 39\,m after 30\,s (course, Figure~\bk{fig:imudrift}). An IMU
+alone cannot localise a mower; over the 0.1--0.5\,s between two
+keyframes it is excellent.
+\end{essex}
+
+\esssection{Preintegration}
+
+\begin{essthm}[3]{Preintegrated measurements}{thm:preint}
+Between keyframes $i$ and $j$, let the IMU samples $k=i,\dots,j-1$ have
+period $\Delta t$, let $\Delta t_{ij}=(j-i)\Delta t$, fix biases
+$\vect{b}_g,\vect{b}_a$, and write $\bomega_k=\tilde\bomega_k-\vect{b}_g$,
+$\vect{f}_k=\tilde{\vect{a}}_k-\vect{b}_a$. Define
+\[
+  \Delta R_{ij}=\prod_{k=i}^{j-1}\Exp(\bomega_k\Delta t),\quad
+  \Delta\vect{v}_{ij}=\sum_{k=i}^{j-1}\Delta R_{ik}\vect{f}_k\Delta t,
+  \quad
+  \Delta\p_{ij}=\sum_{k=i}^{j-1}\Bigl(\Delta\vect{v}_{ik}\Delta t+
+  \tfrac12\Delta R_{ik}\vect{f}_k\Delta t^2\Bigr),
+\]
+with $\Delta R_{ii}=I$, $\Delta\vect{v}_{ii}=\Delta\p_{ii}=\vect{0}$.
+If the states follow the integration step of
+Lemma~\bk{lem:imustep} with these samples, then
+\[
+\begin{aligned}
+  R_j&=R_i\,\Delta R_{ij},\\
+  \vect{v}_j&=\vect{v}_i+\vect{g}\Delta t_{ij}+R_i\,\Delta\vect{v}_{ij},\\
+  \p_j&=\p_i+\vect{v}_i\Delta t_{ij}+\tfrac12\vect{g}\Delta t_{ij}^2+
+  R_i\,\Delta\p_{ij}.
+\end{aligned}
+\]
+Read in the other direction, the states predict the measurements:
+\[
+  \Delta R_{ij}=R_i\T R_j,\quad
+  \Delta\vect{v}_{ij}=R_i\T(\vect{v}_j-\vect{v}_i-\vect{g}\Delta t_{ij}),
+  \quad
+  \Delta\p_{ij}=R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t_{ij}-\tfrac12
+  \vect{g}\Delta t_{ij}^2\bigr).
+\]
+\esswords{the preintegrated measurements depend on the IMU samples and
+on the biases only, not on the states: they are computed once, as the
+samples arrive, and the optimiser can move $R_i$ and $\vect{v}_i$
+without integrating again.}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[>=Stealth, font=\small]
+  \draw[thick] (0,0) -- (10,0);
+  \foreach \k in {0,0.5,...,10} \draw (\k,0) -- (\k,0.12);
+  \foreach \x/\n in {0/i,10/j} {
+    \draw[very thick, defblue] (\x,-0.25) -- (\x,0.45);
+    \node[defblue, below] at (\x,-0.25) {keyframe $\n$};
+  }
+  \node[above, defblue] at (0,0.45)
+    {$R_i,\vect{v}_i,\p_i$};
+  \node[above, defblue] at (10,0.45)
+    {$R_j,\vect{v}_j,\p_j$};
+  \draw[decorate, decoration={brace, amplitude=5pt, mirror}]
+    (0.5,-0.2) -- node[below=6pt]
+    {samples $\tilde\bomega_k,\tilde{\vect{a}}_k$, period $\Delta t$}
+    (9.5,-0.2);
+  \draw[->, very thick, thmred] (0.1,1.25) -- node[above]
+    {$\Delta R_{ij},\ \Delta\vect{v}_{ij},\ \Delta\p_{ij}$ (frame of
+     keyframe $i$, gravity left out)} (9.9,1.25);
+\end{tikzpicture}}{Preintegration: the samples between two keyframes
+(ticks) are condensed into three quantities expressed in the frame of
+keyframe $i$ (red), which link the two keyframe states (blue) through
+the relations of Theorem~\bk{thm:preint}.}
+
+\begin{essproof}[2]{Preintegrated measurements}{thm:preint}
+By induction on $j$. One more integration step multiplies $R_j=
+R_i\Delta R_{ij}$ by $\Exp(\bomega_j\Delta t)$, adds $(R_j\vect{f}_j+
+\vect{g})\Delta t=R_i\Delta R_{ij}\vect{f}_j\Delta t+\vect{g}\Delta t$
+to the velocity, and $\vect{v}_j\Delta t+\frac12(R_j\vect{f}_j+\vect{g})
+\Delta t^2$ to the position. Factor $R_i$ out of everything that
+contains the samples: what is left in the brackets is the definition of
+$\Delta R_{i,j+1}$, $\Delta\vect{v}_{i,j+1}$, $\Delta\p_{i,j+1}$, and the
+gravity terms sum to $\vect{g}\Delta t_{i,j+1}$ and
+$\frac12\vect{g}\Delta t_{i,j+1}^2$. Gravity is constant in the world
+frame, so pulling it out is exact (\exr{ex:12grav}).
+\end{essproof}
+
+\esssection{Noise of the preintegrated measurements, and bias changes}
+
+\begin{essthm}[2]{Three first-order identities on
+\texorpdfstring{$\SO3$}{SO(3)}}{eq:so3id}
+Let $J_r$ be the right Jacobian of $\SO3$
+(Theorem~\bk{thm:jr}). For a rotation vector $\bphi$, a rotation $R$
+and small $\vect{x},\vect{y}\in\R^3$,
+\[
+  \Exp(\bphi+\vect{x})\approx\Exp(\bphi)\Exp(J_r(\bphi)\vect{x}),\quad
+  \Exp(\vect{x})R=R\Exp(R\T\vect{x}),\quad
+  \Exp(\vect{x})\Exp(\vect{y})\approx\Exp(\vect{x}+\vect{y}).
+\]
+The second is exact; the first and the third hold to first order.
+\end{essthm}
+
+\begin{essthm}[2]{Noise propagation}{prop:preintnoise}
+Let the samples of Theorem~\bk{thm:preint} carry independent noises
+$\vect\eta_{g,k}\sim\Normal(0,\frac{\sigma_g^2}{\Delta t}I)$ and
+$\vect\eta_{a,k}\sim\Normal(0,\frac{\sigma_a^2}{\Delta t}I)$. Let
+$\Delta\tilde R_{ij},\Delta\tilde{\vect{v}}_{ij},\Delta\tilde\p_{ij}$ be
+the preintegrated measurements computed from the noisy samples, and
+$\Delta R_{ij},\Delta\vect{v}_{ij},\Delta\p_{ij}$ those computed from the
+noise-free ones. Define the errors by
+\[
+  \Delta\tilde R_{ij}=\Delta R_{ij}\Exp(\delta\bphi_{ij}),\quad
+  \Delta\tilde{\vect{v}}_{ij}=\Delta\vect{v}_{ij}+\delta\vect{v}_{ij},
+  \quad
+  \Delta\tilde\p_{ij}=\Delta\p_{ij}+\delta\p_{ij}.
+\]
+To first order, $\vect{e}_{ij}=(\delta\bphi_{ij},\delta\vect{v}_{ij},
+\delta\p_{ij})$ obeys $\vect{e}_{ii}=\vect{0}$ and
+$\vect{e}_{i,j+1}=A_j\vect{e}_{ij}+B_j\vect{n}_j$, with
+$\vect{n}_j=(\vect\eta_{g,j},\vect\eta_{a,j})$ and, writing
+$\tilde{\vect{f}}=\tilde{\vect{a}}_j-\vect{b}_a$, $\Delta
+\tilde R_{j,j+1}=\Exp((\tilde\bomega_j-\vect{b}_g)\Delta t)$ and
+$J_r^j=J_r((\tilde\bomega_j-\vect{b}_g)\Delta t)$,
+\[
+  A_j=\begin{pmatrix}\Delta\tilde R_{j,j+1}\T&0&0\\
+  -\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t&I&0\\
+  -\frac12\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t^2&
+  I\Delta t&I
+  \end{pmatrix},\quad
+  B_j=\begin{pmatrix}J_r^j\Delta t&0\\0&\Delta\tilde R_{ij}\Delta t\\
+  0&\frac12\Delta\tilde R_{ij}\Delta t^2\end{pmatrix}.
+\]
+Hence the covariance of $\vect{e}_{ij}$ obeys $\Sigma_{ii}=0$ and
+$\Sigma_{i,j+1}=A_j\Sigma_{ij}A_j\T+B_jQB_j\T$, with
+$Q=\diag(\frac{\sigma_g^2}{\Delta t}I_3,\frac{\sigma_a^2}{\Delta t}I_3)$.
+\esswords{the $9\times9$ covariance of a preintegrated measurement is
+accumulated with the samples, like the measurement itself. On one second
+of the lawn trajectory it agrees with 1000 Monte Carlo runs within
+4\,\%.}
+\end{essthm}
+
+\begin{essthm}[2]{Bias Jacobians}{prop:preintbias}
+Let the preintegrated measurements of Theorem~\bk{thm:preint} be
+computed at linearisation biases $\bar{\vect{b}}=(\bar{\vect{b}}_g,
+\bar{\vect{b}}_a)$. For $\vect{b}=\bar{\vect{b}}+\delta\vect{b}$, to
+first order,
+\[
+\begin{aligned}
+  \Delta R_{ij}(\vect{b})&\approx\Delta R_{ij}(\bar{\vect{b}})\Exp\bigl(
+  J^R_{ij}\delta\vect{b}_g\bigr),\\
+  \Delta\vect{v}_{ij}(\vect{b})&\approx\Delta\vect{v}_{ij}(\bar{\vect{b}})+
+  J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}\delta\vect{b}_a,\\
+  \Delta\p_{ij}(\vect{b})&\approx\Delta\p_{ij}(\bar{\vect{b}})+
+  J^{p,g}_{ij}\delta\vect{b}_g+J^{p,a}_{ij}\delta\vect{b}_a,
+\end{aligned}
+\]
+where the five Jacobians $J^R_{ij}$, $J^{v,g}_{ij}$, $J^{v,a}_{ij}$,
+$J^{p,g}_{ij}$, $J^{p,a}_{ij}$ start at zero and are updated with each
+sample by a linear recursion (course, Equation~\bk{eq:biasrec}). It is
+the noise recursion of Proposition~\bk{prop:preintnoise}, driven by a
+constant input: a bias change acts on every bias-corrected sample as a
+constant ``noise'' would.
+\esswords{when the optimiser moves the biases, the measurements are
+corrected to first order instead of being integrated again. Over 0.5\,s
+the error of this correction reaches the noise level only for a change
+of the gyroscope bias of about $5^\circ$/s, while the random walk of
+that bias is $0.001^\circ$/s after one second.}
+\end{essthm}
+
+\esssection{The IMU factor}
+
+\begin{essdef}[3]{IMU factor and bias factor}{def:imufactor}
+Between keyframes $i$ and $j$, with states $(R,\vect{v},\p,\vect{b})$,
+$\vect{b}=(\vect{b}_g,\vect{b}_a)$, let the preintegrated measurements
+be computed at linearisation biases $\bar{\vect{b}}$, with covariance
+$\Sigma_{ij}$ (Proposition~\bk{prop:preintnoise}), and let
+$\Delta R_{ij}(\vect{b}_i)$, $\Delta\vect{v}_{ij}(\vect{b}_i)$,
+$\Delta\p_{ij}(\vect{b}_i)$ be their first-order corrections
+(Proposition~\bk{prop:preintbias}) at the biases $\vect{b}_i$ of keyframe
+$i$. The \emph{IMU factor} has the residual
+\[
+  \vect{r}_{ij}=\begin{pmatrix}
+  \Log\bigl(\Delta R_{ij}(\vect{b}_i)\T R_i\T R_j\bigr)\\
+  R_i\T(\vect{v}_j-\vect{v}_i-\vect{g}\Delta t_{ij})-\Delta\vect{v}_{ij}(
+  \vect{b}_i)\\
+  R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t_{ij}-\frac12\vect{g}\Delta
+  t_{ij}^2\bigr)-\Delta\p_{ij}(\vect{b}_i)
+  \end{pmatrix}
+\]
+with information $\Sigma_{ij}^{-1}$. A \emph{bias factor}
+$\vect{b}_j-\vect{b}_i$ with covariance
+$\diag(\sigma_{bg}^2I,\sigma_{ba}^2I)\Delta t_{ij}$, where $\sigma_{bg}$
+and $\sigma_{ba}$ are the densities of the two bias random walks, links
+the biases of successive keyframes.
+\esswords{the residual compares what the IMU measured between the two
+keyframes with what the two states say it should have measured.}
+\end{essdef}
+
+\begin{essthm}[1]{Jacobians of the IMU factor}{prop:imujac}
+With the perturbations $R\leftarrow R\Exp(\delta\bphi)$,
+$\vect{v}\leftarrow\vect{v}+\delta\vect{v}$, $\p\leftarrow\p+R\,\delta\p$,
+$\vect{b}\leftarrow\vect{b}+\delta\vect{b}$, the Jacobians of the three
+blocks $\vect{r}_R,\vect{r}_v,\vect{r}_p$ of the residual of the previous
+box have closed forms, given in the course. The rotation block depends
+on $\delta\bphi_i$, $\delta\bphi_j$ and the gyroscope bias of keyframe
+$i$, through $J_r(\vect{r}_R)^{-1}$; for instance
+$\partial\vect{r}_R/\partial\delta\bphi_j=J_r(\vect{r}_R)^{-1}$. The
+velocity block depends on $\delta\bphi_i$, $\delta\vect{v}_i$,
+$\delta\vect{v}_j$ and the biases of keyframe $i$; the position block on
+$\delta\bphi_i$, $\delta\vect{v}_i$, $\delta\p_i$, $\delta\p_j$ and the
+biases of keyframe $i$. The factor does not depend on $R_j$ through
+$\vect{r}_v$ or $\vect{r}_p$, nor on the biases of keyframe $j$: these
+are linked to the rest only through the next IMU factor and the bias
+factor.
+\end{essthm}
+
+\begin{esspitfall}
+\begin{tight}
+  \item Gravity is subtracted with the estimated orientation: a tilt
+        error of a fraction of a degree leaves a fraction of
+        $9.81$\,m/s$^2$ in the horizontal acceleration. Through it the
+        gyroscope dominates the drift.
+  \item Reading the white-noise density off the Allan plot at
+        $\tau=1$\,s is wrong when the two lines cross near there: for
+        the EuRoC accelerometer it gives $2.6\times10^{-3}$ instead of
+        $2.0\times10^{-3}$. Fit both slopes.
+  \item In the recursion, update $\Delta\p$ first, then $\Delta\vect{v}$,
+        then $\Delta R$: $\Delta\p$ needs $\Delta\vect{v}_{ij}$ and
+        $\Delta R_{ij}$, and $\Delta\vect{v}$ needs $\Delta R_{ij}$,
+        before they are updated.
+  \item Engine and blades vibrate the frame at tens to hundreds of
+        hertz, which an IMU sampled at 200\,Hz aliases into slow, false
+        motion: mount the IMU rigidly to the camera on dampers, choose a
+        range that does not saturate, enable the sensor's anti-aliasing
+        filter. The camera and the IMU must also share a clock.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:12units}: convert noise densities between units
+        ($\sigma_g=0.58^\circ/\sqrt{\text{h}}$, $\sigma_a=204\,\mu g/
+        \sqrt{\text{Hz}}$ for the EuRoC IMU), and find the minimum of the
+        Allan deviation, at $\tau^*=15.2$\,s, about $13^\circ$/h for its
+        gyroscope (trains:
+        Proposition~\bk{prop:allanforms}).
+  \item \exr{ex:12ramp}: Allan variance of a constant and of a ramp,
+        $K^2\tau^2/2$, a line of slope $+1$ (trains:
+        Definition~\bk{def:allan}).
+  \item \exr{ex:12tilt}: a resting accelerometer gives roll and pitch
+        but not yaw, and a horizontal bias $b$ tilts the estimate by
+        about $b/g$, $0.12^\circ$ for $0.02$\,m/s$^2$ (trains: the
+        measurement model; used again in Chapter~\bk{ch:vio}).
+  \item \exr{ex:12grav}: why gravity is kept out of the preintegrated
+        measurements, and why pulling it out is exact (trains:
+        Theorem~\bk{thm:preint}).
+\end{tight}
+\end{essexercises}

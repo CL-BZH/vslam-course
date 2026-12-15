@@ -241,17 +241,19 @@ configurations.
   5.5/-2/1/-1/-1.6/0/(b)/behind both,
   11/2/-1/1/1.6/0/(c)/behind camera 2,
   16.5/-2/-1/-1/-1.6/0/(d)/behind camera 1}{
-  \begin{scope}[xshift=\dx cm]
-  \draw[gray!60] (-2.4,0) -- (2.4,0);
+  \begin{scope}[xshift={(\dx-\bx/2)*1cm}]
+  \draw[gray!60] ({min(0,\bx)-0.6},0) -- ({max(0,\bx)+0.6},0);
   \draw[gray] (0,0) -- (\px,\py) -- (\bx,0);
   \draw[thick,->] (0,0) -- (0,0.9);
   \draw[thick,->] (\bx,0) -- (\bx,0.9*\bs);
-  \fill[cam] (0,0) circle (2.5pt) node[below left,font=\scriptsize] {1};
-  \fill[cam] (\bx,0) circle (2.5pt) node[below right,font=\scriptsize]
+  \ifnum\bx>0 \def\lA{below left}\def\lB{below right}%
+  \else \def\lA{below right}\def\lB{below left}\fi
+  \fill[cam] (0,0) circle (2.5pt) node[\lA,font=\scriptsize] {1};
+  \fill[cam] (\bx,0) circle (2.5pt) node[\lB,font=\scriptsize]
     {2};
   \ifnum\ok=1 \fill[wordsgreen] (\px,\py) circle (3pt);
   \else \fill[thmred] (\px,\py) circle (3pt); \fi
-  \node[lab] at (0,-2.4) {\name\ \txt};
+  \node[lab] at (\bx/2,-2.4) {\name\ \txt};
   \end{scope}}
 \end{tikzpicture}
 \caption{The fourfold ambiguity, schematically, after Hartley and

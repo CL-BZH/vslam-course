@@ -1,0 +1,86 @@
+% =====================================================================
+%  Visual SLAM for an Autonomous Lawnmower -- Essentials: what to retain
+%  from each chapter of the course (definitions, results, methods, proofs
+%  worth knowing, classic examples, pitfalls, typical exercises), without
+%  the full proofs. Numbers and pages are read from main.aux: build the
+%  course first.
+%  Build: cd course && latexmk -pdf main.tex && latexmk -pdf essentials.tex
+% =====================================================================
+\documentclass[11pt,a4paper,openany]{book}
+\usepackage{xr-hyper}
+\input{preamble}
+\input{essentials-style}
+\externaldocument[book-]{main}
+\hypersetup{pdftitle={Visual SLAM for an Autonomous Lawnmower: Essentials}}
+\setlength{\parskip}{0.4em}
+
+% a part of the course, as a heading in the contents
+\newcommand{\esspart}[1]{\clearpage\markboth{}{}\phantomsection
+  \addcontentsline{toc}{part}{#1}%
+  \vspace*{0.3\textheight}\begin{center}{\color{bookaccent}\Huge\bfseries
+  #1}\end{center}}
+
+\begin{document}
+\begin{center}
+  {\color{bookaccent}\Huge\bfseries Visual SLAM}\\[0.2em]
+  {\color{bookaccent}\Large\bfseries for an Autonomous Lawnmower}\\[0.6em]
+  {\Large Essentials}\\[0.3em]
+  {\large\itshape What to retain, chapter by chapter}\\[1em]
+  \today
+\end{center}
+
+\section*{How to use this volume}
+This volume gathers, chapter by chapter, what one should retain from
+the course \emph{Visual SLAM for an Autonomous Lawnmower}: the
+definitions, the results, the methods, the few proofs worth knowing, the
+classic examples, the pitfalls, and the exercises that train each skill.
+It contains no full proofs, only the idea of the proofs worth knowing.
+Every box can be read on its own: it states its setting and all its
+hypotheses. The number and page in the corner of a box point to the
+course, where the proof, the figures, the discussion and the code are. A
+few figures are repeated or drawn here, where a picture is the easiest
+way to remember a result. The numbers quoted are those that the course's
+code computes.
+
+\paragraph{Stars.} Each item carries from zero to three stars.
+\begin{tight}
+  \item \stars{3}\enspace\emph{Core.} Know the statement by heart, and
+        the idea of the proof when a ``Proof to know'' box is given.
+  \item \stars{2}\enspace\emph{Working knowledge.} Know the statement and
+        when to use it.
+  \item \stars{1}\enspace\emph{Recognise.} Know that it exists and what it
+        is for.
+  \item No star\enspace\emph{Reference.} Look it up when you need it.
+\end{tight}
+The stars follow how often a result is used later in the course, and
+how much of the localisation stack of the last chapter rests on it.
+
+\paragraph{Boxes.} Blue: definitions. Red: results. Orange: methods, as
+numbered steps. Green: proofs to know, as their idea in a few lines.
+Grey: classic examples. Violet: pitfalls. Dark grey: typical
+exercises, with what each one trains.
+
+\section*{Contents}
+{\small\makeatletter\@starttoc{toc}\makeatother}
+
+% (the Roadmap has no Essentials: it is an overview)
+\esspart{Foundations}
+\InputIfFileExists{essentials/01-slam-problem}{}{}
+\InputIfFileExists{essentials/02-rigid-motion}{}{}
+\InputIfFileExists{essentials/03-cameras}{}{}
+\InputIfFileExists{essentials/04-least-squares}{}{}
+\esspart{The visual front-end}
+\InputIfFileExists{essentials/05-features}{}{}
+\InputIfFileExists{essentials/06-two-view}{}{}
+\InputIfFileExists{essentials/07-vo}{}{}
+\esspart{The back-end}
+\InputIfFileExists{essentials/08-ba}{}{}
+\InputIfFileExists{essentials/09-posegraph}{}{}
+\InputIfFileExists{essentials/10-loop}{}{}
+\InputIfFileExists{essentials/11-maps}{}{}
+\esspart{Fusion for the garden}
+\InputIfFileExists{essentials/12-imu}{}{}
+\InputIfFileExists{essentials/13-vio}{}{}
+\InputIfFileExists{essentials/14-wheels-gnss}{}{}
+\InputIfFileExists{essentials/15-capstone}{}{}
+\end{document}

@@ -1,0 +1,449 @@
+% Essentials of Chapter 2: Rigid motion and Lie groups
+\esschapter{ch:rigid}{Rigid motion and Lie groups}{Poses do not live in
+a vector space, but near any pose the group $\SE3$ looks like $\R^6$:
+all the linear algebra is done in that local $\R^6$, and the exponential
+map steps back onto the group. Retain the closed forms of $\Exp$ and
+$\Log$, the adjoint, which moves a small motion from one frame to
+another, the right perturbation $T\Exp(\vect\tau)$ with its three basic
+Jacobians, and the rule that compounds covariances.}
+
+\esssection{Rotations}
+
+\begin{essdef}[3]{Special orthogonal group, frames}{def:so3}
+$\SO3=\{R\in\R^{3\times3}:R\T R=I,\ \det R=1\}$; its elements are the
+\emph{rotations}. A \emph{frame} is an origin with three orthonormal
+axes forming a right-handed basis. For two frames $a$ and $b$, $R_{ab}$
+is the matrix whose columns are the axes of $b$ written in the
+coordinates of $a$; it maps the coordinates of a vector in frame $b$ to
+its coordinates in frame $a$: $\vect{v}_a=R_{ab}\vect{v}_b$.
+\end{essdef}
+
+\begin{essthm}[3]{$\SO3$ is a group}{lem:so3group}
+With matrix multiplication, $\SO3$ is a group with neutral element $I$,
+and $R^{-1}=R\T$ for every $R\in\SO3$. For frames $a$, $b$, $c$:
+$R_{ab}\in\SO3$, $R_{ba}=R_{ab}\T$ and $R_{ac}=R_{ab}R_{bc}$.
+$\SO3$ is a smooth submanifold of dimension $3$ of $\R^{3\times3}$ (nine
+entries, six independent constraints), with no global parametrisation by
+$\R^3$ without singularities (Euler angles have gimbal lock): the course
+only uses \emph{local} parametrisations around the current estimate.
+\end{essthm}
+
+\begin{essdef}[3]{Hat and vee operators}{def:hat}
+For $\vect{a}=(a_1,a_2,a_3)\T\in\R^3$,
+\[
+  \hatop{\vect{a}}=\begin{pmatrix}0&-a_3&a_2\\a_3&0&-a_1\\-a_2&a_1&0
+  \end{pmatrix},
+\]
+and $\veeop{(\cdot)}$ is the inverse of $\hatop{(\cdot)}$ on the
+skew-symmetric matrices.
+\end{essdef}
+
+\begin{essthm}[3]{Identities of the hat operator}{lem:hatid}
+For $\vect{a},\vect{b}\in\R^3$ and $R\in\SO3$:
+\begin{tight}
+  \item (i) $\hatop{\vect{a}}\vect{b}=\vect{a}\times\vect{b}$ and
+        $(\hatop{\vect{a}})\T=-\hatop{\vect{a}}$;
+  \item (ii) $(\hatop{\vect{a}})^2=\vect{a}\vect{a}\T-\norm{\vect{a}}^2I$;
+  \item (iii) $(\hatop{\vect{a}})^3=-\norm{\vect{a}}^2\,\hatop{\vect{a}}$;
+  \item (iv) $R(\vect{a}\times\vect{b})=(R\vect{a})\times(R\vect{b})$;
+  \item (v) $R\,\hatop{\vect{a}}\,R\T=\hatop{(R\vect{a})}$;
+  \item (vi) $\hatop{\vect{a}}\hatop{\vect{b}}-\hatop{\vect{b}}
+        \hatop{\vect{a}}=\hatop{(\vect{a}\times\vect{b})}$.
+\end{tight}
+(iv), hence (v), uses $\det R=+1$: a reflection reverses cross products.
+\end{essthm}
+
+\begin{essthm}[2]{Tangent space at the identity, Lie algebra}{prop:tangent}
+If $t\mapsto R(t)$ is a differentiable curve in $\SO3$, then
+$R(t)\T\dot R(t)$ and $\dot R(t)R(t)\T$ are skew-symmetric for every
+$t$ (differentiate $R\T R=I$ and $RR\T=I$). The tangent space of $\SO3$
+at $I$ is $\so3=\{\hatop{\vect{a}}:\vect{a}\in\R^3\}$, the space of
+skew-symmetric matrices (every skew matrix is the velocity at $t=0$ of
+the curve $t\mapsto\exp(t\hatop{\vect{a}})$ of $\SO3$). With the
+commutator $[A,B]=AB-BA$ it is the \emph{Lie algebra} of $\SO3$;
+identified with $\R^3$ through hat and vee, the commutator is the cross
+product (Lemma~\bk{lem:hatid}(vi)).
+
+$\hatop{\bomega_b}=R\T\dot R$ defines the \emph{body} angular velocity
+(the one a gyroscope measures) and $\hatop{\bomega_a}=\dot RR\T$ the
+\emph{spatial} one; $\bomega_a=R\bomega_b$.
+\end{essthm}
+
+\esssection{The exponential and the logarithm}
+
+\begin{essthm}[3]{Rodrigues' formula}{thm:rodrigues}
+For $\bphi\in\R^3$ with $\theta=\norm{\bphi}\neq0$, the matrix
+exponential of $\hatop{\bphi}$ is
+\[
+  \Exp(\bphi)\coloneqq\exp(\hatop{\bphi})
+  =I+\frac{\sin\theta}{\theta}\hatop{\bphi}
+  +\frac{1-\cos\theta}{\theta^2}(\hatop{\bphi})^2,
+\]
+and $\Exp(\vect0)=I$. Moreover $\Exp(\bphi)\in\SO3$.
+\esswords{for a unit vector $\vect{a}$, $\Exp(\theta\vect{a})$ is the
+right-handed rotation by the angle $\theta$ about the axis $\vect{a}$:
+it fixes $\vect{a}$ and maps a unit $\vect{b}\perp\vect{a}$ to
+$\cos\theta\,\vect{b}+\sin\theta\,(\vect{a}\times\vect{b})$. The vector
+$\bphi$ is the \emph{rotation vector} (axis--angle).}
+\end{essthm}
+
+\begin{essproof}[2]{$K^3=-K$ splits the series}{thm:rodrigues}
+Write $\bphi=\theta\vect{a}$ with $\norm{\vect{a}}=1$ and
+$K=\hatop{\vect{a}}$. By Lemma~\bk{lem:hatid}(iii), $K^3=-K$, so
+$K^{2m+1}=(-1)^mK$ and $K^{2m+2}=(-1)^mK^2$: the odd powers of the
+exponential series sum to $\sin\theta\,K$ and the even ones (from the
+second) to $(1-\cos\theta)K^2$. Then $R\T R=I$ is a computation with
+$K\T=-K$ and $K^4=-K^2$, and $\det\Exp(\bphi)=\pm1$ is continuous in
+$\bphi$ on the connected set $\R^3$ and equals $1$ at $\vect0$.
+\end{essproof}
+
+\begin{essthm}[3]{Logarithm of a rotation}{prop:log}
+Every $R\in\SO3$ equals $\Exp(\bphi)$ for some $\bphi$ with
+$\norm{\bphi}\le\pi$, and $\theta=\norm{\bphi}$ satisfies
+$\cos\theta=\tfrac12(\tr R-1)$. If $0<\theta<\pi$, $\bphi$ is unique and
+\[
+  \Log(R)\coloneqq\bphi=\frac{\theta}{2\sin\theta}\,\veeop{(R-R\T)} .
+\]
+If $\theta=0$ then $R=I$ and $\bphi=\vect0$. If $\theta=\pi$ then
+$R=2\vect{a}\vect{a}\T-I$ for a unit vector $\vect{a}$, and
+$\bphi=\pm\pi\vect{a}$ (both are valid).
+\end{essthm}
+
+\begin{essmethod}[1]{Computing $\Log(R)$ numerically}{prop:log}
+\begin{steps}
+  \item Compute $\vect{w}=\veeop{(R-R\T)}$, which equals
+        $2\sin\theta\,\vect{a}$ for the unit axis $\vect{a}$.
+  \item Take the angle from its sine and cosine together,
+        $\theta=\operatorname{atan2}\bigl(\tfrac12\norm{\vect{w}},
+        \tfrac12(\tr R-1)\bigr)$, accurate on the whole of $[0,\pi]$,
+        and the axis from $\vect{w}$: $\bphi=\theta\,\vect{w}/
+        \norm{\vect{w}}$.
+  \item For $\theta<10^{-3}$, use $\vect{w}=2\frac{\sin\theta}{\theta}
+        \bphi$ with a Taylor series of $\sin\theta/\theta$.
+  \item For $\pi-\theta\le10^{-6}$, where $\vect{w}$ is too small to
+        give a direction, read $\vect{a}$ from the symmetric part
+        $\tfrac12(R+R\T)=\cos\theta\,I+(1-\cos\theta)\vect{a}\vect{a}\T$,
+        and its sign from $\vect{w}$.
+\end{steps}
+\end{essmethod}
+
+\esssection{Rigid motions}
+
+\begin{essdef}[3]{Special Euclidean group}{def:se3}
+\[
+  \SE3=\Bigl\{T=\begin{pmatrix}R&\vect{t}\\\vect0\T&1\end{pmatrix}:
+  R\in\SO3,\ \vect{t}\in\R^3\Bigr\},\qquad\text{also written }
+  T=(R,\vect{t}).
+\]
+$T$ acts on points by $T\p=R\p+\vect{t}$, that is, by matrix
+multiplication on the homogeneous coordinates $\tilde\p=(\p,1)$. A pose
+of the mower is $T_{wb}$, which maps body coordinates to world
+coordinates; the camera pose is $T_{wc}=T_{wb}T_{bc}$, with $T_{bc}$ the
+calibrated extrinsics. With matrix multiplication $\SE3$ is a group
+(Lemma~\bk{lem:se3group}):
+\[
+  (R_1,\vect{t}_1)(R_2,\vect{t}_2)=(R_1R_2,\ R_1\vect{t}_2+\vect{t}_1),
+  \qquad T^{-1}=(R\T,\ -R\T\vect{t}).
+\]
+Its Lie algebra is $\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}
+\hatop{\bphi}&\brho\\\vect0\T&0\end{smallmatrix}\bigr):
+\bxi=(\brho,\bphi)\in\R^6\bigr\}$, with the translational part $\brho$
+\emph{first}; $\bxi$ is called a \emph{twist}.
+\end{essdef}
+
+\begin{essthm}[3]{Exponential of $\SE3$}{thm:se3exp}
+For $\bxi=(\brho,\bphi)\in\R^6$ and $\theta=\norm{\bphi}$,
+\[
+  \Exp(\bxi)\coloneqq\exp(\hatop{\bxi})=
+  \begin{pmatrix}\Exp(\bphi)&J_l(\bphi)\brho\\\vect0\T&1\end{pmatrix},
+\]
+where
+\[
+  J_l(\bphi)=\sum_{n\ge0}\frac{(\hatop{\bphi})^n}{(n+1)!}
+  =I+\frac{1-\cos\theta}{\theta^2}\hatop{\bphi}
+  +\frac{\theta-\sin\theta}{\theta^3}(\hatop{\bphi})^2 ,
+\]
+the closed form holding for $\theta\neq0$, and $J_l(\vect0)=I$.
+\esswords{the translation of $\Exp(\brho,\bphi)$ is \emph{not} $\brho$.
+A twist is a motion at constant velocity in the body frame, for one unit
+of time: a screw motion, and $J_l(\bphi)\brho$ is where it ends. For the
+mower, $\brho=(v,0,0)$ and $\bphi=(0,0,\omega)$ describe a circular arc.}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[>=Stealth,scale=1.5]
+  \draw[densely dashed,gray] (0,0) -- (0,2.5) -- (2.330,1.594);
+  \fill[gray] (0,2.5) circle (1pt);
+  \draw[gray,->] (0,1.9) arc[start angle=-90,end angle=-21.25,radius=0.6];
+  \node[gray] at (0.3,2.0) {$\theta$};
+  \node[gray,left] at (0,1.25) {$\norm{\brho}/\theta$};
+  \draw[very thick,defblue] (0,0)
+    arc[start angle=-90,end angle=-21.25,radius=2.5];
+  \draw[->,very thick,thmred] (0,0) -- (3,0) node[below] {$\brho$};
+  \fill (0,0) circle (1.4pt) node[below left] {$\vect0$};
+  \fill[defblue] (2.330,1.594) circle (1.6pt)
+    node[right=2pt] {$J_l(\bphi)\brho$};
+  \draw[->,thick] (2.330,1.594) -- ++(68.75:0.8)
+    node[above] {\small heading};
+\end{tikzpicture}}{The twist $\brho=(v,0,0)$, $\bphi=(0,0,\omega)$ seen
+from above, drawn for $\theta=\omega=1.2$\,rad and $\norm{\brho}=3$
+(after Figure~\bk{fig:arc} of the course). The translation of
+$\Exp(s\bxi)$, $0\le s\le1$, runs along the blue arc of circle of radius
+$\norm{\brho}/\theta$ and length $\norm{\brho}$, tangent to $\brho$
+(red) at the start. It ends at $J_l(\bphi)\brho$ (blue dot), not at
+$\brho$, with the heading (black arrow) turned by $\theta$.}
+
+\begin{essthm}[2]{Logarithm of a rigid motion}{prop:se3log}
+Let $T=(R,\vect{t})\in\SE3$ with a rotation angle $\theta<\pi$ (the
+angle of Proposition~\bk{prop:log}). There is a unique
+$\bxi=(\brho,\bphi)$ with $\norm{\bphi}<\pi$ and $\Exp(\bxi)=T$:
+\[
+  \Log(T)\coloneqq\bigl(J_l(\bphi)^{-1}\vect{t},\ \bphi\bigr),\qquad
+  \bphi=\Log(R).
+\]
+\end{essthm}
+
+\begin{essthm}[3]{The adjoint}{prop:adjoint}
+For $T=(R,\vect{t})\in\SE3$ and $\bxi\in\R^6$ (translation first),
+\[
+  T\,\hatop{\bxi}\,T^{-1}=\hatop{(\Ad_T\bxi)},\qquad
+  \Ad_T=\begin{pmatrix}R&\hatop{\vect{t}}R\\0&R\end{pmatrix},
+\]
+and consequently $T\Exp(\bxi)T^{-1}=\Exp(\Ad_T\bxi)$,
+$\Ad_{T_1T_2}=\Ad_{T_1}\Ad_{T_2}$ and $\Ad_{T^{-1}}=\Ad_T^{-1}$.
+\esswords{a twist $\bxi$ expressed in the body frame of $T$ is the twist
+$\Ad_T\bxi$ expressed in the world frame: $T\Exp(\bxi)=\Exp(\Ad_T\bxi)T$.
+Sliding perturbations through products in this way is how almost every
+Jacobian of the course is derived.}
+\end{essthm}
+
+\begin{essproof}[2]{Multiply out, then use the series}{prop:adjoint}
+The block product gives $T\hatop{\bxi}T^{-1}=\bigl(\begin{smallmatrix}
+R\hatop{\bphi}R\T&R\brho-R\hatop{\bphi}R\T\vect{t}\\\vect0\T&0
+\end{smallmatrix}\bigr)$. By Lemma~\bk{lem:hatid}(v),
+$R\hatop{\bphi}R\T=\hatop{(R\bphi)}$, and
+$-\hatop{(R\bphi)}\vect{t}=\vect{t}\times R\bphi=\hatop{\vect{t}}R\bphi$:
+the twist read off is $(R\brho+\hatop{\vect{t}}R\bphi,\ R\bphi)=
+\Ad_T\bxi$. Since $(TXT^{-1})^n=TX^nT^{-1}$, the exponential series
+gives $T\exp(X)T^{-1}=\exp(TXT^{-1})$.
+\end{essproof}
+
+\esssection{Perturbations and derivatives on groups}
+
+\begin{essdef}[3]{Right plus and minus; right Jacobian}{def:plusminus}
+Let $G$ be $\SO3$ ($n=3$) or $\SE3$ ($n=6$), with its exponential
+$\Exp:\R^n\to G$ and its logarithm $\Log$ (Propositions~\bk{prop:log}
+and~\bk{prop:se3log}). Define
+\[
+  T\oplus\vect\tau=T\Exp(\vect\tau),\qquad
+  T_2\ominus T_1=\Log(T_1^{-1}T_2),
+\]
+the second when the rotation angle of $T_1^{-1}T_2$ is below $\pi$. On
+$\R^m$, $\oplus$ and $\ominus$ are $+$ and $-$. For $f:G\to H$ between
+such spaces ($H$ of dimension $m$), the (right) \emph{Jacobian} of $f$
+at $T$ is the $m\times n$ matrix
+\[
+  \frac{\mathcal{D}f}{\mathcal{D}T}=\frac{\partial}{\partial\vect\tau}
+  \bigl(f(T\oplus\vect\tau)\ominus f(T)\bigr)\Big|_{\vect\tau=\vect0},
+  \quad\text{so that}\quad
+  f(T\oplus\vect\tau)\approx f(T)\oplus\frac{\mathcal{D}f}{\mathcal{D}T}
+  \vect\tau .
+\]
+The perturbation $\vect\tau$ lives in the \emph{body} frame of $T$. The
+\emph{left} perturbation $\Exp(\vect\tau)T$ lives in the world frame;
+the two are related by $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
+\end{essdef}
+
+\begin{essthm}[3]{Right and left Jacobians of $\SO3$}{thm:jr}
+For a continuously differentiable curve $\bphi(t)$ in $\R^3$,
+\[
+  \frac{d}{dt}\Exp(\bphi)=\Exp(\bphi)\,\hatop{\bigl(J_r(\bphi)\dot\bphi
+  \bigr)}=\hatop{\bigl(J_l(\bphi)\dot\bphi\bigr)}\,\Exp(\bphi),
+\]
+where, with $\theta=\norm{\bphi}$,
+\begin{align*}
+  J_r(\bphi)&=\int_0^1\Exp(-s\bphi)\,ds
+  =I-\frac{1-\cos\theta}{\theta^2}\hatop{\bphi}
+  +\frac{\theta-\sin\theta}{\theta^3}(\hatop{\bphi})^2,\\
+  J_l(\bphi)&=\int_0^1\Exp(s\bphi)\,ds=J_r(-\bphi)
+  =\Exp(\bphi)J_r(\bphi)
+\end{align*}
+(closed form for $\theta\neq0$; $J_r(\vect0)=J_l(\vect0)=I$). This $J_l$
+is the matrix of Theorem~\bk{thm:se3exp}. Consequently, for small
+$\vect\delta$,
+\[
+  \Exp(\bphi+\vect\delta)\approx\Exp(\bphi)\Exp\bigl(J_r(\bphi)
+  \vect\delta\bigr),\qquad
+  \Log\bigl(\Exp(\bphi)\Exp(\vect\delta)\bigr)\approx
+  \bphi+J_r(\bphi)^{-1}\vect\delta ,
+\]
+both with an error $O(\norm{\vect\delta}^2)$; the second one requires
+$\theta<\pi$.
+\esswords{rotations do not commute, so $\Exp(\bphi+\vect\delta)\neq
+\Exp(\bphi)\Exp(\vect\delta)$; $J_r(\bphi)\vect\delta$ is how much the
+rotation moves, in its own body frame, when the rotation vector is
+nudged by $\vect\delta$. For small angles
+$J_r\approx I-\tfrac12\hatop{\bphi}$.}
+\end{essthm}
+
+\begin{essproof}[1]{Derivative of the matrix exponential}{lem:dexp}
+For a continuously differentiable curve $X(t)$ of square matrices
+(Lemma~\bk{lem:dexp}),
+\[
+  \frac{d}{dt}\exp\bigl(X(t)\bigr)=\exp\bigl(X(t)\bigr)\int_0^1
+  \exp\bigl(-sX(t)\bigr)\,\dot X(t)\,\exp\bigl(sX(t)\bigr)\,ds .
+\]
+With $X=\hatop{\bphi}$, Lemma~\bk{lem:hatid}(v) turns the integrand into
+$\hatop{\bigl(\Exp(-s\bphi)\dot\bphi\bigr)}$, which gives
+$J_r=\int_0^1\Exp(-s\bphi)\,ds$; integrating Rodrigues' formula in $s$
+gives the closed form.
+\end{essproof}
+
+\begin{essthm}[2]{Inverse right Jacobian}{prop:jrinv}
+For $\bphi\in\R^3$ with $0<\theta=\norm{\bphi}<2\pi$, $J_r(\bphi)$ and
+$J_l(\bphi)$ are invertible and
+\[
+  J_r(\bphi)^{-1}=I+\tfrac12\hatop{\bphi}+\Bigl(\frac1{\theta^2}-
+  \frac{\cot(\theta/2)}{2\theta}\Bigr)(\hatop{\bphi})^2,
+  \qquad J_l(\bphi)^{-1}=J_r(-\bphi)^{-1}.
+\]
+For $\theta=0$ both inverses are $I$. Where $\sin\theta\neq0$,
+$\cot(\theta/2)=(1+\cos\theta)/\sin\theta$; that form is $0/0$ at
+$\theta=\pi$, which the cotangent avoids.
+\end{essthm}
+
+\begin{essthm}[3]{Jacobians on $\SE3$}{prop:se3jac}
+With right perturbations $\bxi=(\brho,\bphi)$ of $T=(R,\vect{t})$,
+$T_1$, $T_2\in\SE3$, and a point $\p\in\R^3$:
+\begin{tight}
+  \item (i) action on a point, $\vect{q}=T\p$:\quad
+        $\dfrac{\partial\vect{q}}{\partial\bxi}=
+        R\,[\,I\ \ -\hatop{\p}\,]$,\quad
+        $\dfrac{\partial\vect{q}}{\partial\p}=R$;
+  \item (ii) composition:\quad
+        $\dfrac{\mathcal{D}(T_1T_2)}{\mathcal{D}T_1}=\Ad_{T_2^{-1}}$,
+        \quad $\dfrac{\mathcal{D}(T_1T_2)}{\mathcal{D}T_2}=I$;
+  \item (iii) inverse:\quad
+        $\dfrac{\mathcal{D}T^{-1}}{\mathcal{D}T}=-\Ad_T$.
+\end{tight}
+With the chain rule, these three building blocks give the Jacobian of
+every residual of the course (reprojection, relative pose, IMU).
+\end{essthm}
+
+\begin{essproof}[2]{Slide the perturbation to the right}{prop:se3jac}
+(i) $\Exp(\bxi)=I+\hatop{\bxi}+O(\norm{\bxi}^2)$ and
+$\hatop{\bxi}\tilde\p=(\brho-\hatop{\p}\bphi,0)$, so
+$T\Exp(\bxi)\p=T\p+R(\brho-\hatop{\p}\bphi)+O(\norm{\bxi}^2)$.
+(ii) By Proposition~\bk{prop:adjoint}, $T_1\Exp(\bxi)T_2=
+T_1T_2\Exp(\Ad_{T_2^{-1}}\bxi)$, exactly.
+(iii) $(T\Exp(\bxi))^{-1}=\Exp(-\bxi)T^{-1}=T^{-1}\Exp(-\Ad_T\bxi)$.
+\end{essproof}
+
+\esssection{Uncertainty on groups}
+
+\begin{essdef}[3]{Gaussian on a Lie group}{def:liegauss}
+A random pose $T\in\SE3$ is \emph{Gaussian with mean $\bar T$ and
+covariance $\Sigma$} (right convention) if $T=\bar T\Exp(\vect\epsilon)$
+with $\vect\epsilon\sim\Normal(\vect0,\Sigma)$ in $\R^6$. The $6\times6$
+covariance is expressed in the body frame of $\bar T$: first three
+coordinates translational, last three rotational.
+\end{essdef}
+
+\begin{essthm}[3]{Propagating uncertainty}{prop:liepropag}
+Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $i=1,2$, with
+$\vect\epsilon_i\sim\Normal(\vect0,\Sigma_i)$ independent.
+\begin{tight}
+  \item (i) Left form (exact): $T_1=\Exp(\Ad_{\bar T_1}\vect\epsilon_1)
+        \bar T_1$, with covariance
+        $\Ad_{\bar T_1}\Sigma_1\Ad_{\bar T_1}\T$.
+  \item (ii) Inverse (exact): $T_1^{-1}=\bar T_1^{-1}
+        \Exp(-\Ad_{\bar T_1}\vect\epsilon_1)$, with covariance
+        $\Ad_{\bar T_1}\Sigma_1\Ad_{\bar T_1}\T$.
+  \item (iii) Composition (first order): $T_1T_2\approx
+        \bar T_1\bar T_2\Exp(\vect\epsilon)$ with
+        $\vect\epsilon\sim\Normal(\vect0,\Sigma)$,
+        \[
+          \Sigma=\Ad_{\bar T_2^{-1}}\Sigma_1\Ad_{\bar T_2^{-1}}\T
+          +\Sigma_2 .
+        \]
+\end{tight}
+\esswords{odometry compounds increments $T_k=T_{k-1}U_k$: the old
+uncertainty is carried into the new body frame by $\Ad_{U^{-1}}$ and the
+uncertainty of the new step is added. Through the block
+$\hatop{\vect{t}}R$ of the adjoint, a heading uncertainty becomes a
+lateral position uncertainty that grows with the distance driven.}
+\end{essthm}
+
+\begin{essproof}[2]{Adjoint, then
+$\Log(\Exp(\vect{x})\Exp(\vect{y}))\approx\vect{x}+\vect{y}$}%
+{prop:liepropag}
+By Proposition~\bk{prop:adjoint},
+$T_1T_2=\bar T_1\bar T_2\Exp(\Ad_{\bar T_2^{-1}}\vect\epsilon_1)
+\Exp(\vect\epsilon_2)$. For small $\vect{x},\vect{y}\in\R^6$,
+$\Log\bigl(\Exp(\vect{x})\Exp(\vect{y})\bigr)=\vect{x}+\vect{y}+
+O\bigl((\norm{\vect{x}}+\norm{\vect{y}})^2\bigr)$; dropping the
+second-order term, $\vect\epsilon=\Ad_{\bar T_2^{-1}}\vect\epsilon_1+
+\vect\epsilon_2$, a sum of independent Gaussians.
+\end{essproof}
+
+\begin{essex}[2]{The banana}{fig:banana}
+(On a flat lawn the mower lives in $\SE2$, but gardens slope: the
+course keeps full $\SE3$ poses.) Its script drives the mower $150$
+steps of $5$\,cm ($7.5$\,m) along a gentle left curve with noisy
+odometry, and compares the Monte Carlo
+compounding with the Gaussian in the Lie algebra propagated by
+Proposition~\bk{prop:liepropag}(iii). Mapped through $\Exp$, that
+Gaussian is curved in the $(x,y)$ plane, like the samples; the best
+Gaussian in $(x,y)$ is not. The standard deviations of
+$\Log(\bar T^{-1}T)$ from the two methods agree to a few percent, except
+along the forward direction, where the neglected second-order term
+matters once the heading uncertainty reaches $0.37$\,rad.
+\end{essex}
+
+\essfig[0.7\linewidth]{figures/ch02_banana.pdf}{Final position of the
+mower after $7.5$\,m of noisy odometry (course, Figure~\bk{fig:banana}).
+Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian propagated
+in closed form. The orange ellipse is the $3\sigma$ contour of the best
+Gaussian in $(x,y)$: it puts mass where the mower cannot be and misses
+the tips of the banana.}
+
+\begin{esspitfall}
+\begin{tight}
+  \item Tangent ordering: here (and in Barfoot, Sophus) the twist is
+        (translation, rotation); GTSAM's \code{Pose3} uses (rotation,
+        translation). Mixing the two silently permutes covariance
+        blocks.
+  \item The translation of $\Exp(\brho,\bphi)$ is $J_l(\bphi)\brho$, not
+        $\brho$; and $\Log(T)$ has $J_l(\bphi)^{-1}\vect{t}$, not
+        $\vect{t}$.
+  \item Right and left perturbations give different Jacobians and
+        covariances, related by the adjoint; the course uses the right
+        one (body frame).
+  \item $\theta=\arccos\tfrac12(\tr R-1)$ alone loses half of the digits
+        near $0$ and near $\pi$; the closed forms suffer from
+        cancellation for small $\theta$ (Taylor expansions below
+        $10^{-3}$ in the code).
+  \item $\Ad_T$ has determinant $1$ but is not orthogonal unless
+        $\vect{t}=\vect0$: moving a covariance between frames turns
+        rotational uncertainty into translational uncertainty
+        proportional to the lever arm.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:2eig}: the eigenvalues of $\Exp(\theta\vect{a})$ are
+        $1,e^{i\theta},e^{-i\theta}$, which gives the trace formula
+        again (trains: Theorem~\bk{thm:rodrigues},
+        Proposition~\bk{prop:log}).
+  \item \exr{ex:se2}: the exponential of $\SE2$, the mower's group on a
+        flat lawn; at the speed $v$ and the yaw rate $\omega\neq0$ the
+        mower drives a circular arc of radius $v/|\omega|$ (trains:
+        Theorem~\bk{thm:se3exp}).
+  \item \exr{ex:2cam}: the Jacobians of $\vect{q}=T_{wc}^{-1}\p_w$ for
+        a right perturbation of $T_{wc}$, the first half of the
+        reprojection Jacobian (trains: Proposition~\bk{prop:se3jac}).
+  \item \exr{ex:2adj}: $\det\Ad_T=1$, and $\Ad_T$ is orthogonal only
+        for $\vect{t}=\vect0$ (trains: Proposition~\bk{prop:adjoint},
+        Proposition~\bk{prop:liepropag}).
+\end{tight}
+\end{essexercises}

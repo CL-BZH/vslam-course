@@ -1,0 +1,286 @@
+% Essentials of Chapter 8: Bundle adjustment
+\esschapter{ch:ba}{Bundle adjustment}{Bundle adjustment finds the poses
+and the 3D points that best explain every observation. What makes it
+practical is one piece of linear algebra: every residual involves one
+camera and one point, so the points can be eliminated first by a Schur
+complement, leaving a system of the size of the cameras. Retain that
+elimination, the gauge and its remedies, the covariances read from the
+reduced system, and that a sliding-window BA divides the drift of the
+keyframe VO by more than ten.}
+
+\esssection{The problem and its normal equations}
+
+\begin{essdef}[3]{Bundle adjustment (BA)}{def:ba}
+Given cameras with poses $T_i=T_{wc_i}$, $i=1,\dots,m$, points
+$\vect{X}_j\in\R^3$, $j=1,\dots,n$, and an observation $\z_{ij}$ (a
+pixel, or a stereo measurement) for every pair $(i,j)$ of a set
+$\mathcal{O}$, minimise
+\[
+  F=\tfrac12\sum_{(i,j)\in\mathcal{O}}\rho\bigl(\norm{\vect{r}_{ij}}^2
+  \bigr),\qquad\vect{r}_{ij}=\frac{\z_{ij}-h(T_i,\vect{X}_j)}{\sigma},
+\]
+over $(T_1,\dots,T_m,\vect{X}_1,\dots,\vect{X}_n)$, where $h$ is the
+projection (Proposition~\bk{prop:projjac}, or its stereo version),
+$\sigma$ the standard deviation of the pixel noise and $\rho$ a robust
+kernel. The cameras are updated by right perturbations $\bxi_i\in\R^6$
+and the points additively. The Jacobian of each residual has two
+nonzero blocks,
+\[
+  A_{ij}=\frac{\partial\vect{r}_{ij}}{\partial\bxi_i},\qquad
+  B_{ij}=\frac{\partial\vect{r}_{ij}}{\partial\vect{X}_j},
+\]
+the Jacobians of Proposition~\bk{prop:projjac} times $-1/\sigma$; with
+a robust kernel, the IRLS weights of Proposition~\bk{prop:irls}
+multiply both.
+\end{essdef}
+
+\begin{essthm}[3]{The arrowhead}{prop:arrow}
+In the bundle adjustment of Definition~\bk{def:ba}, order the unknowns
+as $(\bxi_1,\dots,\bxi_m,\vect{X}_1,\dots,\vect{X}_n)$, and let $J$ be
+the Jacobian of the stacked residuals $\vect{r}$. The Gauss--Newton
+matrix $H=J\T J$ and the gradient $\vect{g}=J\T\vect{r}$ have the block
+form
+\[
+  H=\begin{pmatrix}U&W\\W\T&V\end{pmatrix},\qquad
+  \vect{g}=\begin{pmatrix}\vect{g}_c\\\vect{g}_p\end{pmatrix},
+\]
+where $U=\diag(U_1,\dots,U_m)$ ($6\times6$ blocks) and
+$V=\diag(V_1,\dots,V_n)$ ($3\times3$ blocks) are block diagonal, with
+\[
+  U_i=\sum_{j:(i,j)\in\mathcal{O}}A_{ij}\T A_{ij},\qquad
+  V_j=\sum_{i:(i,j)\in\mathcal{O}}B_{ij}\T B_{ij},\qquad
+  W_{ij}=A_{ij}\T B_{ij},
+\]
+and $W_{ij}=0$ unless camera $i$ observes point $j$.
+\esswords{each residual involves one camera and one point, so no block
+of $H$ links two cameras or two points directly
+(Proposition~\bk{prop:sparsity}).}
+\end{essthm}
+
+\essfig[0.86\linewidth]{figures/ch08_structure.pdf}{Left: $H$ for 7 free
+cameras moving past 60 points, each seeing 40\,\% of them; the camera
+block (top left) is small, the point block is a diagonal of $3\times3$
+blocks, and $W$ forms the wings of the arrowhead. Middle: the reduced
+camera system $S$, banded because neighbouring cameras share points.
+Right: time to solve the dense normal equations (the solve alone)
+against the whole Schur pipeline, 10 cameras (course,
+Figure~\bk{fig:structure}).}
+
+\esssection{The Schur complement}
+
+\begin{essthm}[3]{Eliminating the points}{thm:schurba}
+With the blocks $U$, $V$, $W$, $\vect{g}_c$, $\vect{g}_p$ of
+Proposition~\bk{prop:arrow}, assume $V\succ0$ and
+$S=U-WV^{-1}W\T\succ0$. Then the solution
+$\vect\delta=(\vect\delta_c,\vect\delta_p)$ (cameras, points) of the
+normal equations $H\vect\delta=-\vect{g}$ is given by
+\begin{align*}
+  S\,\vect\delta_c&=-\vect{g}_c+WV^{-1}\vect{g}_p
+    &&\text{(the \emph{reduced camera system})},\\
+  \vect\delta_{p}&=-V^{-1}\bigl(\vect{g}_p+W\T\vect\delta_c\bigr)
+    &&\text{(back-substitution)}.
+\end{align*}
+Because $V$ is block diagonal, $V^{-1}$ costs $n$ inversions of
+$3\times3$ matrices, and the back-substitution decouples into one
+$3\times3$ system per point. The same holds for the
+Levenberg--Marquardt system, with $U$ and $V$ replaced by their damped
+versions.
+\esswords{$S$ is the information matrix of the cameras after the points
+have been marginalised out (Lemma~\bk{lem:schur}). The direction
+matters: eliminating the cameras first would leave a system of size
+$3n$, dense among all the points seen by a common camera. In vision
+$n\gg m$, so the points go first.}
+\end{essthm}
+
+\begin{essproof}[3]{Block elimination}{thm:schurba}
+The second block row of $H\vect\delta=-\vect{g}$ reads
+$W\T\vect\delta_c+V\vect\delta_p=-\vect{g}_p$: this is the
+back-substitution. Substituting it into the first block row,
+$U\vect\delta_c+W\vect\delta_p=-\vect{g}_c$, gives
+$U\vect\delta_c-WV^{-1}\vect{g}_p-WV^{-1}W\T\vect\delta_c=-\vect{g}_c$,
+the reduced camera system. Damping adds $\lambda D_c$ to $U$ and
+$\lambda D_p$ to $V$, which keeps both block structures.
+\end{essproof}
+
+\begin{essthm}[2]{Structure and cost of the reduced system}{prop:rcs}
+With the notation of Theorem~\bk{thm:schurba}, the block $S_{ik}$,
+$i\neq k$, equals $-\sum_jW_{ij}V_j^{-1}W_{kj}\T$, summed over the
+points seen by both cameras; it is nonzero only if the cameras $i$ and
+$k$ share a point. If point $j$ is seen by $k_j$ cameras, forming $S$
+costs $O(\sum_jk_j^2)$ small products, and solving the reduced system
+densely costs $O(m^3)$, against $O((m+n)^3)$ for the full system.
+\esswords{the size of the system to solve is set by the cameras alone,
+and its sparsity is the \emph{covisibility graph}: which keyframes see
+common points.}
+\end{essthm}
+
+\begin{essex}[2]{Orders of magnitude}{fig:structure}
+Ten keyframes, 2\,000 points, each seen by four keyframes
+(\exr{ex:8cost}): $H$ has size $6\cdot10+3\cdot2000=6060$, and a dense
+Cholesky factorisation costs about $6060^3/3\approx7\times10^{10}$
+operations. The Schur pipeline needs 2\,000 inversions of $3\times3$
+blocks, $2000\times4^2=32\,000$ products of a $6\times3$ by a
+$3\times6$ matrix (about $10^7$ operations in all) and the
+factorisation of a $60\times60$ matrix ($7\times10^4$): some four
+orders of magnitude less. In the course's timing, the dense solve is
+faster for a hundred points and already several tens of times slower
+than the whole Schur pipeline at 1\,600 points.
+\end{essex}
+
+\esssection{The gauge}
+
+\begin{essthm}[3]{The gauge of bundle adjustment}{sec:gauge}
+The BA cost of Definition~\bk{def:ba} is unchanged when all the cameras
+and points are moved by a common rigid motion, and also by a common
+scale when the observations are monocular
+(Proposition~\bk{prop:gauge}). The matrix $H$ of
+Proposition~\bk{prop:arrow} is then singular, with a null space of
+dimension at least 6 (stereo) or 7 (monocular), and so is the reduced
+matrix $S$ when $V\succ0$. Three remedies are in use:
+\begin{tight}
+  \item \emph{fix variables}: hold the first camera constant (6
+        dimensions) and, for monocular BA, one more scalar, for
+        instance the distance between the first two cameras;
+  \item \emph{add a prior} on the first pose, which makes the problem
+        well posed without freezing anything;
+  \item \emph{let the damping handle it}: the Levenberg--Marquardt
+        system $(H+\lambda D)\vect\delta=-\vect{g}$ is invertible, and
+        its step is $D$-orthogonal to every null direction $\vect{n}$
+        of $H$, $\vect{n}\T D\vect\delta=0$. This works, but the gauge
+        is then decided by the starting values and the damping, not by
+        the data, and covariances are meaningless.
+\end{tight}
+Covariances depend on the choice: fixing the first camera gives the
+uncertainty of every other camera \emph{relative to the first one}.
+\end{essthm}
+
+\esssection{Uncertainty}
+
+\begin{essthm}[2]{Covariance from the reduced system}{prop:bacov}
+With the gauge fixed (so that $H\succ0$), the notation of
+Theorem~\bk{thm:schurba} and the Laplace approximation of
+Proposition~\bk{prop:laplace} (covariance $H^{-1}$ at the optimum), the
+marginal covariance of the cameras is $S^{-1}$, so that of camera $i$
+is the block $(S^{-1})_{ii}$, and the marginal covariance of point $j$
+is
+\[
+  \Sigma_{\vect{X}_j}=V_j^{-1}+V_j^{-1}W_{\cdot j}\T\,S^{-1}\,
+  W_{\cdot j}V_j^{-1},
+\]
+where $W_{\cdot j}$ stacks the blocks $W_{ij}$ of the cameras.
+\esswords{the uncertainty of a point has two parts: what its own
+observations say about it with the cameras held exact ($V_j^{-1}$),
+plus the uncertainty of the cameras, carried to the point through $W$.
+The second part is what the VO of Chapter~\bk{ch:vo} ignored.}
+\end{essthm}
+
+\begin{essproof}[2]{The inverse of a $2\times2$ block matrix}%
+{prop:bacov}
+The covariance is $H^{-1}$, and with $S=U-WV^{-1}W\T$
+\[
+  \begin{pmatrix}U&W\\W\T&V\end{pmatrix}^{-1}=
+  \begin{pmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+
+  V^{-1}W\T S^{-1}WV^{-1}\end{pmatrix},
+\]
+which is checked by multiplying $H$ by the right-hand side block by
+block. The top-left block gives the cameras; the $j$-th diagonal block
+of the bottom-right one is the formula for the point, since $V^{-1}$ is
+block diagonal.
+\end{essproof}
+
+\begin{essex}[1]{The formulas against Monte Carlo}{fig:covariance}
+Six stereo cameras, 80 points, 0.5\,px of noise, first camera fixed;
+one scene and 200 draws of the measurement noise. The camera ellipses
+match the cloud of estimates. The standard deviations of the points
+seen by two cameras or more (2 to 8\,cm) agree within 10\,\%; those of
+the points seen by a single camera (0.3 to 1\,m, a depth resting on one
+12\,cm baseline) within about 20\,\%, the largest discrepancy being for
+the most uncertain point, where the first-order approximation is the
+least accurate.
+\end{essex}
+
+\esssection{Local bundle adjustment}
+
+\begin{essdef}[3]{Keyframe VO with local BA}{def:localba}
+A \emph{sliding-window} BA optimises the last $N$ keyframes and the
+points they see, and holds fixed the oldest keyframe of the window,
+which fixes the gauge and anchors the window to the trajectory so far.
+The course's version modifies the stereo VO of Chapter~\bk{ch:vo} in
+three ways:
+\begin{steps}
+  \item map points \emph{persist} while their tracks continue: a new
+        keyframe triangulates only the tracks that are not yet in the
+        map;
+  \item after each new keyframe, a BA with a Cauchy kernel optimises
+        the last $N=6$ keyframes and every point they observe, with
+        all their stereo observations, the oldest keyframe being
+        fixed;
+  \item a keyframe is created when fewer than 80\,\% (instead of
+        50\,\%) of the points of the last keyframe are still tracked,
+        so that consecutive keyframes share enough points to be tied
+        together.
+\end{steps}
+The last change matters: with the criterion of Chapter~\bk{ch:vo} the
+window is poorly connected and the errors are three to four times
+larger.
+\end{essdef}
+
+\begin{essex}[3]{What local BA buys in the garden}{fig:bavo}
+Over three runs of the 60\,m mowing pattern (three draws of the
+measurement noise), the RMS position error is 39\,cm for the keyframe
+VO, 12.6\,cm for the frame-to-frame VO and 3.4\,cm with the local BA;
+the relative pose error over 5\,m is 1.35\,\%, 0.61\,\% and 0.20\,\%.
+Same data, same front-end, same localisation: the only difference is
+that the map points are now estimated from all the keyframes that see
+them, instead of being frozen at their first triangulation. Even at
+0.2\,\%, the 1.7\,km of a 1\,000\,m$^2$ lawn leaves a few metres of
+drift: the window never sees the row mown ten minutes ago, which is the
+business of loop closure (Chapters~\bk{ch:posegraph} and
+\bk{ch:loop}).
+\end{essex}
+
+\essfig[0.72\linewidth]{figures/ch08_vo.pdf}{RMS position error along
+the 60\,m mowing pattern, three runs. The local BA divides the error of
+the keyframe VO by more than ten and that of the frame-to-frame VO by
+four; in the legend, the relative pose error over 5\,m (course,
+Figure~\bk{fig:bavo}).}
+
+\begin{esspitfall}
+\begin{tight}
+  \item From this chapter on, $F$ is the cost, $H$ the Gauss--Newton
+        matrix and $U$, $V$, $W$ its blocks; they are no longer the
+        fundamental matrix, the homography and the SVD factors of
+        Chapter~\bk{ch:twoview}.
+  \item Eliminate the points, not the cameras.
+  \item A point seen by a single monocular camera has a singular
+        $V_j$ (rank 2: its depth is unknown), and $V^{-1}$ does not
+        exist; one stereo observation already gives $V_j\succ0$
+        (\exr{ex:8mono}).
+  \item A solver that converges thanks to the damping alone has not
+        fixed the gauge: without a fixed keyframe, a sliding window
+        may slide by a small rigid motion at every optimisation, a
+        drift with no cause.
+  \item Fixing the oldest keyframe has a price: its own error is never
+        corrected again. Local BA reduces drift, it does not abolish
+        it; only a constraint from outside the window (a loop closure,
+        GNSS) corrects the past.
+  \item The BA is too slow for the frame rate: it runs in a separate
+        thread from the tracking.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:8pd}: if $H\succ0$ then $S\succ0$, by minimising the
+        quadratic form of $H$ over the point increments (trains:
+        Theorem~\bk{thm:schurba}).
+  \item \exr{ex:8cost}: count the operations of a dense Cholesky
+        factorisation and of the Schur pipeline (trains:
+        Proposition~\bk{prop:rcs}).
+  \item \exr{ex:8mono}: the rank of $V_j$ for one monocular and for one
+        stereo observation (trains: Proposition~\bk{prop:arrow}).
+  \item \exr{ex:8window}: what goes wrong without a fixed keyframe in
+        the window, and what is lost by fixing one (trains: the gauge,
+        Definition~\bk{def:localba}).
+\end{tight}
+\end{essexercises}

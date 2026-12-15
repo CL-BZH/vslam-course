@@ -1,0 +1,345 @@
+% Essentials of Chapter 7: Visual odometry
+\esschapter{ch:vo}{Visual odometry}{Visual odometry is dead reckoning
+with a camera: locally accurate, globally drifting. Its one new tool is
+the pose of a camera from 3D points it sees (PnP): a minimal solver in
+RANSAC, then a robust refinement. Retain the stereo pipeline with
+keyframes, why heading errors make the position drift like the distance
+to the power $3/2$, how a trajectory is aligned before it is judged
+(ATE, RPE), and that 1\,\% of drift is far too much for a lawn.}
+
+\esssection{Pose from known points}
+
+\begin{essdef}[3]{Perspective-$n$-Point (PnP)}{def:pnp}
+Given $n$ world points $\vect{X}_i$ and their images $\vect{x}_i$ in
+normalised coordinates (Definition~\bk{def:camframe}), find the
+transformation $T_{cw}=(R,\vect{t})$ from the world to the camera frame
+such that $\tilde{\vect{x}}_i\sim R\vect{X}_i+\vect{t}$ for all $i$,
+where $\tilde{\vect{x}}=(\vect{x},1)$ and $\sim$ is equality up to a
+nonzero factor. The pose has six degrees of freedom and each point
+gives two equations: three points suffice, up to a finite ambiguity.
+\end{essdef}
+
+\begin{essthm}[2]{Linear PnP}{prop:pnpdlt}
+In the PnP problem of Definition~\bk{def:pnp}, write
+$P=[\,R\ \ \vect{t}\,]$ with rows $\vect{p}^{k\mathsf T}$, $k=1,2,3$,
+$\tilde{\vect{X}}=(\vect{X},1)$, and $\vect{x}=(x,y)$ for the image of
+$\vect{X}$. Each correspondence gives two linear equations in the
+twelve entries of $P$,
+\[
+  \vect{p}^{1\mathsf T}\tilde{\vect{X}}-x\,\vect{p}^{3\mathsf T}
+  \tilde{\vect{X}}=0,\qquad
+  \vect{p}^{2\mathsf T}\tilde{\vect{X}}-y\,\vect{p}^{3\mathsf T}
+  \tilde{\vect{X}}=0,
+\]
+and $n$ correspondences a homogeneous system with a $2n\times12$ matrix
+$A$. If $A$ has rank 11, which requires $n\ge6$, the solution is unique
+up to a scale $\lambda$, and $R$, $\vect{t}$ are recovered from
+$\hat P=\lambda P$ (columns $\hat P_{1:3}$ and $\hat P_4$) by
+$\lambda=\sqrt[3]{\det\hat P_{1:3}}$, $R$ the rotation nearest to
+$\hat P_{1:3}/\lambda$ (Lemma~\bk{lem:nearestrot}) and
+$\vect{t}=\hat P_4/\lambda$. If all the points lie on a plane, the
+system has a null space of dimension at least four and the method
+fails.
+\esswords{six or more points do not guarantee the rank 11, and a lawn
+is exactly the planar case, in any world frame. The planar problem is a
+homography problem, $\tilde{\vect{x}}\sim[\,\vect{r}_1\ \vect{r}_2\
+\vect{t}\,](X,Y,1)\T$ for points with $Z=0$, solved as the extrinsic
+step of Zhang's calibration (\exr{ex:7plane}). Minimal solvers do not
+suffer from it.}
+\end{essthm}
+
+\begin{essthm}[3]{The P3P equations}{prop:p3p}
+In the PnP problem with three points, let $\vect{b}_i=
+\tilde{\vect{x}}_i/\norm{\tilde{\vect{x}}_i}$ be the unit bearings,
+$c_{ij}=\vect{b}_i\T\vect{b}_j$ and
+$d_{ij}=\norm{\vect{X}_i-\vect{X}_j}$. The unknown distances $s_i>0$
+from the optical centre to the points satisfy
+\[
+  s_i^2+s_j^2-2c_{ij}\,s_is_j=d_{ij}^2,\qquad
+  (i,j)\in\{(1,2),(2,3),(1,3)\}.
+\]
+With the ratios $\mu=s_2/s_1$ and $\nu=s_3/s_1$, eliminating $s_1$ and
+$\mu$ leaves one polynomial equation of degree at most four in $\nu$,
+and each of its roots $\nu>0$ with $c_{23}\nu\neq c_{12}$ determines
+$(s_1,s_2,s_3)$: in general there are at most four solutions. Each
+gives the points in the camera frame, $\vect{q}_i=s_i\vect{b}_i$, and
+the pose follows from the three pairs $(\vect{X}_i,\vect{q}_i)$ by the
+rigid alignment of Proposition~\bk{prop:umeyama}.
+\esswords{three bearings and three known distances define a rigid
+tetrahedron with the camera at its apex; there can be up to four ways
+to fit it. A fourth point decides between them, which is why the
+course's RANSAC samples four points: three for the solver, one to
+choose. In the notebook's example one of the solutions is 18\,m away
+from the truth and reprojects the fourth point 84 pixels wrong.}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[>=Stealth, font=\small]
+  \coordinate (C) at (0,0);
+  \coordinate (X1) at (4.4,1.9);
+  \coordinate (X2) at (6.4,0.2);
+  \coordinate (X3) at (4.0,-1.5);
+  \fill[defblue!8] (X1) -- (X2) -- (X3) -- cycle;
+  \draw[defblue, thick] (X1) -- (X2) node[midway, above right]
+    {$d_{12}$};
+  \draw[defblue, thick] (X2) -- (X3) node[midway, below right]
+    {$d_{23}$};
+  \draw[defblue, thick] (X1) -- (X3);
+  \node[defblue] at (4.75,0.8) {$d_{13}$};
+  \draw[black!55] (C) -- (X1) node[pos=0.62, above left, black]
+    {$s_1$};
+  \draw[black!55] (C) -- (X2) node[pos=0.5, below, black] {$s_2$};
+  \draw[black!55] (C) -- (X3) node[pos=0.62, below left, black]
+    {$s_3$};
+  \draw[->, very thick, thmred] (C) -- ($(C)!1.2cm!(X1)$);
+  \draw[->, very thick, thmred] (C) -- ($(C)!1.2cm!(X2)$);
+  \draw[->, very thick, thmred] (C) -- ($(C)!1.2cm!(X3)$);
+  \node[thmred] at (0.75,0.72) {$\vect{b}_1$};
+  \node[thmred] at (1.45,0.28) {$\vect{b}_2$};
+  \node[thmred] at (0.72,-0.7) {$\vect{b}_3$};
+  \fill (C) circle (1.8pt) node[left] {optical centre};
+  \fill[defblue] (X1) circle (1.8pt) node[above] {$\vect{X}_1$};
+  \fill[defblue] (X2) circle (1.8pt) node[right] {$\vect{X}_2$};
+  \fill[defblue] (X3) circle (1.8pt) node[below] {$\vect{X}_3$};
+\end{tikzpicture}}{The P3P problem. Known: the unit bearings
+$\vect{b}_i$ (red arrows), hence the cosines $c_{ij}$ of the angles
+between them, and the distances $d_{ij}$ between the world points (blue
+triangle). Unknown: the distances $s_i$ from the optical centre to the
+points (grey segments). Each of the three triangles with a vertex at
+the optical centre gives one law of cosines.}
+
+\esssection{Motion-only bundle adjustment}
+
+\begin{essdef}[3]{Motion-only bundle adjustment}{def:mba}
+With the map points $\vect{X}_j$ held fixed, the pose $T_{wc}$ of the
+camera is refined by minimising the robust reprojection error
+\[
+  T_{wc}^\star=\arg\min_{T_{wc}}\ \tfrac12\sum_j\rho\Bigl(\bigl\|\z_j-
+  h(T_{wc},\vect{X}_j)\bigr\|^2_{\Sigma}\Bigr),
+\]
+where $\norm{\vect{r}}_\Sigma^2=\vect{r}\T\Sigma^{-1}\vect{r}$ with
+$\Sigma$ the covariance of the measurement noise ($\Sigma=\sigma^2I$ in
+the code, $\sigma$ the pixel noise), $h$ is the projection of
+Proposition~\bk{prop:projjac} (monocular, $\z_j\in\R^2$) or the
+rectified stereo projection of Definition~\bk{def:stereo}
+($\z_j=(u_l,v,u_r)$), and $\rho$ is a robust kernel
+(Definition~\bk{def:robust}). With a right perturbation $\bxi$ of
+$T_{wc}$ and $\vect{q}=T_{wc}^{-1}\vect{X}_j$, the Jacobian is
+$\partial h/\partial\bxi=(\partial h/\partial\vect{q})\,
+[\,-I\ \ \hatop{\vect{q}}\,]$.
+\esswords{the stereo version adds the right-image column, which makes
+the depth of each point part of the measurement: each point then
+constrains the motion along its own line of sight, well for near
+points and poorly for far ones (\exr{ex:7stereo}).}
+\end{essdef}
+
+\begin{essmethod}[3]{Localising against known points}{fig:pnp}
+\begin{steps}
+  \item \emph{Robust start}: P3P inside RANSAC
+        (Definition~\bk{def:ransac}), with samples of four points.
+  \item \emph{Refinement}: motion-only bundle adjustment on all the
+        points, from the RANSAC pose, with a redescending kernel
+        (Cauchy).
+\end{steps}
+Each step matters. With 100 points, 0.5\,px of noise and 35\,\% of
+outliers: the RANSAC pose is 4\,cm off; a least-squares refinement
+from it ends 5\,m away, dragged by the outliers that RANSAC had
+rejected; the Cauchy refinement ends at 9\,mm. The linear PnP breaks at
+the first outlier, and degrades as the scene flattens.
+\end{essmethod}
+
+\essfig[0.75\linewidth]{figures/ch07_pnp.pdf}{Camera position from 100
+known points, 0.5\,px noise, median of 20 trials (course,
+Figure~\bk{fig:pnp}). Left: with outliers; the linear PnP (orange)
+breaks at the first one, P3P in RANSAC (blue) does not, and the robust
+refinement (green) divides its error by five. Right: as the scene
+flattens, the linear PnP degrades and fails on a plane; P3P is
+unaffected.}
+
+\esssection{A stereo visual odometry}
+
+\begin{essmethod}[3]{The stereo VO pipeline}{fig:vo}
+The input is a set of feature tracks, each with an identifier and a
+stereo measurement per frame.
+\begin{steps}
+  \item At a \emph{keyframe}, triangulate every tracked feature from
+        its stereo measurement (Proposition~\bk{prop:disparity}); keep
+        it if its disparity is above 1\,px and its depth between 0.3
+        and 20\,m; store the point, in world coordinates, under its
+        track identifier: the \emph{local map}.
+  \item At every new frame, collect the tracked features whose
+        identifiers are in the map and localise the camera against
+        those points: P3P in RANSAC, then motion-only bundle
+        adjustment with a Cauchy kernel on the stereo measurements.
+  \item Create a new keyframe when fewer than half of the map points,
+        or fewer than 30 of them, are still tracked as inliers, or when
+        the camera has moved more than 1\,m or turned more than
+        $15^\circ$ since the keyframe.
+\end{steps}
+The \emph{frame-to-frame} variant makes every frame a keyframe. A
+landmark seen again after its track ended gets a new identifier: a VO
+cannot recognise places, it can only follow tracks.
+\end{essmethod}
+
+\begin{essex}[3]{The garden: keyframes against frame-to-frame}{fig:vo}
+The simulated garden (course, Figure~\bk{fig:vo}) has a fence, a
+house wall, a shed, tree trunks and points on the lawn; the mower
+drives 60\,m in five rows at 5\,cm
+per frame, with a camera 0.8\,m high pitched down $15^\circ$, a stereo
+baseline of 12\,cm, $f_x=459$\,px and 0.5\,px of noise; tracks end at
+random (after 9 frames in median, sooner on grass) and some
+measurements are wrong (2\,\% on structure, 10\,\% on grass). Both
+variants follow the rows without a tracking failure, and both drift:
+after 60\,m the RMS position error is 32\,cm for the keyframe VO and
+11\,cm for the frame-to-frame one.
+\begin{tight}
+  \item \emph{Why the keyframe VO is worse here.} Its map is
+        triangulated once, from the 12\,cm baseline, and used
+        unchanged for up to a metre. A point 5\,m away has
+        $\sigma_Z=25\times0.71/(459\times0.12)\approx0.3$\,m
+        ($\sigma_\delta=\sqrt2\times0.5$\,px), and every frame
+        localised against it inherits the same bias. The
+        frame-to-frame VO draws its map errors afresh at every frame,
+        and they partly cancel.
+  \item \emph{Why keyframes are kept all the same.} Standing still for
+        20\,s with long-lived tracks, the frame-to-frame VO adds a
+        little noise at every frame and drifts by 4\,cm without
+        moving; the keyframe VO keeps its map and stays put. A mower
+        stops often.
+\end{tight}
+The two together announce local bundle adjustment
+(Chapter~\bk{ch:ba}): keep keyframes, but stop treating their map
+points as exact.
+\end{essex}
+
+\begin{essthm}[3]{How heading errors accumulate}{prop:driftlaw}
+A vehicle moves in the plane by steps of length $L$. Before each step
+its heading receives an independent error
+$\epsilon_i\sim\Normal(0,\sigma^2)$, so that after $i$ steps the
+heading error is $\varphi_i=\sum_{j\le i}\epsilon_j$. To first order in
+the $\varphi_i$, the lateral position error after $n$ steps has the
+standard deviation
+\[
+  \sigma_y(n)=L\,\sigma\sqrt{\frac{n(n+1)(2n+1)}6}\ \approx\
+  \frac{L\,\sigma}{\sqrt3}\,n^{3/2} .
+\]
+By contrast, independent errors of standard deviation $\sigma_L$ on
+the step lengths alone give a longitudinal error growing like
+$\sigma_L\sqrt n$.
+\esswords{errors in position add up like a random walk, as the square
+root of the distance. Errors in heading are worse: each one turns every
+later step. A heading error of $0.005^\circ$ per 5\,cm step, far below
+what any sensor reports, gives $0.05\times8.73\times10^{-5}\times
+\sqrt{2000\cdot2001\cdot4001/6}\approx0.23$\,m after 100\,m
+(\exr{ex:7drift}).}
+\end{essthm}
+
+\begin{essproof}[3]{Each heading error turns every later step}%
+{prop:driftlaw}
+To first order the lateral displacement is
+\[
+  y_n=\sum_{i=1}^nL\sin\varphi_i\approx L\sum_{i=1}^n\sum_{j=1}^i
+  \epsilon_j=L\sum_{j=1}^n(n-j+1)\,\epsilon_j ,
+\]
+because $\epsilon_j$ appears in $\varphi_i$ for the $n-j+1$ indices
+$i=j,\dots,n$. The $\epsilon_j$ are independent, so
+$\operatorname{Var}y_n=L^2\sigma^2\sum_{m=1}^nm^2=L^2\sigma^2\,
+n(n+1)(2n+1)/6$.
+\end{essproof}
+
+\essfig[0.75\linewidth]{figures/ch07_drift.pdf}{Left: RMS position error
+over 5 runs against the distance driven, with reference power laws.
+Right: position error while the mower stands still for 20\,s, with
+tracks that last: the keyframe VO stays at its noise level, the
+frame-to-frame VO drifts (course, Figure~\bk{fig:vodrift}).}
+
+\begin{essex}[2]{VO drift is quoted in percent}{fig:vodrift}
+The error of the course's VO grows roughly linearly with the distance,
+between the two laws of Proposition~\bk{prop:driftlaw}, because its
+heading is not a pure random walk: distant landmarks (the house, the
+trees) observe the orientation directly, a rotation moving every pixel
+whatever its depth (Proposition~\bk{prop:projjac}). Hence the usual
+figure of merit, a percentage of the distance travelled, here about
+1\,\%. On a lawn that is not small: at a cutting width of 0.6\,m the
+mower drives about 170\,m per 100\,m$^2$, so a 1\,000\,m$^2$ garden is
+1.7\,km of driving and, at 1\,\%, some 17\,m of accumulated error,
+dozens of rows.
+\end{essex}
+
+\esssection{Measuring drift}
+
+\begin{essthm}[3]{Optimal alignment (Umeyama)}{prop:umeyama}
+Let $\vect{a}_i$ (estimate) and $\vect{a}^\ast_i$ (truth),
+$i=1,\dots,n$, be points of $\R^3$ with centroids $\bar{\vect{a}}$,
+$\bar{\vect{a}}^\ast$ and centred versions
+$\vect{\alpha}_i=\vect{a}_i-\bar{\vect{a}}$,
+$\vect{\alpha}^\ast_i=\vect{a}^\ast_i-\bar{\vect{a}}^\ast$. The
+similarity (scale $s>0$, rotation $R$, translation $\vect{t}$)
+minimising $\sum_i\norm{\vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}^2$ is
+\[
+  R=\mathrm{nearest}(C),\quad C=\sum_i\vect{\alpha}^\ast_i
+  \vect{\alpha}_i\T,\qquad
+  s=\frac{\tr(R\T C)}{\sum_i\norm{\vect{\alpha}_i}^2},\qquad
+  \vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}},
+\]
+where $\mathrm{nearest}$ is the projection onto $\SO3$ of
+Lemma~\bk{lem:nearestrot}. For a rigid alignment, set $s=1$.
+\esswords{an estimated trajectory and the true one are expressed in
+frames that need not agree (the VO fixes its gauge with its first
+pose): comparing them starts with an alignment.}
+\end{essthm}
+
+\begin{essdef}[3]{ATE and RPE}{def:atrpe}
+The \emph{absolute trajectory error} (ATE) is the RMS of
+$\norm{\vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}$ over the estimated and
+true positions $\vect{a}_i$, $\vect{a}^\ast_i$, after the alignment of
+Proposition~\bk{prop:umeyama} ($s=1$ for stereo or inertial systems,
+$s$ free for monocular ones). The \emph{relative pose error} (RPE)
+over a distance $\Delta$ is, for every pair of poses $(i,j)$ separated
+by $\Delta$ metres of travel, the error
+$\bigl(T^{\mathrm{gt}\,-1}_iT^{\mathrm{gt}}_j\bigr)^{-1}
+\bigl(T^{-1}_iT_j\bigr)$ between the estimated poses $T$ and the true
+ones $T^{\mathrm{gt}}$, summarised by its translation (often as a
+percentage of $\Delta$) and its rotation.
+\esswords{the ATE measures global consistency, what matters for a map;
+the RPE measures local accuracy and does not depend on where the drift
+happened. For the keyframe VO on the full garden run (another draw of
+the noise than above): 35\,cm RMS error without alignment, 13\,cm ATE
+after alignment, and an RPE of 1.8\,\% over 1\,m and 0.9\,\% over
+20\,m.}
+\end{essdef}
+
+\begin{esspitfall}
+\begin{tight}
+  \item Linear PnP on a lawn: the points are coplanar and the method
+        fails. Use a minimal solver, or the homography.
+  \item Refining a RANSAC pose by plain least squares on all the
+        points brings the outliers back: the refinement must be
+        robust.
+  \item A keyframe map triangulated once from a short baseline is not
+        exact: every frame localised against it inherits its bias.
+  \item A VO that re-triangulates at every frame drifts while standing
+        still.
+  \item Never compare two trajectories without aligning them first.
+  \item Localise on structure, not on grass: grass tracks are short and
+        often wrong.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:7plane}: PnP on the ground plane is a homography
+        $H\sim[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$, estimated from
+        four or more points and decomposed as in Zhang's method
+        (trains: Proposition~\bk{prop:pnpdlt}, Lemma~\bk{lem:boardH}).
+  \item \exr{ex:7gauge}: the ATE with rigid alignment does not change
+        when the whole estimate is moved by a rigid motion, as a metric
+        that must not reward a gauge choice should (trains:
+        Proposition~\bk{prop:umeyama}, Definition~\bk{def:atrpe}).
+  \item \exr{ex:7drift}: the lateral error after 100\,m for a given
+        heading error per step (trains:
+        Proposition~\bk{prop:driftlaw}).
+  \item \exr{ex:7stereo}: what one point says about the motion along
+        its line of sight, with a monocular and with a stereo
+        measurement (trains: Definition~\bk{def:mba}).
+\end{tight}
+\end{essexercises}

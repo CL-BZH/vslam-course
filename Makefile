@@ -1,7 +1,10 @@
-.PHONY: pdf test figures notebooks clean
+.PHONY: pdf essentials test figures notebooks clean
 
 pdf:
 	cd course && latexmk -pdf -interaction=nonstopmode main.tex
+
+essentials: pdf
+	cd course && latexmk -pdf -interaction=nonstopmode essentials.tex
 
 test:
 	cd code && python3 -m pytest -q

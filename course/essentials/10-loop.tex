@@ -1,0 +1,440 @@
+% Essentials of Chapter 10: Loop closure and place recognition
+\esschapter{ch:loop}{Loop closure and place recognition}{A loop closure
+is found in two stages: place recognition, an image retrieval problem
+solved with bags of binary words, gives a shortlist; geometric
+verification turns a candidate into a relative pose with a covariance.
+Retain the tf-idf vector and its $L_1$ score, why the verification
+selects its inliers on bearings before any depth is used, and that a
+loop can pass every test with only correct matches and still be wrong
+when they all lie on one narrow distant object: the back-end must be
+robust.}
+
+\esssection{Place recognition}
+
+\begin{essdef}[3]{Place recognition}{def:placerec}
+Given a database of keyframes $I_1,\dots,I_{j-1}$ and a query keyframe
+$I_j$, find the keyframes $I_i$ that see a substantial part of the
+scene seen by $I_j$. In SLAM the recent keyframes $i>j-g$ are excluded
+($g$ is the \emph{minimum gap}): they trivially look like $I_j$, and
+the local bundle adjustment already links them.
+\esswords{the two kinds of error are not equally bad. A missed loop
+costs accuracy: the drift is corrected later, or not at all. A wrong
+loop adds a factor claiming that two distant places are the same, and
+one such factor can bend a whole least-squares map
+(Section~\bk{sec:pgrobust}). Place recognition is tuned for precision
+first, recall second.}
+\end{essdef}
+
+\esssection{A vocabulary of binary words}
+
+\begin{essdef}[2]{Visual vocabulary}{def:vocab}
+A \emph{vocabulary} is a set of $k$ binary strings
+$\vect{c}_1,\dots,\vect{c}_k\in\{0,1\}^B$ of $B$ bits, the
+\emph{words}. It quantises a binary descriptor $\vect{d}\in\{0,1\}^B$
+to the index of its nearest word,
+$q(\vect{d})=\arg\min_w d_H(\vect{d},\vect{c}_w)$ (the smallest such
+index when several words are at the same distance), with $d_H$ the
+Hamming distance, the number of bits that differ. The words are learnt
+offline by clustering a large set of training descriptors.
+\esswords{matching the descriptors of $I_j$ against those of every
+earlier keyframe costs some $10^8$ Hamming distances per query (300
+features per keyframe, a few thousand keyframes); describing each image
+by the words it contains is the answer borrowed from text retrieval.
+Real systems use a \emph{vocabulary tree} (DBoW2: 10 children per
+node, 6 levels, a million words reached in 60 distance computations);
+the course's garden uses a flat vocabulary of 500 words.}
+\end{essdef}
+
+\begin{essthm}[2]{$k$-majority}{prop:kmaj}
+Let $\vect{d}_1,\dots,\vect{d}_N\in\{0,1\}^B$, and consider the cost
+\[
+  C(\vect{c}_{1:k},\ell)=\sum_{a=1}^N d_H\bigl(\vect{d}_a,
+  \vect{c}_{\ell(a)}\bigr)
+\]
+of centres $\vect{c}_w\in\{0,1\}^B$ and labels
+$\ell(a)\in\{1,\dots,k\}$.
+\begin{tight}
+  \item For a fixed cluster $A=\{a:\ell(a)=w\}$, the \emph{bitwise
+        majority} (bit $b$ of $\vect{c}_w$ is $1$ when more than half
+        of the members of $A$ have their bit $b$ equal to $1$, and $0$
+        otherwise) minimises $\sum_{a\in A}d_H(\vect{d}_a,\vect{c})$
+        over $\vect{c}\in\{0,1\}^B$.
+  \item Alternating the assignment of every descriptor to a nearest
+        centre and the majority update never increases $C$ (and
+        reaches a fixed point in finitely many steps if, on a tie, a
+        descriptor keeps its label and a centre bit its value).
+\end{tight}
+\esswords{it is $k$-means for binary strings, the mean replaced by a
+majority vote (the Hamming distance is a sum over bits, so each bit of
+a centre is chosen independently), with the same dependence on the
+initial centres.}
+\end{essthm}
+
+\esssection{Bags of words and their similarity}
+
+\begin{essdef}[3]{tf-idf vector}{def:tfidf}
+With a vocabulary of $k$ words (Definition~\bk{def:vocab}), let image
+$I$ have $n_I$ descriptors, $n_{I,w}$ of which quantise to the word
+$w$, and let $N_w$ of the $N$ training images contain $w$. The
+\emph{term frequency} is $\mathrm{tf}_{I,w}=n_{I,w}/n_I$, the
+\emph{inverse document frequency}
+$\mathrm{idf}_w=\log(N/\max(N_w,1))$, and the \emph{bag-of-words
+vector} of $I$ is
+\[
+  \vect{h}_I=\frac{\vect{u}}{\norm{\vect{u}}_1}\in\R^k,\qquad
+  u_w=\mathrm{tf}_{I,w}\,\mathrm{idf}_w ,
+\]
+with $\vect{h}_I=\vect0$ in the exceptional case $\vect{u}=\vect0$.
+\esswords{a word present in every training image has
+$\mathrm{idf}=0$: seeing it says nothing about where one is. The idf is
+the self-information $-\log P(w\in I)$ of the event ``an image contains
+$w$'', estimated on the training set: rare words carry more
+information and get more weight.}
+\end{essdef}
+
+\begin{essthm}[3]{The $L_1$ score}{prop:lonescore}
+For vectors $\vect{h},\vect{h}'\in\R^k$ with nonnegative entries and
+$\norm{\vect{h}}_1=\norm{\vect{h}'}_1=1$, the DBoW2 score
+\[
+  \beta(\vect{h},\vect{h}')=1-\tfrac12\norm{\vect{h}-\vect{h}'}_1
+  =\sum_{w}\min(h_w,h'_w)
+\]
+lies in $[0,1]$; it equals $1$ if and only if $\vect{h}=\vect{h}'$,
+and $0$ if and only if $\vect{h}$ and $\vect{h}'$ have no nonzero entry
+in common. Only the words present in both images contribute to it.
+\esswords{the last property makes retrieval fast. An \emph{inverted
+index} stores, for each word, the list of the keyframes containing it
+with their weights; scoring a query walks only the lists of the
+query's words, and keyframes sharing no word with it are never
+touched.}
+\end{essthm}
+
+\begin{essproof}[2]{$|a-b|=a+b-2\min(a,b)$}{prop:lonescore}
+Summing this identity over the words, with $\sum_wh_w=\sum_wh'_w=1$,
+gives $\norm{\vect{h}-\vect{h}'}_1=2-2\sum_w\min(h_w,h'_w)$. Each
+$\min(h_w,h'_w)$ lies in $[0,h_w]$, so $0\le\beta\le1$. The score is
+$1$ iff $h'_w\ge h_w$ for all $w$, which forces
+$\vect{h}=\vect{h}'$ since both sum to $1$; it is $0$ iff every minimum
+vanishes.
+\end{essproof}
+
+\begin{essdef}[2]{Normalised score}{eq:normscore}
+Raw scores are hard to threshold: the score between two views of the
+same place depends on how textured the place is and how fast the camera
+moves. With $\vect{h}_i$ the bag-of-words vector of keyframe $I_i$ and
+$\beta$ the score of Proposition~\bk{prop:lonescore}, DBoW2 normalises
+by the score of the query with its predecessor,
+\[
+  \eta(j,i)=\frac{\beta(\vect{h}_j,\vect{h}_i)}{\beta(\vect{h}_j,
+  \vect{h}_{j-1})},
+\]
+the score one can expect for ``the same place'' here and now. The
+course's detector uses the threshold $0.6$ on $\eta$.
+\end{essdef}
+
+\esssection{Simulated appearance and aliasing}
+
+\begin{essex}[3]{How alike two pickets are: perceptual
+aliasing}{ex:pickets}
+In the simulation every landmark has a 256-bit base descriptor, and
+each observation flips a fraction of its bits: 8\,\% for structure,
+15\,\% for grass. The house, the shed and the trees have independent
+random descriptors; each fence picket copies one of 40
+\emph{prototypes}, and each grass patch one of 15, with only 4\,\% of
+its bits changed. Two strings obtained from the same string of $B$
+bits by flipping each bit independently with probability $r$ are at a
+Hamming distance $\mathrm{Binomial}(B,2r(1-r))$ (a bit differs when
+exactly one of the two copies flipped it), and two independent uniform
+random strings at a distance $\mathrm{Binomial}(B,\frac12)$
+(Lemma~\bk{lem:hamperturb}). Hence:
+\begin{tight}
+  \item two observations of the same picket: $r=0.08$, distance
+        $\mathrm{Binomial}(256,0.147)$, mean $37.7$, standard
+        deviation $5.7$;
+  \item two pickets of the same prototype: net flip probability
+        $r=0.04\cdot0.92+0.96\cdot0.08=0.114$, mean
+        $256\cdot2r(1-r)=51.6$, standard deviation $6.4$ (with 2\,\%
+        of personal bits instead of 4\,\%: $r=0.097$, mean $44.8$);
+  \item two unrelated landmarks: mean $128$, standard deviation $8$.
+\end{tight}
+The first two distributions overlap. Repetitive structure that looks
+the same everywhere is \emph{perceptual aliasing}, the main enemy of
+place recognition outdoors. It acts in two ways: images of different
+places score alike; and Lowe's ratio test
+(Definition~\bk{def:matching}) rejects the matches on the repetitive
+structure as ambiguous (it accepts the correct match of a picket with
+probability about $0.71$ when one other picket of its prototype is in
+view, $0.38$ with 2\,\% of personal bits, \exr{ex:10ratio}), which
+leaves the verification with fewer and less well-spread
+correspondences. The second effect is the dangerous one.
+\end{essex}
+
+\begin{essex}[2]{What appearance alone achieves}{fig:pr}
+On the 153 keyframes of the garden run, with a vocabulary of 500 words
+learnt on a different garden, the best bag-of-words candidate of each
+keyframe is counted as correct if it shares at least 30 structure
+landmarks with the query; 110 keyframes have such a partner at least 20
+keyframes back. About 70\,\% of the
+best candidates are correct at a recall above 80\,\%: far too many
+wrong loops to give to a pose graph, but a very useful shortlist.
+\end{essex}
+
+\esssection{Geometric verification}
+
+\begin{essmethod}[3]{Verifying a loop candidate}{prop:stereoscale}
+For a candidate pair of stereo keyframes $(I_i,I_j)$, the output is
+the relative pose $Z_{ij}=T_i^{-1}T_j$ and its covariance: the loop
+factor.
+\begin{steps}
+  \item Match the descriptors of $I_i$ (points with a usable stereo
+        depth) and $I_j$, with the ratio test and the mutual check.
+  \item Five-point RANSAC on the normalised coordinates
+        (Theorem~\bk{thm:essential}), with the threshold
+        $1.5\,\sigma/f$ ($\sigma$ the pixel noise, $f$ the focal
+        length): bearings only, so the depth errors play no role in
+        selecting the inliers.
+  \item Decompose $E$ into $R$ and the direction $\hat{\vect{t}}$
+        (Proposition~\bk{prop:decompose}), and recover the scale from
+        the stereo points of both keyframes (box below).
+  \item Run a bundle adjustment of the two keyframes and the inlier
+        points, with the stereo measurements of both (Cauchy kernel,
+        $T_i$ fixed). Accept the loop if at least 25 points have a
+        small residual in both keyframes.
+  \item Take the covariance of $Z_{ij}$ from the BA
+        (Proposition~\bk{prop:bacov}), multiplied by four (standard
+        deviations doubled): such covariances are optimistic
+        (Chapter~\bk{ch:posegraph}).
+\end{steps}
+\esswords{choose the correspondences with the measurements you trust
+(bearings), start the pose from them, and only then let the less
+trusted ones (single-keyframe depths) take part, inside an optimisation
+that can re-estimate them. PnP as in the VO fails here: the landmarks
+that keyframes of neighbouring rows share are 9 to 15\,m away, and one
+stereo pair with a 12\,cm baseline gives a point at 10\,m with
+$\sigma_Z\approx1.3$\,m (Proposition~\bk{prop:disparity},
+$\sigma_\delta=\sqrt2\cdot0.5$\,px). Seen from a keyframe $d=3$\,m to
+the side, a depth error $\Delta Z$ moves its image by about
+$f\,\Delta Z\,d/Z^2\approx18$\,px: inliers and outliers can no longer
+be told apart. The BA instead triangulates each point from two stereo
+pairs separated by the metres between the keyframes.}
+\end{essmethod}
+
+\begin{essthm}[2]{Scale from two stereo keyframes}{prop:stereoscale}
+Let $\vect{q}^A_a$ and $\vect{q}^B_a$, $a=1,\dots,m$, be the stereo
+points of $m$ matches, in the camera frames of the keyframes $A$ and
+$B$, related by $\vect{q}^B=R\vect{q}^A+s\,\hat{\vect{t}}$ with $R$
+and $\hat{\vect{t}}$ known, $\norm{\hat{\vect{t}}}=1$. The
+least-squares scale is
+\[
+  \hat s=\arg\min_s\sum_a\norm{\vect{q}^B_a-R\vect{q}^A_a-
+  s\,\hat{\vect{t}}}^2
+  =\frac1m\sum_{a=1}^m\hat{\vect{t}}\T\bigl(\vect{q}^B_a-
+  R\vect{q}^A_a\bigr).
+\]
+Each term is noisy (metres, for far points), but the noise averages
+over a hundred matches; the code takes the median instead of the mean,
+to resist a few bad depths.
+\end{essthm}
+
+\esssection{Loops that are still wrong}
+
+\begin{essex}[3]{The loops of the garden}{fig:loops}
+Pose graph of Chapter~\bk{ch:posegraph} (153 keyframes, 36.5\,cm of
+RMS error before the loops).
+\begin{tight}
+  \item \emph{Default garden}: the detector accepts 95 loops; the
+        median error of their translations is 6\,cm and one is wrong
+        (0.54\,m). The pose graph ends at 3.8\,cm with least squares
+        and 4.4\,cm with a Cauchy kernel, the level of the oracle
+        loops of Chapter~\bk{ch:posegraph}.
+  \item \emph{Strongly aliased fence} (5 picket prototypes, 2\,\% of
+        personal bits): 86 loops, 13 of them wrong by 0.6 to 4.6\,m;
+        least squares ends at a metre of RMS error, the Cauchy kernel
+        still reaches 5.3\,cm.
+\end{tight}
+The wrong loops have \emph{no} wrong matches. With the fence matches
+removed by the ratio test, their inliers (50 to 115, with small
+residuals) lie almost all on one tree trunk, a narrow object 10 to
+15\,m away.
+\end{essex}
+
+\essfig[0.78\linewidth]{figures/ch10_loops.pdf}{Loops found from the
+simulated descriptors, and the pose graph corrected with them. Left:
+the default garden. Right: the strongly aliased fence. Thin lines
+between the true positions of the two keyframes: accepted loops, blue
+if correct, red if the translation is more than 0.5\,m wrong. Black:
+true trajectory; orange: VO keyframes; grey: pose graph solved by
+least squares; green: with a Cauchy kernel (course,
+Figure~\bk{fig:loops}).}
+
+\begin{essthm}[2]{The motion field}{prop:motionfield}
+A camera moving with the linear velocity $\vect{v}=(v_x,v_y,v_z)$ and
+the angular velocity $\bomega=(\omega_x,\omega_y,\omega_z)$, both
+expressed in the camera frame, sees a static point at depth $Z$ and
+normalised coordinates $(x,y)$ move with
+\[
+\begin{aligned}
+  \dot x&=\frac{-v_x+x\,v_z}{Z}+xy\,\omega_x-(1+x^2)\,\omega_y+
+  y\,\omega_z,\\
+  \dot y&=\frac{-v_y+y\,v_z}{Z}+(1+y^2)\,\omega_x-xy\,\omega_y-
+  x\,\omega_z.
+\end{aligned}
+\]
+\esswords{the translation part is divided by the depth, the rotation
+part does not depend on it: the Jacobian of
+Proposition~\bk{prop:projjac} read as a velocity. (Proof: the point
+moves in the camera frame with
+$\dot{\vect{q}}=-\vect{v}-\bomega\times\vect{q}$; differentiate
+$x=X/Z$ and $y=Y/Z$.)}
+\end{essthm}
+
+\begin{essthm}[3]{Rotation--translation ambiguity}{prop:rtambig}
+In the setting of Proposition~\bk{prop:motionfield}, suppose that all
+the points satisfy $|x|\le\epsilon_x$, $|y|\le\epsilon_y$ and
+$|\bar Z/Z-1|\le\epsilon_Z$ for some $\bar Z>0$. Then the motion
+$\vect{v}=(-\bar Z\omega,0,0)$, $\bomega=(0,\omega,0)$, a sideways
+translation and a rotation that compensates it, moves every point by
+at most
+\[
+  |\dot x|\le|\omega|\,(\epsilon_Z+\epsilon_x^2),\qquad
+  |\dot y|\le|\omega|\,\epsilon_x\epsilon_y ,
+\]
+whereas the rotation alone moves them by
+$|\dot x|=|\omega|(1+x^2)\ge|\omega|$. (Proof: in the motion field,
+$\dot x=\omega\,(\bar Z/Z-1)-x^2\omega$ and $\dot y=-xy\,\omega$.)
+\esswords{when all the matches lie on a narrow object at one depth, an
+error $\omega$ in heading is almost exactly paid for by a sideways
+error $\bar Z\omega$ in position. A wide field of view (the terms in
+$x^2$, $xy$) and a spread of depths (which makes $v_x/Z$ vary from
+point to point while $\omega_y$ does not) break the ambiguity
+(\exr{ex:10motion}).}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[>=Stealth, font=\small]
+  % 0.6 cm per metre; tree at 10.3 m, wrong pose turned by 26 degrees
+  \coordinate (T) at (6.18,0);
+  \coordinate (A) at (0,0);
+  \coordinate (B) at (0.625,-2.709);
+  \draw[black!45, densely dashed] (A) -- (T);
+  \draw[thmred!60, densely dashed] (B) -- (T);
+  \draw[propamber, thick, <->] (-0.12,-0.1) -- (0.48,-2.62);
+  \node[propamber, left] at (0.1,-1.45) {$\bar Z\omega\approx4.6$\,m};
+  \draw[->, very thick] (A) -- (1.3,0);
+  \draw[->, very thick, thmred] (B) -- (1.794,-2.139);
+  \fill (A) circle (2pt);
+  \node[above] at (0.5,0.08) {true pose};
+  \fill[thmred] (B) circle (2pt);
+  \node[thmred, below right] at (0.7,-2.7) {estimated pose};
+  \draw (4.18,0) arc (180:206:2);
+  \node at (3.3,-0.55) {$\omega=26^\circ$};
+  \node[above] at (3.0,0) {$\bar Z=10.3$\,m};
+  \fill[black!60] (T) circle (0.15);
+  \node[right] at (6.4,0) {tree trunk};
+\end{tikzpicture}}{The worst wrong loop of the strongly aliased garden,
+seen from above and drawn to scale (the trunk, 10.3\,m away, is drawn
+0.5\,m wide as in the example below). The estimated pose (red) is
+turned by $26^\circ$ and displaced by 4.6\,m sideways (amber) from
+the true one (black): both
+look at the trunk from the same distance, the thick arrows being the
+optical axes, and the trunk has nearly the same image in both.}
+
+\begin{essex}[3]{One tree trunk is not enough}{prop:rtambig}
+A trunk of 50\,cm at 10\,m, near the image centre, spans
+$\epsilon_x\approx0.025$, and its depth varies by
+$\epsilon_Z\approx0.03$: the compensated motion of
+Proposition~\bk{prop:rtambig} moves its image some thirty times less
+than the rotation alone. The cost of the two-keyframe BA has a long,
+nearly flat valley along this direction, and the minimum found depends
+on where the optimiser starts and when it stops. For the worst wrong
+loop the heading is off by $26^\circ$ ($0.45$\,rad) and the position
+by 4.6\,m sideways, a ratio of 10.3\,m: the distance of the tree. A
+Laplace covariance computed far down the valley is no guide to the
+error: for two of these loops it claims 2\,cm.
+\end{essex}
+
+\begin{essmethod}[2]{Defences against wrong loops, none
+complete}{sec:wrongloops}
+\begin{steps}
+  \item \emph{Temporal consistency} (DBoW2): accept a loop $(i,j)$
+        only if keyframes near $j$ also close loops near $i$. In the
+        aliased garden it keeps 64 of the 86 loops and 12 of the 13
+        wrong ones: the neighbours of $j$ see the same tree from
+        nearly the same place and fail in the same way.
+  \item \emph{Spread}: require the inliers to cover the image. Here
+        the spread of the wrong loops overlaps that of many correct
+        ones.
+  \item \emph{Gating}: compare $Z_{ij}$ with the relative pose and
+        covariance predicted by the pose graph. It catches errors
+        larger than the drift, not the half-metre ones.
+  \item \emph{A robust back-end}: the Cauchy kernel
+        (Section~\bk{sec:pgrobust}), switchable constraints or
+        graduated non-convexity. This is what saves the aliased
+        garden.
+\end{steps}
+\end{essmethod}
+
+\esssection{Scale drift and relocalisation}
+
+\begin{essdef}[1]{$\mathrm{Sim}(3)$}{def:sim3}
+$\mathrm{Sim}(3)$ is the group of the similarity transformations of
+$\R^3$, written as the matrices
+$S=\bigl(\begin{smallmatrix}sR&\vect{t}\\0&1\end{smallmatrix}\bigr)$
+with a scale $s>0$, $R\in\SO3$ and $\vect{t}\in\R^3$: seven
+parameters, one more than $\SE3$.
+\esswords{the scale of a monocular system drifts like every other
+gauge quantity. A monocular loop closure therefore estimates
+$S_{ij}\in\mathrm{Sim}(3)$ (scaled alignment of
+Proposition~\bk{prop:umeyama} on the matched points), and the pose
+graph is optimised over $\mathrm{Sim}(3)$, which spreads the scale
+correction along the loop. With stereo or an IMU the scale is
+observable and $\SE3$ suffices.}
+\end{essdef}
+
+\begin{essmethod}[2]{Relocalisation}{ch:loop}
+When tracking is lost (the camera was covered, the mower was lifted
+and carried), or when a session starts in yesterday's map: (1) use the
+current frame as a query against all the keyframes of the map; (2)
+verify the best candidates with PnP against the 3D points of the map
+(Definition~\bk{def:pnp}), which works here because the bundle
+adjustment has triangulated them from many keyframes; (3) refine the
+pose by motion-only BA (Definition~\bk{def:mba}) and resume tracking.
+\end{essmethod}
+
+\begin{esspitfall}
+\begin{tight}
+  \item A bag-of-words candidate is a shortlist entry, not a loop.
+  \item Do not select the inliers of a loop with single-keyframe
+        stereo depths of far points, and do not start the BA from a
+        PnP pose computed on them: the course's first version did,
+        that pose was 2 to 4\,m off, and about one loop in ten
+        converged to a wrong answer although every inlier match was
+        correct.
+  \item The front-end cannot be made perfect: the back-end must not
+        believe it blindly.
+  \item Many inliers and small residuals do not make a loop right:
+        check where the inliers are. Matches on one narrow distant
+        object leave heading and sideways position tied together.
+  \item Appearance changes over hours (sun, shadows) and seasons
+        (grass height, leaves): bags of ORB words cope with the former
+        poorly and with the latter not at all. The structure (fence,
+        house, shed, trunks) is the stable part of the scene.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:10metric}: $1-\beta$ is a metric, half the $L_1$
+        distance (trains: Proposition~\bk{prop:lonescore}).
+  \item \exr{ex:10ratio}: the probability that the ratio test accepts
+        the correct match of a picket, with the covariance of the two
+        distances (trains: Lemma~\bk{lem:hamperturb},
+        Example~\bk{ex:pickets}).
+  \item \exr{ex:10idf}: a word frequent in the test run but rare in
+        training pushes all the scores up; recompute the idf on the
+        keyframes of the map (trains: Definition~\bk{def:tfidf}).
+  \item \exr{ex:10motion}: the two combinations of $(\vect{v},\bomega)$
+        invisible at the image centre, and what breaks the ambiguity
+        (trains: Propositions~\bk{prop:motionfield} and
+        \bk{prop:rtambig}).
+\end{tight}
+\end{essexercises}

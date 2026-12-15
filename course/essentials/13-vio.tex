@@ -1,0 +1,423 @@
+% Essentials of Chapter 13: Visual--inertial odometry
+\esschapter{ch:vio}{Visual--inertial odometry}{A sliding window of
+keyframe states is optimised with stereo reprojection factors, IMU
+factors and a prior left by marginalisation. Gravity makes roll and
+pitch observable and leaves four directions in which the estimate can
+drift: position and yaw. On a straight row the tilt and the
+accelerometer bias cannot be told apart; only a turn separates them. A
+time offset between the camera and the IMU acts as a motion error, and
+costs centimetres at every turn.}
+
+\esssection{The visual factor with an inertial state}
+
+\begin{essthm}[3]{VIO state, camera point and its
+Jacobians}{prop:viojac}
+The state of keyframe $k$ is $\vect{x}_k=(R_k,\vect{v}_k,\p_k,
+\vect{b}_{g,k},\vect{b}_{a,k})$, 15 degrees of freedom: the pose
+$(R_k,\p_k)$ of the body (IMU) frame in the world, its velocity and the
+gyroscope and accelerometer biases. The camera is attached to the body
+by the extrinsic transformation $T_{BC}=(R_{BC},\vect{t}_{BC})$: its
+pose is $R_c=R_kR_{BC}$, $\vect{c}=\p_k+R_k\vect{t}_{BC}$, and a world
+point $\vect{X}$ has camera coordinates
+$\vect{q}=R_c\T(\vect{X}-\vect{c})$. With the perturbations
+$R_k\leftarrow R_k\Exp(\delta\bphi)$, $\p_k\leftarrow\p_k+R_k\,\delta\p$
+and $\vect{X}\leftarrow\vect{X}+\delta\vect{X}$, to first order
+\[
+  \frac{\partial\vect{q}}{\partial\delta\bphi}=\hatop{\vect{q}}\,
+  R_{BC}\T+R_{BC}\T\hatop{\vect{t}_{BC}},\qquad
+  \frac{\partial\vect{q}}{\partial\delta\p}=-R_{BC}\T,\qquad
+  \frac{\partial\vect{q}}{\partial\delta\vect{X}}=R_c\T,
+\]
+and $\vect{q}$ does not depend on $\vect{v}_k$ or on the biases. The
+Jacobians of the stereo residual are these, multiplied by the Jacobian
+of the projection (Proposition~\bk{prop:projjac}).
+\end{essthm}
+
+\esssection{The sliding window}
+
+\begin{essdef}[3]{Sliding-window VIO}{def:swvio}
+A \emph{smoother} keeps a window of recent keyframe states, optimises
+all of them with all the measurements that link them, and marginalises
+the oldest keyframe when the window is full (a \emph{filter} keeps one
+state and its covariance, and updates them with each measurement). Let
+the window hold the keyframes $k=1,\dots,N$, with the states
+$\vect{x}_k$ of the box above, and landmarks $\vect{X}_l$. The estimate
+minimises
+\[
+  F=\tfrac12\sum_{(k,l)}\rho\bigl(\norm{\vect{r}_{kl}}^2\bigr)
+  +\tfrac12\sum_{k=1}^{N-1}\Bigl(\norm{\vect{r}^{\mathrm{imu}}_{k,k+1}
+  }^2_{\Sigma_{k,k+1}^{-1}}+\norm{\vect{b}_{k+1}-\vect{b}_k}^2_{
+  \Sigma_b^{-1}}\Bigr)+F_{\mathrm{prior}}(\vect{x}_{1:N}),
+\]
+where $\vect{r}_{kl}$ is the whitened stereo residual of landmark $l$ in
+keyframe $k$, $\rho$ the Huber kernel, $\vect{r}^{\mathrm{imu}}_{k,k+1}$
+the residual of the IMU factor between two successive keyframes
+(Definition~\bk{def:imufactor}) and $\Sigma_{k,k+1}$ its covariance,
+$\vect{b}_k=(\vect{b}_{g,k},\vect{b}_{a,k})$, $\Sigma_b$ the covariance
+of the bias random walk over the interval, and $F_{\mathrm{prior}}$ a
+quadratic prior on the states, from the initialisation and then from
+marginalisation.
+\end{essdef}
+
+\begin{essmethod}[3]{One keyframe of the sliding window}{def:swvio}
+The course keeps $N=8$ keyframes taken at 4\,Hz (every fifth frame of a
+20\,Hz stereo camera), that is 2\,s of motion. With every new keyframe:
+\begin{steps}
+  \item preintegrate the IMU samples since the previous keyframe, at the
+        previous keyframe's bias estimate, and predict the new state
+        (Theorem~\bk{thm:preint});
+  \item triangulate the new landmarks from the stereo pair at the
+        predicted pose (at most 120 per keyframe);
+  \item run a few Levenberg--Marquardt iterations on $F$, eliminating
+        the landmarks with the Schur complement
+        (Theorem~\bk{thm:schurba}): with the new keyframe the window
+        holds $N+1$ keyframes, so the reduced system has $15(N+1)=135$
+        unknowns, against some 670 landmarks;
+  \item remove the observations whose whitened error exceeds the 99\,\%
+        point of $\chi^2_3$;
+  \item if the window holds more than $N$ keyframes, marginalise the
+        oldest one.
+\end{steps}
+\end{essmethod}
+
+\begin{essmethod}[2]{Marginalising the oldest keyframe}{ch:vio}
+\begin{steps}
+  \item Remove the oldest keyframe together with every landmark it
+        observes and \emph{all} the observations of those landmarks,
+        also those made from the other keyframes of the window.
+  \item Linearise the factors removed (the old prior, the first IMU and
+        bias factors, and those observations) at the current estimate.
+  \item Eliminate the keyframe and the landmarks by the Schur complement
+        (Lemma~\bk{lem:schur}, Proposition~\bk{prop:margprior}). What
+        remains is a dense Gaussian prior on the remaining states only.
+\end{steps}
+The prior is then free of landmarks, and each observation enters it
+once and leaves the window at the same time: nothing is counted twice.
+A track that continues simply becomes a new landmark.
+\end{essmethod}
+
+\esssection{What the fusion can observe}
+
+\begin{essthm}[3]{Four unobservable directions}{thm:vionull}
+In the sliding-window VIO of Definition~\bk{def:swvio}, let $\vect{e}_z$
+be the vertical, $Q=\Exp(\theta\vect{e}_z)$ a rotation about the
+direction of gravity and $\vect{t}\in\R^3$. The transformation
+\[
+  R_k\mapsto QR_k,\quad\vect{v}_k\mapsto Q\vect{v}_k,\quad
+  \p_k\mapsto Q\p_k+\vect{t},\quad\vect{X}_l\mapsto Q\vect{X}_l+\vect{t},
+  \quad\vect{b}_k\mapsto\vect{b}_k
+\]
+leaves every residual of the cost $F$ without its prior unchanged. In
+the local coordinates of the window (perturbations
+$R_k\Exp(\delta\bphi_k)$, $\vect{v}_k+\delta\vect{v}_k$,
+$\p_k+R_k\delta\p_k$, $\vect{X}_l+\delta\vect{X}_l$), the four directions
+\[
+\begin{aligned}
+  \text{translation }\vect{t}:&\quad\delta\p_k=R_k\T\vect{t},\quad
+  \delta\vect{X}_l=\vect{t},\\
+  \text{yaw}:&\quad\delta\bphi_k=R_k\T\vect{e}_z,\quad\delta\vect{v}_k=
+  \vect{e}_z\times\vect{v}_k,\quad\delta\p_k=R_k\T(\vect{e}_z\times\p_k),
+  \quad\delta\vect{X}_l=\vect{e}_z\times\vect{X}_l,
+\end{aligned}
+\]
+with all other components zero, are in the null space of the Jacobian
+of the residuals, hence of the Gauss--Newton Hessian, at every estimate.
+Under general motion there are no others (a result of Hesch, Kottas,
+Bowman and Roumeliotis, quoted, not proved in the course): roll and
+pitch, the velocities and the biases are observable.
+\esswords{a visual-only system is blind to six directions, a rigid
+motion of the whole map and trajectory; the IMU adds gravity, a vector
+known in the world frame, which fixes two of the three rotations.
+Position and yaw can still drift.}
+\end{essthm}
+
+\begin{essproof}[3]{Four unobservable directions}{thm:vionull}
+The visual residuals depend on $\vect{q}=R_c\T(\vect{X}-\vect{c})$ only,
+and the camera pose becomes $(QR_c,Q\vect{c}+\vect{t})$: $Q$ and
+$\vect{t}$ cancel. In the IMU residuals, $(QR_i)\T QR_j=R_i\T R_j$; in
+the velocity block
+\[
+  (QR_i)\T(Q\vect{v}_j-Q\vect{v}_i-\vect{g}\Delta t)=R_i\T(\vect{v}_j-
+  \vect{v}_i-Q\T\vect{g}\Delta t),
+\]
+and $Q\T\vect{g}=\vect{g}$ \emph{because $Q$ rotates about $\vect{g}$};
+the position block is the same, $\vect{t}$ cancelling in $\p_j-\p_i$.
+The biases do not move. The residuals being constant along these
+transformations, their derivative along them vanishes: $J\vect{u}=
+\vect{0}$ for each of the four directions $\vect{u}$.
+\end{essproof}
+
+\begin{essthm}[3]{Tilt and accelerometer bias without
+rotation}{prop:tiltbias}
+In the sliding-window VIO, suppose the body does not rotate during the
+window: all keyframes have the same rotation $R$, and the preintegrated
+rotations are $\Delta R_{ik}=I$ for every sample $k$ between two
+successive keyframes $i$ and $j$. Let $\delta\btheta\perp\vect{g}$ be a
+small horizontal rotation vector and $Q=\Exp(\delta\btheta)$. Rotating
+all states and landmarks by $Q$ about the origin,
+\[
+  R_k\mapsto QR_k,\quad\vect{v}_k\mapsto Q\vect{v}_k,\quad
+  \p_k\mapsto Q\p_k,\quad\vect{X}_l\mapsto Q\vect{X}_l,
+\]
+and changing every accelerometer bias by $\delta\vect{b}_a=-R\T(\delta
+\btheta\times\vect{g})$, leaves the residuals of $F$ without its prior
+unchanged to first order in $\delta\btheta$. If the window instead
+contains two intervals without rotation whose rotations $R$ and
+$R_z(\psi)R$ differ by a rotation of angle $\psi\ne0$ about the vertical
+(a row before a turn and a row after it), no common change of the
+accelerometer biases compensates the rotation $Q$.
+\esswords{on a straight row, a slightly tilted estimate with a slightly
+wrong accelerometer bias explains the data as well as the truth:
+gravity seen through a tilt $\delta\theta$ looks like a bias
+$g\,\delta\theta$. In a turn the bias rotates with the body, while the
+tilt error does not: that is when the bias becomes known.}
+\end{essthm}
+
+\esstikz{\begin{tikzpicture}[>=Stealth, font=\small]
+  % left: a tilt of 15 degrees (exaggerated)
+  \begin{scope}
+    \draw[black!50] (-1.8,0) -- (1.8,0);
+    \node[black!60, right] at (1.8,0) {horizontal};
+    \draw[->, very thick, defblue] (0,0) -- (0,2.6);
+    \node[defblue, left] at (-0.05,1.9) {$-\vect{g}$ (true)};
+    \draw[->, very thick, thmred] (0,0) -- (0.673,2.511);
+    \node[thmred, right] at (0.75,2.0) {$-\vect{g}$ seen through};
+    \node[thmred, right] at (0.75,1.6) {a tilt $\delta\theta$};
+    \draw (0,1.0) arc (90:75:1.0);
+    \node at (0.22,1.3) {$\delta\theta$};
+    \draw[->, very thick, propamber] (0,2.72) -- (0.673,2.72);
+    \node[propamber, above] at (0.34,2.75)
+      {$g\sin\delta\theta\approx g\,\delta\theta$};
+  \end{scope}
+  % right: what a turn changes, seen from above in the body frame
+  \begin{scope}[xshift=7.2cm, yshift=1.2cm]
+    \node at (-1.6,1.75) {before the turn};
+    \node at (2.2,1.75) {after a turn of $90^\circ$};
+    \foreach \x in {-1.6,2.2} {
+      \draw[->, black!60] (\x-1,0) -- (\x+1.1,0) node[below] {$x_B$};
+      \draw[->, black!60] (\x,-1) -- (\x,1.1) node[left] {$y_B$};
+      \draw[->, line width=3.2pt, propamber!70] (\x,0) --
+        (\x+0.9,0.54);
+    }
+    \draw[->, thick, thmred] (-1.6,0) -- (-0.85,0.45);
+    \draw[->, thick, thmred] (2.2,0) -- (2.65,-0.75);
+  \end{scope}
+\end{tikzpicture}}{Left (side view, angle exaggerated): gravity seen
+through a tilt error $\delta\theta$ has a horizontal part
+$g\,\delta\theta$ (amber). Right (the horizontal plane of the body frame,
+seen from above): on a row the effect of the tilt error (red) is a
+constant vector of the body frame, which an accelerometer bias (amber)
+reproduces; after a turn to the left it has turned in the body frame,
+and the bias has not.}
+
+\begin{essproof}[2]{Tilt and accelerometer bias}{prop:tiltbias}
+The visual residuals, the rotation block of the IMU residual and the
+bias factors are unchanged, as in the previous proof. In the velocity
+block, $Q\T\vect{g}\approx\vect{g}-\delta\btheta\times\vect{g}$ is no
+longer $\vect{g}$, and the bias change moves the corrected measurement
+by $J^{v,a}_{ij}\delta\vect{b}_a$, with $J^{v,a}_{ij}=-\Delta t_{ij}I$
+without rotation: the block changes by
+$\Delta t_{ij}\bigl(R\T(\delta\btheta\times\vect{g})+\delta\vect{b}_a
+\bigr)$, and the position block by the same bracket times
+$\frac12\Delta t_{ij}^2$. Both vanish for the $\delta\vect{b}_a$ of the
+statement. With two headings $R$ and $R_z(\psi)R$, the same
+$\delta\vect{b}_a$ must cancel both, which requires
+$R_z(\psi)\vect{u}=\vect{u}$ for the horizontal vector
+$\vect{u}=\delta\btheta\times\vect{g}$, hence $\vect{u}=\vect{0}$.
+\end{essproof}
+
+\begin{essex}[3]{Observability on the garden drive}{fig:vioobs}
+The Hessian of a window (landmarks eliminated, no prior) has exactly
+four zero eigenvalues (to $10^{-17}$ of the largest). On a straight row
+two more are tiny ($10^{-12}$ and $10^{-11}$ of the largest); with a
+turn in the window they are $10^{-8}$. The accelerometer bias error
+starts at 0.03\,m/s$^2$, grows to 0.1\,m/s$^2$ along the first row and
+drops below 0.01\,m/s$^2$ during the first turn. The tilt error starts
+at $0.16^\circ$, drifts to $0.7^\circ$ along the first row together with
+the bias, in the ratio $g$ (at 12\,s: $0.59^\circ$ and 0.100\,m/s$^2$,
+and $g\times0.59^\circ=0.101$\,m/s$^2$), then falls below $0.1^\circ$ in
+the first turn and stays there. The stereo visual odometry, without
+gravity, ends with a $0.6^\circ$ tilt error and a $2^\circ$ yaw error.
+\end{essex}
+
+\essfig[0.62\linewidth]{figures/ch13_obs}{Top left: the twelve smallest
+eigenvalues of the Gauss--Newton Hessian of a window, divided by the
+largest, for stereo only (six zero eigenvalues) and for the
+visual--inertial window on a straight row and with a turn (four). Top
+right: tilt and yaw errors of the stereo VO and of the VIO along the
+drive. Bottom: bias errors of the VIO; grey bands are the turns (course,
+Figure~\bk{fig:vioobs}).}
+
+\esssection{The filter's trick: the MSCKF}
+
+\begin{essthm}[2]{Null-space projection marginalises the
+feature}{prop:msckf}
+The MSCKF keeps the IMU state and a sliding window of past camera
+poses, and uses a feature only when its track ends: it triangulates the
+feature and linearises the reprojection errors of its observations, $m$
+scalar rows in all, as
+\[
+  \vect{r}=H_x\,\delta\vect{x}+H_f\,\delta\vect{f}+\vect{n},\qquad
+  \vect{n}\sim\Normal(0,\sigma^2I_{m}),
+\]
+where $\delta\vect{x}$ and $\delta\vect{f}$ are the errors of the state
+and of the feature position, $H_x$ and $H_f$ the Jacobians with respect
+to them, $H_f$ of size $m\times3$ and full column rank, and $\sigma$ the
+standard deviation of the pixel noise. Let the columns of $U$
+($m\times(m-3)$) be an orthonormal basis of the left null space of
+$H_f$, $U\T H_f=0$. The projected measurement
+$\vect{r}_o=U\T\vect{r}=U\T H_x\delta\vect{x}+U\T\vect{n}$ does not
+involve $\delta\vect{f}$, has white noise $U\T\vect{n}\sim\Normal(0,
+\sigma^2I_{m-3})$, and carries exactly the information on
+$\delta\vect{x}$ that remains after marginalising $\delta\vect{f}$:
+\[
+  H_x\T UU\T H_x=H_x\T H_x-H_x\T H_f(H_f\T H_f)^{-1}H_f\T H_x,
+\]
+and likewise for the information vectors $H_x\T UU\T\vect{r}$.
+\esswords{the filter and the smoother do the same thing with a feature,
+at the first order: marginalise it. The filter does it once, with the
+Jacobians of that moment; the smoother keeps the landmark while it is in
+the window and may relinearise it, so it is more accurate when the
+problem is nonlinear. The filter is cheaper, and remains the choice on
+very small processors.}
+\end{essthm}
+
+\begin{essproof}[2]{Null-space projection}{prop:msckf}
+$UU\T$ is the orthogonal projector onto the orthogonal complement of the
+range of $H_f$, so $UU\T=I-P_f$ with $P_f=H_f(H_f\T H_f)^{-1}H_f\T$ the
+projector onto that range. Hence $H_x\T UU\T H_x=H_x\T H_x-H_x\T P_f
+H_x$, which is the Schur complement of the $\delta\vect{f}$ block in the
+information matrix of the linearised measurement
+(Lemma~\bk{lem:schur}). The noise stays white because
+$\mathrm{Cov}(U\T\vect{n})=\sigma^2U\T U=\sigma^2I$.
+\end{essproof}
+
+\esssection{Starting up}
+
+\begin{essthm}[2]{Static initialisation}{prop:staticinit}
+If the IMU is at rest over a duration $T$, the mean gyroscope reading
+estimates the gyroscope bias $\vect{b}_g$, with standard deviation
+$\sigma_g/\sqrt{T}$ per axis ($\sigma_g$ the gyroscope noise density).
+The mean accelerometer reading $\bar{\vect{f}}=R\T(-\vect{g})+\vect{b}_a
++\text{noise}$ determines the vertical in the body frame,
+$R\T\vect{e}_z\approx\bar{\vect{f}}/\norm{\bar{\vect{f}}}$, hence roll
+and pitch, with an error of about $|\vect{b}_a^\perp|/g$, where
+$\vect{b}_a^\perp$ is the horizontal part of the accelerometer bias. Yaw
+is not determined. Position and yaw are the gauge and can be set freely.
+\esswords{a mower starts at rest: 2\,s in the shed give the gyroscope
+bias to $0.01^\circ$/s, and the tilt to $0.16^\circ$ (the horizontal
+part of the accelerometer bias is about 0.03\,m/s$^2$).}
+\end{essthm}
+
+\begin{essthm}[2]{Visual--inertial alignment}{prop:align}
+For a system that starts in motion: let keyframe poses $(R_k,\p_k)$,
+$k=1,\dots,n$, be known in some frame (from stereo VO run alone for a
+second or two), and let $\Delta R_{k,k+1}$, $\Delta\vect{v}_{k,k+1}$,
+$\Delta\p_{k,k+1}$ be preintegrated between them over the durations
+$\Delta t_k$, with the bias Jacobians $J^R_{k,k+1}$ of
+Proposition~\bk{prop:preintbias}.
+\begin{steps}
+  \item The gyroscope bias correction $\delta\vect{b}_g$ that best
+        makes the corrected preintegrated rotations agree with the
+        relative rotations $R_k\T R_{k+1}$ is, to first order, the
+        linear least-squares solution of the equations
+        $J^R_{k,k+1}\delta\vect{b}_g=\Log(\Delta R_{k,k+1}\T R_k\T
+        R_{k+1})$, $k=1,\dots,n-1$.
+  \item Given the bias, gravity $\vect{g}$ in that frame and the
+        velocities $\vect{v}_k$ solve the linear system
+        \[
+          \vect{v}_{k+1}-\vect{v}_k-\vect{g}\Delta t_k=R_k\Delta
+          \vect{v}_{k,k+1},\qquad
+          -\vect{v}_k\Delta t_k-\tfrac12\vect{g}\Delta t_k^2=R_k\Delta
+          \p_{k,k+1}-(\p_{k+1}-\p_k).
+        \]
+\end{steps}
+For a monocular camera the positions are known up to a scale $s$;
+replacing $\p_k$ by $s\,\p_k$ keeps the system linear in
+$(\vect{v}_k,\vect{g},s)$. On the garden drive, aligning 2\,s of stereo
+VO started from an arbitrary frame gives the direction of gravity to
+$0.23^\circ$ and its magnitude as 9.833\,m/s$^2$.
+\end{essthm}
+
+\esssection{Results in the garden}
+
+\begin{essex}[3]{The garden drive and two blackouts}{fig:viotraj}
+The drive: 2\,s at rest, then five rows of 10\,m joined by four turns,
+65\,m in 68\,s, on a bumpy lawn; IMU with the EuRoC noise at 200\,Hz,
+with biases of $0.3^\circ$/s and 0.05\,m/s$^2$ per axis. The VIO reaches
+2.5\,cm RMS (4.1\,cm at the end) against 46\,cm RMS for the stereo VO,
+without loop closure. With the camera blind for 4\,s during the
+\emph{second} turn, it coasts on the IMU and its error stays below
+4\,cm. Blind during the \emph{first} turn, it drifts to 60\,cm: an
+accelerometer bias error of 0.1\,m/s$^2$ gives up to $\frac12\times0.1
+\times4^2=0.8$\,m (Proposition~\bk{prop:drift}), and the bias was still
+unresolved because the row before was straight. A second after the
+camera comes back the error falls back to 4\,cm (course,
+Figure~\bk{fig:viotraj}).
+\end{essex}
+
+\esssection{Calibration: extrinsics and time offset}
+
+\begin{essthm}[2]{A time offset is a motion error}{prop:timeoffset}
+Let $T=T_{WB}$ be the body pose, $\vect{v}^b=R\T\vect{v}$ the velocity
+of the body in its own frame and $\bomega$ its angular rate. If the
+image stamped $t$ is taken at $t+t_d$, it shows the scene from the body
+pose $T(t+t_d)\approx T(t)\Exp\bigl(t_d(\vect{v}^b,\bomega)\bigr)$. To
+first order the estimator sees the body displaced by $t_d\vect{v}^b$ and
+rotated by $t_d\bomega$, both in the body frame.
+\esswords{at constant velocity the displacement is the same at every
+keyframe and does little harm; in a turn the image is rotated against
+the gyroscope, and the optimiser explains it by a sideways translation
+of about $t_d\,\dot\psi\,d$ for a scene at distance $d$ and a yaw rate
+$\dot\psi$. The error stays after the turn.}
+\end{essthm}
+
+\begin{essex}[2]{What a few milliseconds cost}{fig:viotd}
+In a turn at $\dot\psi=1.6$\,rad/s, an offset of 10\,ms rotates the
+image by $0.9^\circ$; with the scene 10\,m away the estimate is
+$0.016\times10=16$\,cm per turn. In the simulation, 5\,ms costs 40\,cm
+at the end of the drive and 10\,ms costs 93\,cm, built up across the
+rows in the four turns (22, 24, 22 and 17\,cm). For 2\,ms the estimate is
+still 3.2\,cm per turn, more than the VIO's own error: the clocks must
+agree to about 0.2\,ms (\exr{ex:13td}). Remedies: a shared clock
+(hardware trigger), or estimating $t_d$ online.
+\end{essex}
+
+\begin{esspitfall}
+\begin{tight}
+  \item The marginalisation prior is linearised once and never again,
+        while the factors added later are linearised at the new
+        estimate: the inconsistency of Proposition~\bk{prop:fej}.
+        First-estimate Jacobians are the standard fix; the course's
+        implementation does without, and is slightly overconfident.
+  \item The theorem on the four directions shows that \emph{at least}
+        four are unobservable; that there are no others holds under
+        general motion only. A straight row is not general motion.
+  \item A blackout of the camera before the first turn is expensive (the
+        accelerometer bias is not known yet): begin every session with a
+        turn.
+  \item A naive filter gains spurious information about yaw, hence the
+        first-estimate-Jacobian and observability-constrained variants
+        of the MSCKF.
+\end{tight}
+\end{esspitfall}
+
+\begin{essexercises}
+\begin{tight}
+  \item \exr{ex:13null}: a rotation about a horizontal axis is not a
+        symmetry unless the accelerometer biases change too, by
+        $0.17$\,m/s$^2$ for $1^\circ$ (trains:
+        Proposition~\bk{prop:tiltbias}).
+  \item \exr{ex:13count}: count the unknowns of a window
+        ($15N+3L$; $135+3\times670$ in the implementation) and explain
+        why the landmarks are eliminated first (trains: the structure of
+        the sliding window).
+  \item \exr{ex:13msckf}: a feature seen in two poses gives $4-3=1$
+        constraint (the epipolar constraint) with a monocular camera,
+        and $6-3=3$ with a stereo pair (trains:
+        Proposition~\bk{prop:msckf}).
+  \item \exr{ex:13td}: the sideways error per turn for a given time
+        offset, and the clock accuracy needed (trains:
+        Proposition~\bk{prop:timeoffset}).
+\end{tight}
+\end{essexercises}

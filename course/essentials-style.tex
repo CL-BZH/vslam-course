@@ -1,0 +1,134 @@
+% =====================================================================
+%  essentials-style.tex -- layout of the Essentials volume, adapted from
+%  the series template (CL-BZH/math-series, template/essentials.tex) to
+%  the colours of this course's preamble (preamble.tex). Changes from the template: the
+%  colour names below, \esswords instead of \inwords (the course's "In
+%  words" box), and \essfig / \esstikz for a figure inside the volume.
+% =====================================================================
+\colorlet{bookdef}{defblue}
+\colorlet{bookaccent}{thmred}
+\colorlet{bookexample}{black!55}
+\colorlet{bookkey}{propamber}
+\colorlet{bookintuition}{wordsgreen}
+\colorlet{bookpitfall}{violet!70!black}
+\colorlet{booksummary}{black!65}
+% =====================================================================
+%  essentials.tex -- layout of the "Essentials" volume of a book of the
+%  series: definitions, statements, methods, proofs to know, classic
+%  examples, pitfalls and typical exercises, without full proofs.
+%  Canonical copy: CL-BZH/math-series, template/essentials.tex. Every
+%  book of the series uses the same file, so that the volumes look alike
+%  and can be bound together.
+%
+%  Load after packages.tex and style.tex, with
+%    \usepackage{xr-hyper}   (before packages.tex)
+%    \externaldocument[book-]{main}
+%  Every number is read from the book's main.aux, so the volume follows
+%  the book. Build the book first.
+% =====================================================================
+%  Writing rules (see also STYLE.md): one column; every box is readable on
+%  its own, in full sentences, with its setting and all its hypotheses;
+%  the book reference in the corner is a pointer, never a prerequisite.
+\usepackage{xstring}
+\newgeometry{margin=2.2cm,top=2.2cm,bottom=2.2cm,headheight=14pt}
+
+% ---------- stars --------------------------------------------------------
+% \stars{n}, n = 0..3: how important an item is.
+%   3  core: know the statement by heart (and the proof idea, if given)
+%   2  know the statement and when to use it
+%   1  know that it exists; recognise it when you meet it
+%   0  reference: look it up when you need it
+\definecolor{essstar}{RGB}{214,150,0}
+\newcommand{\stars}[1]{%
+  \ifcase#1\relax
+  \or{\color{essstar}$\bigstar$}%
+  \or{\color{essstar}$\bigstar\bigstar$}%
+  \or{\color{essstar}$\bigstar\bigstar\bigstar$}%
+  \fi}
+
+% ---------- references to the book ----------------------------------------
+% \bk{label}: the number of a result of the book (prefix book- added).
+\newcommand{\bk}[1]{\ref*{book-#1}}
+% \bkp{label}: number and page, for the corner of a box.
+% The kind of a label is shown in front of its number, so that a section,
+% a figure or an appendix is not mistaken for a result of the same number.
+\newcommand{\bkkind}[1]{\IfBeginWith{#1}{sec:}{\S}{%
+  \IfBeginWith{#1}{fig:}{Fig.~}{\IfBeginWith{#1}{app:}{App.~}{%
+  \IfBeginWith{#1}{ch:}{Ch.~}{\IfBeginWith{#1}{eq:}{Eq.~}{}}}}}}
+\newcommand{\bkp}[1]{\ifblank{#1}{}{\bkkind{#1}\ref*{book-#1},
+  p.~\pageref*{book-#1}}}
+% \exr{label}: an exercise of the book.
+\newcommand{\exr}[1]{Ex.~\ref*{book-#1}}
+
+% ---------- boxes ----------------------------------------------------------
+% Every box: a title with its stars on the left, the book reference on the
+% right.  Usage: \begin{essthm}[stars]{Title}{label} ... \end{essthm}
+\tcbset{essbox/.style={enhanced, breakable, sharp corners,
+  boxrule=0.5pt, colframe=#1, colback=#1!4!white, coltitle=white,
+  colbacktitle=#1, fonttitle=\bfseries\small, left=3pt, right=3pt,
+  top=2pt, bottom=2pt, toptitle=1pt, bottomtitle=1pt,
+  before skip=6pt, after skip=6pt}}
+\newcommand{\esstitle}[3]{#2\ifnum#1>0\ \colorbox{white}{\stars{#1}}\fi
+  \hfill\normalfont\footnotesize\bkp{#3}}
+\newtcolorbox{essdef}[3][0]{essbox=bookdef, title={\esstitle{#1}{#2}{#3}}}
+\newtcolorbox{essthm}[3][0]{essbox=bookaccent,
+  title={\esstitle{#1}{#2}{#3}}}
+\newtcolorbox{essex}[3][0]{essbox=bookexample,
+  title={\esstitle{#1}{#2}{#3}}}
+% a method: how to do something, as numbered steps
+\newtcolorbox{essmethod}[3][0]{essbox=bookkey,
+  title={Method: \esstitle{#1}{#2}{#3}}}
+% a proof worth knowing: its idea in a few lines
+\newtcolorbox{essproof}[3][0]{essbox=bookintuition,
+  title={Proof to know: \esstitle{#1}{#2}{#3}}}
+\newtcolorbox{esspitfall}{essbox=bookpitfall, title={Pitfalls}}
+\newtcolorbox{essexercises}{essbox=booksummary,
+  title={Typical exercises}}
+
+% "In words": one line of meaning under a statement (\inwords is the
+% book's box, so the one-line version is \esswords here).
+\newcommand{\esswords}[1]{\par\smallskip
+  {\color{bookintuition}\textit{In words:}} #1}
+
+% a heading inside a chapter
+% (a new page when less than 4cm remain, so that a heading is not left
+% alone at the foot of a page above a box that breaks)
+\newcommand{\esssection}[1]{\par
+  \ifdim\dimexpr\pagegoal-\pagetotal\relax<4cm\relax\newpage\fi
+  \goodbreak\medskip
+  {\color{bookaccent}\large\bfseries#1}\par\nobreak\smallskip}
+
+% \esschapter{chapter label}{title}{what to retain, in one sentence}
+\newcommand{\esschapter}[3]{%
+  \clearpage
+  \phantomsection
+  \IfBeginWith{#1}{app:}{\def\esskind{Appendix}}{\def\esskind{Chapter}}%
+  \addcontentsline{toc}{chapter}{\ref*{book-#1}\enspace #2}%
+  \markboth{\esskind~\ref*{book-#1}. #2}{\esskind~\ref*{book-#1}. #2}%
+  \noindent{\color{bookaccent}\scshape \esskind~\ref*{book-#1}}
+  \hfill{\footnotesize course p.~\pageref*{book-#1}}\par\vspace{2pt}
+  \noindent{\LARGE\bfseries\raggedright #2\par}\smallskip
+  \noindent{\color{bookaccent}\rule{\linewidth}{0.8pt}}\par
+  \noindent{\small\itshape #3}\par\medskip}
+
+% a list with little vertical space
+\newenvironment{tight}{\begin{itemize}[nosep,leftmargin=1.1em]}
+  {\end{itemize}}
+\newenvironment{steps}{\begin{enumerate}[nosep,leftmargin=1.3em,
+  label=\arabic*.]}{\end{enumerate}}
+
+% \essfig[width]{file}{caption}: a figure of the book, or a small drawing,
+% inside the flow of a chapter (not floating), with a short caption.
+\newcommand{\essfig}[3][0.8\linewidth]{\par\medskip\noindent
+  \begin{minipage}{\linewidth}\centering
+  \includegraphics[width=#1]{#2}\par\smallskip
+  \begin{minipage}{0.9\linewidth}\small\itshape #3\end{minipage}
+  \end{minipage}\par\medskip}
+% \esstikz{tikz code}{caption}: the same for a TikZ drawing.
+\newcommand{\esstikz}[2]{\par\medskip\noindent
+  \begin{minipage}{\linewidth}\centering #1\par\smallskip
+  \begin{minipage}{0.9\linewidth}\small\itshape #2\end{minipage}
+  \end{minipage}\par\medskip}
+
+% pages are not stretched to a flush bottom
+\raggedbottom
