@@ -14,6 +14,12 @@ gauge, extracts uncertainties from the same computation, and then fixes
 the flaw that Chapter~\ref{ch:vo} uncovered in our VO: keyframe map
 points treated as exact.
 
+A word on notation. From here on $F$ is again the cost of
+Chapter~\ref{ch:nls}, $H$ the Gauss--Newton matrix, and $U$, $V$, $W$
+the blocks of $H$ defined in \cref{prop:arrow}; they are no longer the
+fundamental matrix, the homography and the matrices of the singular
+value decomposition of Chapter~\ref{ch:twoview}.
+
 \section{The problem}
 
 \begin{definition}{Bundle adjustment}{ba}
@@ -131,19 +137,26 @@ system whose size is set by the cameras alone, and whose sparsity is the
 \emph{covisibility graph} --- which keyframes see common points. On the
 right of \cref{fig:structure}, the dense solve is faster for a hundred
 points, but its cost grows with the cube of the number of points, and at
-1\,600 points it is already twenty times slower than the whole Schur
-pipeline, which grows linearly. Large systems also solve
+1\,600 points it is already several tens of times slower than the whole
+Schur pipeline, which grows linearly (the exact factor depends on the
+machine). Large systems also solve
 \eqref{eq:rcs} with a sparse Cholesky factorisation or with
 preconditioned conjugate gradients; Ceres calls these
 \code{SPARSE\_SCHUR} and \code{ITERATIVE\_SCHUR}.
 \end{inwords}
 
 \section{The gauge}
+\label{sec:gauge}
 
 By \cref{prop:gauge}, the BA cost is unchanged when all cameras and
 points are moved by a common rigid motion, and also by a common scale
 when the observations are monocular. $H$ is then singular, with a null
-space of dimension 6 (stereo) or 7 (monocular), and so is $S$. Three
+space of dimension at least 6 (stereo) or 7 (monocular), and so is $S$
+when $V\succ0$: if $H(\vect\delta_c,\vect\delta_p)=\vect0$ with
+$(\vect\delta_c,\vect\delta_p)\neq\vect0$, the second block row gives
+$\vect\delta_p=-V^{-1}W\T\vect\delta_c$, so $\vect\delta_c\neq\vect0$
+(otherwise $\vect\delta_p=\vect0$ too), and the first block row gives
+$U\vect\delta_c-WV^{-1}W\T\vect\delta_c=S\vect\delta_c=\vect0$. Three
 remedies are in use:
 \begin{itemize}[nosep]
 \item \emph{fix variables}: hold the first camera constant (removing 6
@@ -152,8 +165,15 @@ remedies are in use:
 \item \emph{add a prior} on the first pose, which makes the problem
   well posed without freezing anything;
 \item \emph{let the damping handle it}: LM's $\lambda D$ makes the
-  system invertible and the solver simply does not move along the null
-  directions --- this works, but covariances are then meaningless.
+  system invertible, and the step $\vect\delta$ is then $D$-orthogonal
+  to every null direction $\vect{n}$ of $H$, i.e.\ $\vect{n}\T D
+  \vect\delta=0$ (orthogonal in the usual sense when $D=I$). Indeed
+  $H\vect{n}=\vect0$ means $\norm{J\vect{n}}^2=\vect{n}\T H\vect{n}=0$,
+  so $J\vect{n}=\vect0$ and $\vect{n}\T\vect{g}=(J\vect{n})\T\vect{r}=0$;
+  multiplying $(H+\lambda D)\vect\delta=-\vect{g}$ by $\vect{n}\T$ leaves
+  $\lambda\,\vect{n}\T D\vect\delta=0$. This works, but the gauge is
+  then decided by the starting values and the damping, not by the data,
+  and covariances are meaningless.
 \end{itemize}
 Our solver fixes cameras listed in \code{BAProblem.fixed}; the notebook
 counts the zero eigenvalues of $H$ in each case (6, 7, then 0 or 1).
@@ -175,14 +195,27 @@ where $W_{\cdot j}$ stacks the blocks $W_{ij}$ of the cameras.
 \end{proposition}
 
 \begin{proof}
-The covariance is $H^{-1}$. For a symmetric positive definite block
-matrix, one checks by multiplication that
-\[
+The covariance is $H^{-1}$. With the gauge fixed $H\succ0$, hence
+$V\succ0$ and $S\succ0$ (Exercise~\ref{ex:8pd}), and
+\begin{equation}\label{eq:blockinv}
 \begin{pmatrix}U&W\\W\T&V\end{pmatrix}^{-1}=
 \begin{pmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+V^{-1}W\T
 S^{-1}WV^{-1}\end{pmatrix}.
-\]
-The top-left block gives the cameras. The bottom-right block is block
+\end{equation}
+To check it, multiply $H$ by the right-hand side, block by block, using
+$U-WV^{-1}W\T=S$. First row of $H$:
+\begin{align*}
+US^{-1}-WV^{-1}W\T S^{-1}&=(U-WV^{-1}W\T)S^{-1}=I,\\
+-US^{-1}WV^{-1}+WV^{-1}+WV^{-1}W\T S^{-1}WV^{-1}
+&=-(U-WV^{-1}W\T)S^{-1}WV^{-1}+WV^{-1}=0 .
+\end{align*}
+Second row of $H$:
+\begin{align*}
+W\T S^{-1}-VV^{-1}W\T S^{-1}&=0,\\
+-W\T S^{-1}WV^{-1}+VV^{-1}+VV^{-1}W\T S^{-1}WV^{-1}&=I .
+\end{align*}
+The product is the identity. The top-left block of \eqref{eq:blockinv} gives
+the cameras. The bottom-right block is block
 diagonal plus a low-rank term; its $j$-th diagonal block is the formula
 stated, since $V^{-1}$ is block diagonal.
 \end{proof}
@@ -192,17 +225,20 @@ A point's uncertainty has two parts: what its own observations say
 about it with the cameras held exact ($V_j^{-1}$), plus the uncertainty
 of the cameras, carried to the point through $W$. The second part is
 what the VO of Chapter~\ref{ch:vo} ignored. \Cref{fig:covariance} checks
-both formulas against Monte Carlo: the camera ellipses match the cloud,
-and point standard deviations agree within about 30\,\% over two orders
-of magnitude, the largest discrepancies being for points seen by a
-single camera, where the problem is the least linear.
+both formulas against Monte Carlo, for one scene and 200 draws of the
+measurement noise: the camera ellipses match the cloud; the standard
+deviations of the points seen by two cameras or more (2 to 8\,cm) agree
+within 10\,\%, and those of the points seen by a single camera (0.3 to
+1\,m, a depth resting on one 12\,cm baseline) within about 20\,\%, the
+largest discrepancy being for the most uncertain point, where the
+first-order approximation is the least accurate.
 \end{inwords}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch08_covariance.pdf}
 \caption{Six stereo cameras, 80 points, 0.5\,px noise, first camera
-fixed; 200 noise draws. Left: position error of the last camera, with
+fixed; one scene, 200 noise draws. Left: position error of the last camera, with
 the 1, 2 and 3$\sigma$ ellipses of $(S^{-1})_{66}$. Right: per-point
 standard deviation, predicted by \cref{prop:bacov} versus Monte Carlo,
 coloured by the number of cameras that see the point.}
@@ -249,7 +285,9 @@ in the legend, the relative pose error over 5\,m.}
 \end{figure}
 
 \Cref{fig:bavo} is the answer to Chapter~\ref{ch:vo}'s puzzle. Over three
-runs of the garden: RMS error 39\,cm for the keyframe VO, 12.6\,cm for
+runs of the garden (three draws of the measurement noise, seeds 1 to 3;
+\cref{fig:vo} showed a fourth one, seed 0, with 32 and 11\,cm): RMS
+error 39\,cm for the keyframe VO, 12.6\,cm for
 frame-to-frame, and 3.4\,cm with the local BA; relative pose error over
 5\,m 1.35\,\%, 0.61\,\% and 0.20\,\%. The same data, the same front-end,
 the same localisation; the only difference is that map points are now
@@ -356,8 +394,11 @@ a $3\times3$ $B_{ij}$ of rank 3 (the disparity measures the depth), so
 $V_j\succ0$ already with one camera.
 
 \textbf{8.4.} Without a fixed keyframe the window has a 6-dimensional
-gauge freedom (\cref{prop:gauge}): $S$ is singular and, with damping,
-the whole window may slide by an arbitrary small rigid motion at every
+gauge freedom (\cref{prop:gauge}): $S$ is singular. With damping the
+system can still be solved, but the position of the window is then
+decided by the starting values and the damping, not by the data (the
+step is only $D$-orthogonal to the gauge directions, \cref{sec:gauge}), and
+the whole window may slide by a small rigid motion at every
 optimisation --- a drift with no cause. Fixing the oldest keyframe
 removes it and ties the window to the past. The price: that keyframe's
 own error is never corrected again, so drift is reduced, not abolished;

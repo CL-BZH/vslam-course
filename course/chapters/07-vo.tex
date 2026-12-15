@@ -16,7 +16,9 @@ why it drifts. That drift, and its causes, set the agenda of Part~III.
 \begin{definition}{Perspective-$n$-Point}{pnp}
 Given $n$ world points $\vect{X}_i$ and their normalised images
 $\vect{x}_i$, find $T_{cw}=(R,\vect{t})$ with $\tilde{\vect{x}}_i\sim
-R\vect{X}_i+\vect{t}$ for all $i$.
+R\vect{X}_i+\vect{t}$ for all $i$. (From here on a map point in world
+coordinates is written $\vect{X}$; it is the $\p_w$ of
+Chapter~\ref{ch:cameras}.)
 \end{definition}
 
 The pose has six degrees of freedom and each point gives two equations,
@@ -25,28 +27,32 @@ more points we can afford a linear method.
 
 \begin{proposition}{Linear PnP}{pnpdlt}
 Write $P=[R\ \vect{t}]$ with rows $\vect{p}^{k\mathsf T}$, $k=1,2,3$,
-and $\tilde{\vect{X}}=(\vect{X},1)$. Each correspondence gives the two
-linear equations
+$\tilde{\vect{X}}=(\vect{X},1)$, and $\vect{x}=(x,y)$ for the normalised
+image of $\vect{X}$. Each correspondence gives the two linear equations
 \[
-\vect{p}^{1\mathsf T}\tilde{\vect{X}}-u\,\vect{p}^{3\mathsf T}
+\vect{p}^{1\mathsf T}\tilde{\vect{X}}-x\,\vect{p}^{3\mathsf T}
 \tilde{\vect{X}}=0,\qquad
-\vect{p}^{2\mathsf T}\tilde{\vect{X}}-v\,\vect{p}^{3\mathsf T}
+\vect{p}^{2\mathsf T}\tilde{\vect{X}}-y\,\vect{p}^{3\mathsf T}
 \tilde{\vect{X}}=0
 \]
-in the twelve entries of $P$. With $n\ge6$ points in general position
-the solution is unique up to a scale $\lambda$, and $R$, $\vect{t}$ are
-recovered from $\hat P=\lambda P$ by $\lambda=\sqrt[3]{\det\hat P_{1:3}}$
+in the twelve entries of $P$; $n$ correspondences give a homogeneous
+system with a $2n\times12$ matrix $A$. If $A$ has rank 11, which
+requires $n\ge6$, the solution is unique up to a scale $\lambda$, and
+$R$, $\vect{t}$ are recovered from $\hat P=\lambda P$ by
+$\lambda=\sqrt[3]{\det\hat P_{1:3}}$
 and $R=\mathrm{nearest}(\hat P_{1:3}/\lambda)$, $\vect{t}=\hat
 P_4/\lambda$. If all the points lie on a plane, the system has a null
 space of dimension at least four and the method fails.
 \end{proposition}
 
 \begin{proof}
-$\tilde{\vect{x}}\sim P\tilde{\vect{X}}$ means $u=\vect{p}^{1\mathsf T}
+$\tilde{\vect{x}}\sim P\tilde{\vect{X}}$ means $x=\vect{p}^{1\mathsf T}
 \tilde{\vect{X}}/\vect{p}^{3\mathsf T}\tilde{\vect{X}}$ and similarly for
-$v$; clearing the denominator gives the equations, as in
-\cref{prop:dlt}. $P$ has eleven degrees of freedom up to scale, so six
-points (twelve equations) are needed in general. Since $\det(\lambda R)=
+$y$; clearing the denominator gives the equations, as in
+\cref{prop:dlt}. The entries of the true $P$ solve the system. If $A$ has
+rank 11 its null space has dimension $12-11=1$, so every solution is a
+multiple $\lambda P$ of the true one; a rank of 11 needs at least 11
+rows, hence $2n\ge11$, i.e.\ $n\ge6$. Since $\det(\lambda R)=
 \lambda^3$, the real cube root of $\det\hat P_{1:3}$ recovers $\lambda$
 with its sign; with noise $\hat P_{1:3}/\lambda$ is only close to a
 rotation, and \cref{lem:nearestrot} projects it. For the degeneracy,
@@ -56,8 +62,12 @@ corresponding unit vectors are in the null space, in addition to the
 true solution.
 \end{proof}
 
-A lawn is exactly this degenerate case, and it would be with any world
-frame, since the degeneracy is a property of the point set. The planar
+Six or more points do not guarantee the rank 11: besides the planar
+case, a few other special configurations of the points and the camera
+centre are degenerate (Hartley and Zisserman, Chapter~22, ``Degenerate
+configurations''). A lawn is exactly the planar case, and it would be
+with any world frame, since the degeneracy is a property of the point
+set. The planar
 problem is a homography problem instead: for points on the plane $Z=0$,
 $\tilde{\vect{x}}\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)\T$, which
 is the extrinsic step of Zhang's calibration (Exercise~\ref{ex:7plane}).
@@ -72,10 +82,13 @@ $s_i>0$ from the optical centre to the points satisfy
 s_i^2+s_j^2-2c_{ij}\,s_is_j=d_{ij}^2,\qquad (i,j)\in\{(1,2),(2,3),
 (1,3)\}.
 \end{equation}
-Eliminating two unknowns leads to a polynomial of degree four in the
-third, so there are at most four solutions. Each gives the points in
-the camera frame, $\vect{q}_i=s_i\vect{b}_i$, and the pose follows from
-the three pairs $(\vect{X}_i,\vect{q}_i)$ by \cref{prop:umeyama}.
+In terms of the ratios $\mu=s_2/s_1$ and $\nu=s_3/s_1$, eliminating
+$s_1$ and $\mu$ leaves one polynomial equation of degree at most four in
+$\nu$, and each of its roots $\nu>0$ with $c_{23}\nu\neq c_{12}$
+determines $(s_1,s_2,s_3)$: in general there are at most four solutions.
+Each gives the points in the camera frame, $\vect{q}_i=s_i\vect{b}_i$,
+and the pose follows from the three pairs $(\vect{X}_i,\vect{q}_i)$ by
+\cref{prop:umeyama}.
 \end{proposition}
 
 \begin{proof}
@@ -83,9 +96,42 @@ In the camera frame the centre is the origin and the $i$-th point is
 $s_i\vect{b}_i$. The distance between two points is preserved by the
 rigid motion, so $d_{ij}^2=\norm{s_i\vect{b}_i-s_j\vect{b}_j}^2$, which
 expands to \eqref{eq:p3p}: the law of cosines in the triangle formed by
-the centre and the two points. The elimination to a quartic is classical
-(Grunert, 1841); modern solvers (Kneip et al., 2011; Persson and
-Nordberg's Lambda Twist, 2018) obtain the same roots more stably.
+the centre and the two points.
+
+For the elimination (Grunert, 1841; we follow the review of Haralick,
+Lee, Ottenberg and N\"olle, 1994), put $s_2=\mu s_1$, $s_3=\nu s_1$. The
+three equations become
+\[
+s_1^2(1+\mu^2-2c_{12}\mu)=d_{12}^2,\qquad
+s_1^2(\mu^2+\nu^2-2c_{23}\mu\nu)=d_{23}^2,\qquad
+s_1^2(1+\nu^2-2c_{13}\nu)=d_{13}^2 .
+\]
+The bearings of two distinct image points are not parallel, so
+$|c_{13}|<1$ and $\gamma(\nu)=1+\nu^2-2c_{13}\nu=(\nu-c_{13})^2+1-c_{13}^2>0$.
+The third equation gives $s_1^2=d_{13}^2/\gamma(\nu)$; substituting into the
+first two,
+\[
+d_{13}^2(1+\mu^2-2c_{12}\mu)=d_{12}^2\,\gamma(\nu),\qquad
+d_{13}^2(\mu^2+\nu^2-2c_{23}\mu\nu)=d_{23}^2\,\gamma(\nu).
+\]
+Their difference contains no $\mu^2$: $d_{13}^2(1-\nu^2-2c_{12}\mu+
+2c_{23}\mu\nu)=(d_{12}^2-d_{23}^2)\,\gamma(\nu)$, that is,
+\[
+D(\nu)\,\mu=N(\nu),\qquad D(\nu)=2d_{13}^2(c_{23}\nu-c_{12}),\quad
+N(\nu)=(d_{12}^2-d_{23}^2)\,\gamma(\nu)-d_{13}^2(1-\nu^2).
+\]
+Multiplying the first of the two equations by $D^2$ and replacing
+$D\mu$ by $N$ gives
+\[
+d_{13}^2\bigl(D(\nu)^2+N(\nu)^2-2c_{12}N(\nu)D(\nu)\bigr)
+-d_{12}^2\,\gamma(\nu)\,D(\nu)^2=0 ,
+\]
+a polynomial of degree at most four in $\nu$, since $N$ and $\gamma$ have
+degree at most two and $D$ degree at most one. A root $\nu>0$ with
+$D(\nu)\neq0$ gives $\mu=N(\nu)/D(\nu)$, then $s_1=d_{13}/\sqrt{\gamma(\nu)}$,
+$s_2=\mu s_1$ and $s_3=\nu s_1$: at most one solution per root. Modern
+solvers (Kneip et al., 2011; Persson and Nordberg's Lambda Twist, 2018)
+obtain the same solutions more stably.
 \end{proof}
 
 \begin{inwords}
@@ -106,7 +152,10 @@ minimising the robust reprojection error
 T_{wc}^\star=\arg\min_{T_{wc}}\ \tfrac12\sum_j\rho\Bigl(\bigl\|\z_j-
 h(T_{wc},\vect{X}_j)\bigr\|^2_{\Sigma}\Bigr),
 \]
-where $h$ is the projection of \cref{prop:projjac} (monocular, $\z_j\in
+where $\norm{\vect{r}}_\Sigma^2=\vect{r}\T\Sigma^{-1}\vect{r}$ with
+$\Sigma$ the covariance of the measurement noise ($\Sigma=\sigma^2I$ in
+the code, $\sigma$ being the pixel noise), $h$ is the projection of
+\cref{prop:projjac} (monocular, $\z_j\in
 \R^2$) or the rectified stereo projection of \cref{def:stereo}
 ($\z_j=(u_l,v,u_r)$), and $\rho$ a robust kernel.
 \end{definition}
@@ -140,15 +189,18 @@ on a plane; P3P is unaffected.}
 deliberately minimal:
 \begin{enumerate}[nosep]
 \item At a \emph{keyframe}, triangulate every tracked feature from its
-  stereo measurement (\cref{prop:disparity}) and store the point, in
-  world coordinates, under its track identifier: the local map.
+  stereo measurement (\cref{prop:disparity}), keep it if its disparity
+  is above 1\,px and its depth between 0.3 and 20\,m, and store the
+  point, in world coordinates, under its track identifier: the local
+  map.
 \item At every new frame, collect the tracked features whose identifiers
   are in the map and localise the camera against those points: P3P in
   RANSAC, then motion-only bundle adjustment with a Cauchy kernel on the
   stereo measurements.
-\item Create a new keyframe when fewer than half of the map points are
-  still tracked as inliers, or when the camera has moved more than 1\,m
-  or turned more than $15^\circ$ since the keyframe.
+\item Create a new keyframe when fewer than half of the map points, or
+  fewer than 30 of them, are still tracked as inliers, or when the
+  camera has moved more than 1\,m or turned more than $15^\circ$ since
+  the keyframe.
 \end{enumerate}
 In a real system the tracks come from the front-end of
 Chapter~\ref{ch:features}: Lucas--Kanade between consecutive left
@@ -179,14 +231,17 @@ position error is 32\,cm for the keyframe VO and 11\,cm for the
 frame-to-frame one. That the keyframe version does \emph{worse} deserves
 an explanation, because it contradicts the usual advice. Its map is
 triangulated once, from a 12\,cm baseline, and then used unchanged for
-up to a metre of motion. By \cref{prop:disparity} a point 5\,m away has
-a depth error of 20\,cm, and every frame localised against it inherits a
+up to a metre of motion. By \cref{prop:disparity}, with a disparity
+that combines two independent pixel errors ($\sigma_\delta=\sqrt2\times
+0.5$\,px, as in \cref{prop:parallax}) and $f_x=459$\,px, a point 5\,m
+away has a depth error $\sigma_Z=25\times0.71/(459\times0.12)\approx
+0.3$\,m, and every frame localised against it inherits a
 bias that grows with the distance from the keyframe and is the same for
 all those frames. The frame-to-frame version re-triangulates at every
 frame; its map errors are drawn afresh each time and partly cancel.
 
 The usual advice is not wrong, though. Let the mower stand still, with
-long-lived tracks (\cref{fig:drift}, right): the frame-to-frame VO adds
+long-lived tracks (\cref{fig:vodrift}, right): the frame-to-frame VO adds
 a little noise at every frame and drifts by 4\,cm in 20\,s without
 moving, whereas the keyframe VO keeps its map and stays put. A mower
 stops often --- to turn, to empty its basket, to let someone pass. The
@@ -210,9 +265,13 @@ step lengths alone give a longitudinal error growing like $\sigma_L
 \end{proposition}
 
 \begin{proof}
-The lateral displacement is $y_n=\sum_{i=1}^nL\sin\varphi_i\approx L
-\sum_{i=1}^n\varphi_i=L\sum_{i=1}^n\sum_{j=1}^i\epsilon_j=L\sum_{j=1}^n
-(n-j+1)\epsilon_j$. The $\epsilon_j$ are independent, so
+The lateral displacement is, to first order in the $\varphi_i$,
+\[
+y_n=\sum_{i=1}^nL\sin\varphi_i\approx L\sum_{i=1}^n\varphi_i
+=L\sum_{i=1}^n\sum_{j=1}^i\epsilon_j=L\sum_{j=1}^n(n-j+1)\,\epsilon_j ,
+\]
+because $\epsilon_j$ appears in $\varphi_i$ for the $n-j+1$ indices
+$i=j,\dots,n$. The $\epsilon_j$ are independent, so
 $\operatorname{Var}y_n=L^2\sigma^2\sum_{j=1}^n(n-j+1)^2=L^2\sigma^2
 \sum_{m=1}^nm^2$, and $\sum_{m=1}^nm^2=n(n+1)(2n+1)/6$. The longitudinal
 statement is the variance of a sum of $n$ independent errors.
@@ -223,7 +282,7 @@ Errors in position add up like a random walk, growing as the square
 root of the distance. Errors in heading are worse: each one turns every
 later step, and their effect grows as the distance to the power $3/2$ ---
 the banana of Chapter~\ref{ch:rigid} in another guise. The VO of
-\cref{fig:drift} (left) grows roughly linearly, between the two laws,
+\cref{fig:vodrift} (left) grows roughly linearly, between the two laws,
 because its heading is not a pure random walk: distant landmarks (the
 house, the trees) observe the orientation directly
 (\cref{prop:projjac}: rotation moves every pixel, whatever its depth).
@@ -239,10 +298,11 @@ with reference power laws. Right: position error while the mower
 stands still for 20\,s, with tracks that last (survival 0.999 per
 frame): the keyframe VO stays at its noise level, the frame-to-frame VO
 drifts.}
-\label{fig:drift}
+\label{fig:vodrift}
 \end{figure}
 
 \section{Measuring drift}
+\label{sec:measuredrift}
 
 An estimated trajectory and the true one are expressed in frames that
 need not agree: the VO fixes its gauge with its first pose
@@ -250,14 +310,18 @@ need not agree: the VO fixes its gauge with its first pose
 own. Comparing them therefore starts with an alignment.
 
 \begin{proposition}{Optimal alignment}{umeyama}
-For points $\vect{e}_i$ (estimate) and $\vect{g}_i$ (truth), $i=1,\dots,
-n$, with centroids $\bar{\vect{e}},\bar{\vect{g}}$ and centred versions
-$\vect{E}_i$, $\vect{G}_i$, the similarity minimising $\sum_i\norm{
-\vect{g}_i-(sR\vect{e}_i+\vect{t})}^2$ is
+Let $\vect{a}_i$ (estimate) and $\vect{a}^\ast_i$ (truth), $i=1,\dots,
+n$, be points with centroids $\bar{\vect{a}}=\frac1n\sum_i\vect{a}_i$,
+$\bar{\vect{a}}^\ast=\frac1n\sum_i\vect{a}^\ast_i$ and centred versions
+$\vect{\alpha}_i=\vect{a}_i-\bar{\vect{a}}$, $\vect{\alpha}^\ast_i=
+\vect{a}^\ast_i-\bar{\vect{a}}^\ast$. The similarity (scale $s>0$,
+rotation $R$, translation $\vect{t}$) minimising $\sum_i\norm{
+\vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}^2$ is
 \[
-R=\mathrm{nearest}\Bigl(C\Bigr),\ \ C=\sum_i\vect{G}_i\vect{E}_i\T,\qquad
-s=\frac{\tr(R\T C)}{\sum_i\norm{\vect{E}_i}^2},\qquad
-\vect{t}=\bar{\vect{g}}-sR\bar{\vect{e}},
+R=\mathrm{nearest}\Bigl(C\Bigr),\ \ C=\sum_i\vect{\alpha}^\ast_i
+\vect{\alpha}_i\T,\qquad
+s=\frac{\tr(R\T C)}{\sum_i\norm{\vect{\alpha}_i}^2},\qquad
+\vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}},
 \]
 where $\mathrm{nearest}$ is the projection of \cref{lem:nearestrot}. For
 a rigid alignment, set $s=1$.
@@ -265,19 +329,21 @@ a rigid alignment, set $s=1$.
 
 \begin{proof}
 For fixed $(s,R)$ the cost is a convex quadratic in $\vect{t}$, whose
-gradient vanishes at $\vect{t}=\bar{\vect{g}}-sR\bar{\vect{e}}$.
-Substituting, the cost becomes $\sum_i\norm{\vect{G}_i-sR\vect{E}_i}^2=
-\sum_i\norm{\vect{G}_i}^2-2s\tr(R\T C)+s^2\sum_i\norm{\vect{E}_i}^2$,
-using $\sum_i\vect{G}_i\T R\vect{E}_i=\tr(R\T C)$ and $\norm{R
-\vect{E}_i}=\norm{\vect{E}_i}$. For any $s>0$ it is minimised by the
+gradient vanishes at $\vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}}$.
+Substituting, the cost becomes $\sum_i\norm{\vect{\alpha}^\ast_i-sR
+\vect{\alpha}_i}^2=\sum_i\norm{\vect{\alpha}^\ast_i}^2-2s\tr(R\T C)+s^2
+\sum_i\norm{\vect{\alpha}_i}^2$, using $\sum_i\vect{\alpha}_i^{\ast
+\mathsf T}R\vect{\alpha}_i=\tr(R\T C)$ and $\norm{R\vect{\alpha}_i}=
+\norm{\vect{\alpha}_i}$. For any $s>0$ it is minimised by the
 rotation maximising $\tr(R\T C)$, which is the nearest rotation to $C$
 (proof of \cref{lem:nearestrot}). Then it is a quadratic in $s$,
 minimised at the value given.
 \end{proof}
 
 \begin{definition}{ATE and RPE}{atrpe}
-The \emph{absolute trajectory error} is the RMS of $\norm{\vect{g}_i-(s
-R\vect{e}_i+\vect{t})}$ after the alignment of \cref{prop:umeyama}
+The \emph{absolute trajectory error} is the RMS of $\norm{\vect{a}^\ast_i
+-(sR\vect{a}_i+\vect{t})}$, for the estimated and true positions
+$\vect{a}_i$, $\vect{a}^\ast_i$, after the alignment of \cref{prop:umeyama}
 ($s=1$ for stereo or inertial systems, free for monocular ones). The
 \emph{relative pose error} over a distance $\Delta$ is, for every pair of
 poses $(i,j)$ separated by $\Delta$ metres of travel, the error
@@ -288,9 +354,11 @@ $\Delta$) and its rotation.
 
 ATE measures global consistency, the quantity that matters for a map;
 RPE measures local accuracy and is insensitive to where the drift
-happened. For our keyframe VO on the full run: 35\,cm RMS error without
-alignment, 13\,cm ATE after alignment, and an RPE of 1.8\,\% over 1\,m
-and 0.9\,\% over 20\,m (notebook, section 7).
+happened. For our keyframe VO on the full run, with another draw of
+the measurement noise than in \cref{fig:vo} (seed 1 instead of 0, which
+is why the first number is not the 32\,cm of that figure): 35\,cm RMS
+error without alignment, 13\,cm ATE after alignment, and an RPE of
+1.8\,\% over 1\,m and 0.9\,\% over 20\,m (notebook, section 7).
 
 \begin{mower}
 One per cent of drift sounds small. At a 0.6\,m cutting width the mower
@@ -322,8 +390,7 @@ a real lawn is worse); and keep keyframes, because the mower stops.
 Code & Formula\\
 \midrule
 \code{pnp.pnp\_dlt} & \cref{prop:pnpdlt}\\
-\code{pnp.p3p}, \code{pnp.pnp\_ransac} & \cref{prop:p3p} (OpenCV
-  solver), RANSAC\\
+\code{pnp.p3p}, \code{pnp.pnp\_ransac} & \cref{prop:p3p}, RANSAC\\
 \code{pnp.MonoPoseProblem}, \code{StereoPoseProblem} & \cref{def:mba},
   vectorised\\
 \code{vo.StereoVO} & the pipeline of Section 7.3\\
@@ -334,7 +401,8 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-The tests check exact linear PnP and its rank deficiency on a plane,
+\code{pnp.p3p} calls OpenCV's P3P solver. The tests check exact linear
+PnP and its rank deficiency on a plane,
 that P3P contains the truth and works on a plane, robust PnP with 40\,\%
 outliers, the vectorised pose Jacobians against finite differences, the
 similarity alignment, a zero RPE for identical trajectories, the
@@ -348,12 +416,16 @@ simulated garden, the drift law against Monte Carlo, and ATE versus RPE.
 \section*{Further reading and C++ pointers}
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
-D.~Scaramuzza and F.~Fraundorfer, ``Visual odometry'', parts I and II,
-\emph{IEEE Robotics and Automation Magazine}, 2011--2012 (the tutorial);
+D.~Scaramuzza and F.~Fraundorfer, ``Visual odometry'', part I, and
+F.~Fraundorfer and D.~Scaramuzza, part II, \emph{IEEE Robotics and
+Automation Magazine}, 2011--2012 (the tutorial);
 D.~Nist\'er, O.~Naroditsky and J.~Bergen, ``Visual odometry'', CVPR
 2004; V.~Lepetit, F.~Moreno-Noguer and P.~Fua, ``EPnP'', IJCV 2009;
 L.~Kneip, D.~Scaramuzza and R.~Siegwart, ``A novel parametrization of
-the perspective-three-point problem'', CVPR 2011; B.~K.~P.~Horn,
+the perspective-three-point problem'', CVPR 2011; M.~Persson and
+K.~Nordberg, ``Lambda Twist'', ECCV 2018; R.~M.~Haralick et al., IJCV
+1994, for a review of the classical P3P solutions since Grunert (1841);
+B.~K.~P.~Horn,
 ``Closed-form solution of absolute orientation using unit quaternions'',
 JOSA 1987, and Umeyama (1991); J.~Sturm et al.\ (TUM RGB-D, 2012) for
 ATE and RPE. In C++: OpenCV's \code{solvePnPRansac} (with
@@ -391,9 +463,13 @@ then proceed as in \code{calib.zhang\_extrinsics}: $\lambda=1/\norm{
 $ with the sign giving positive depths, $\vect{r}_3=\vect{r}_1\times
 \vect{r}_2$, and project onto $\SO3$.
 
-\textbf{7.2.} Replacing $\vect{e}_i$ by $Q\vect{e}_i+\vect{c}$ replaces
-the optimal $(R,\vect{t})$ by $(RQ\T,\vect{t}-RQ\T\vect{c})$, which gives
-the same aligned points $R\vect{e}_i+\vect{t}$, hence the same errors.
+\textbf{7.2.} Replacing $\vect{a}_i$ by $Q\vect{a}_i+\vect{c}$ (with
+$Q\in\SO3$) replaces the optimal $(R,\vect{t})$ by $(RQ\T,\vect{t}-RQ\T
+\vect{c})$: the map $(R,\vect{t})\mapsto(RQ\T,\vect{t}-RQ\T\vect{c})$ is
+a bijection of the rigid motions that preserves the cost, since
+$RQ\T(Q\vect{a}_i+\vect{c})+\vect{t}-RQ\T\vect{c}=R\vect{a}_i+\vect{t}$.
+The aligned points $R\vect{a}_i+\vect{t}$ are the same, hence the same
+errors.
 The estimate's world frame is a gauge choice (\cref{prop:gauge}); a
 metric must not reward or punish it.
 

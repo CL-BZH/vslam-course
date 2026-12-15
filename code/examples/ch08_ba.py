@@ -32,6 +32,14 @@ from vslam.camera import look_at  # noqa: E402
 K = np.array([[458.7, 0, 367.2], [0, 457.3, 248.4], [0, 0, 1.0]])
 SIGMA = 0.5
 
+# The figures are drawn at the printed width (16 cm text width), so that
+# the font sizes below are the sizes on paper. main() applies them; the
+# notebooks, which import this module, keep their own settings.
+FIG_W = 6.3
+RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+      "lines.linewidth": 1.2}
+
 
 def synthetic_ba(n_cams: int = 8, n_pts: int = 200, noise: float = SIGMA,
                  stereo: bool = True, visible: float = 1.0, seed: int = 0,
@@ -77,38 +85,48 @@ def fig_structure(outdir: Path) -> None:
     r, A, B, _ = pb.residuals_jacobians()
     U, V, Wk, g_c, g_p = pb.normal_equations(r, A, B, np.ones(len(r)))
     S, _, _, _ = pb.schur(U, V, Wk, g_c, g_p)
-    fig, ax = plt.subplots(1, 3, figsize=(13, 4.2),
-                           gridspec_kw={"width_ratios": [1, 0.55, 1.2]})
-    ax[0].spy(np.abs(H) > 1e-9, markersize=0.8, color="0.15")
+    fig, ax = plt.subplots(1, 3, figsize=(FIG_W, 2.4),
+                           gridspec_kw={"width_ratios": [1, 0.55, 1.3]})
+    ax[0].spy(np.abs(H) > 1e-9, markersize=0.4, color="0.15")
     nc = 6 * 7
     ax[0].axhline(nc - 0.5, color="tab:green", lw=0.8)
     ax[0].axvline(nc - 0.5, color="tab:green", lw=0.8)
-    ax[0].set_title("$H$: 7 free cameras | 60 points", fontsize=9)
-    ax[1].spy(np.abs(S) > 1e-9, markersize=1.5, color="0.15")
-    ax[1].set_title("reduced camera system $S$", fontsize=9)
+    ax[0].set_xlabel("$H$: 7 free cameras | 60 points")
+    ax[1].spy(np.abs(S) > 1e-9, markersize=0.8, color="0.15")
+    ax[1].set_xlabel("reduced camera system $S$")
     # timing: dense solve of H versus Schur, growing number of points
     ns = [100, 200, 400, 800, 1600, 3200]
     t_dense, t_schur = [], []
     for n in ns:
         pb, _, _ = synthetic_ba(n_cams=10, n_pts=n, visible=0.5, seed=1)
         r, A, B, _ = pb.residuals_jacobians()
+        # best of three, to be less sensitive to what else the machine does
         if n <= 1600:
             H, g = ba.dense_system(pb)
+            best = np.inf
+            for _ in range(3):
+                t0 = time.perf_counter()
+                np.linalg.solve(H, -g)
+                best = min(best, time.perf_counter() - t0)
+            t_dense.append(best)
+        best = np.inf
+        for _ in range(3):
             t0 = time.perf_counter()
-            np.linalg.solve(H, -g)
-            t_dense.append(time.perf_counter() - t0)
-        t0 = time.perf_counter()
-        U, V, Wk, g_c, g_p = pb.normal_equations(r, A, B, np.ones(len(r)))
-        S, b, Vinv, pos = pb.schur(U, V, Wk, g_c, g_p)
-        pb.back_substitute(np.linalg.solve(S, b), pos, Vinv, Wk, g_p)
-        t_schur.append(time.perf_counter() - t0)
+            U, V, Wk, g_c, g_p = pb.normal_equations(r, A, B,
+                                                     np.ones(len(r)))
+            S, b, Vinv, pos = pb.schur(U, V, Wk, g_c, g_p)
+            pb.back_substitute(np.linalg.solve(S, b), pos, Vinv, Wk, g_p)
+            best = min(best, time.perf_counter() - t0)
+        t_schur.append(best)
+    print("points", ns, "dense [s]", np.round(t_dense, 4), "Schur [s]",
+          np.round(t_schur, 4))
     ax[2].loglog(ns[:len(t_dense)], t_dense, "o-", color="tab:orange",
-                 label="dense solve of $H$ (solve only)")
+                 label="dense solve of $H$")
     ax[2].loglog(ns, t_schur, "s-", color="tab:green",
-                 label="Schur: build $S$, solve, back-substitute")
+                 label="Schur pipeline")
     ax[2].set_xlabel("number of points (10 cameras)")
     ax[2].set_ylabel("time [s]")
-    ax[2].legend(fontsize=8)
+    ax[2].legend()
     for a in ax[:2]:
         a.set_xticks([])
         a.set_yticks([])
@@ -116,23 +134,42 @@ def fig_structure(outdir: Path) -> None:
     fig.savefig(outdir / "ch08_structure.pdf")
 
 
-def fig_covariance(outdir: Path, draws: int = 200) -> None:
-    ests = []
-    pts_err = []
+def noise_draws(draws: int, n_cams: int = 6, n_pts: int = 80,
+                visible: float = 0.6, scene_seed: int = 0):
+    """Monte Carlo over the measurement noise for ONE scene.
+
+    The scene (cameras, points, visibility) is built once, without noise;
+    every draw adds fresh pixel noise to the same exact measurements and
+    solves the BA from the true values. Returns the noise-free problem
+    (at the truth, where the predicted covariances are evaluated), the
+    errors of the last camera's position (draws, 3) and of every point
+    (draws, n_pts, 3)."""
+    pb0, cams, pts = synthetic_ba(n_cams=n_cams, n_pts=n_pts,
+                                  visible=visible, seed=scene_seed,
+                                  noise=0.0, perturb=False)
+    pb0.sigma = SIGMA
+    z_exact = pb0.z.copy()
+    cam_err, pts_err = [], []
     for s in range(draws):
-        pb, cams, pts = synthetic_ba(n_cams=6, n_pts=80, visible=0.6,
-                                     seed=s)
+        rng = np.random.default_rng(1000 + s)
+        pb = ba.BAProblem(K, [T.copy() for T in cams], pts.copy(),
+                          pb0.cam_idx, pb0.pt_idx,
+                          z_exact + rng.normal(0, SIGMA, z_exact.shape),
+                          pb0.baseline, SIGMA, {0})
         res = ba.solve(pb, max_iters=20)
-        ests.append(res.cams[5][:3, 3] - cams[5][:3, 3])
+        cam_err.append(res.cams[-1][:3, 3] - cams[-1][:3, 3])
         pts_err.append(res.points - pts)
-    pb, cams, pts = synthetic_ba(n_cams=6, n_pts=80, visible=0.6, seed=0)
-    ba.solve(pb, max_iters=20)
+    return pb0, np.array(cam_err), np.array(pts_err)
+
+
+def fig_covariance(outdir: Path, draws: int = 200) -> None:
+    pb, E, pts_err = noise_draws(draws)
+    pts = pb.points
     R = pb.cams[5][:3, :3]
     C = R @ ba.camera_covariance(pb)[5][:3, :3] @ R.T
-    E = np.array(ests)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.0))
+    fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.8))
     ax[0].scatter(100 * E[:, 0], 100 * E[:, 1], s=6, color="0.5",
-                  label="Monte Carlo (200 noise draws)")
+                  label=f"Monte Carlo ({draws} noise draws)")
     w, Vv = np.linalg.eigh(C[:2, :2])
     th = np.linspace(0, 2 * np.pi, 200)
     ell = (Vv @ np.diag(np.sqrt(w)) @ np.vstack([np.cos(th), np.sin(th)]))
@@ -142,20 +179,30 @@ def fig_covariance(outdir: Path, draws: int = 200) -> None:
     ax[0].set_aspect("equal")
     ax[0].set_xlabel("x error of the last camera [cm]")
     ax[0].set_ylabel("y error [cm]")
-    ax[0].legend(fontsize=7)
+    ax[0].legend(fontsize=6.5, ncol=2, loc="lower center",
+                 bbox_to_anchor=(0.5, 1.03))
     # points: predicted std against Monte Carlo std, coloured by the
     # number of cameras that see the point
     cov = ba.point_covariance(pb)
     pred = np.sqrt(np.trace(cov, axis1=1, axis2=2))
-    mc = np.sqrt(np.sum(np.array(pts_err).var(axis=0), axis=1))
+    mc = np.sqrt(np.sum(pts_err.var(axis=0), axis=1))
     n_obs = np.bincount(pb.pt_idx, minlength=len(pts))
+    ratio = mc / pred
+    print(f"points: Monte Carlo / predicted std from {ratio.min():.2f} to "
+          f"{ratio.max():.2f}; seen by one camera: "
+          f"{ratio[n_obs == 1].min():.2f} to {ratio[n_obs == 1].max():.2f}; "
+          f"predicted std {100 * pred.min():.1f} to "
+          f"{100 * pred.max():.1f} cm")
+    print("last camera: predicted std [cm]",
+          np.round(100 * np.sqrt(np.diag(C)), 2), "Monte Carlo",
+          np.round(100 * E.std(axis=0), 2))
     sc = ax[1].scatter(100 * pred, 100 * mc, s=10, c=n_obs, cmap="Greens",
                        edgecolors="0.3", linewidths=0.3)
     lim = [100 * pred.min() * 0.8, 100 * pred.max() * 1.25]
     ax[1].plot(lim, lim, "k:", lw=0.8)
     ax[1].set_xscale("log")
     ax[1].set_yscale("log")
-    ax[1].set_xlabel("predicted position std of each point [cm]")
+    ax[1].set_xlabel("predicted std of each point [cm]")
     ax[1].set_ylabel("Monte Carlo std [cm]")
     fig.colorbar(sc, ax=ax[1], label="cameras seeing the point")
     fig.tight_layout()
@@ -190,14 +237,15 @@ def fig_vo(outdir: Path, seeds: int) -> None:
             rpes[name].append(metrics.rpe(est, gtT, 5.0)[0].mean() / 5.0)
     dist = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(gt, axis=0),
                                                          axis=1))])
-    fig, ax = plt.subplots(figsize=(8.5, 3.8))
+    # printed at 0.9 of the text width
+    fig, ax = plt.subplots(figsize=(0.9 * FIG_W, 2.8))
     for name, col in variants:
         rms = np.sqrt(np.mean(np.array(errs[name]) ** 2, axis=0))
         ax.plot(dist, 100 * rms, color=col,
                 label=f"{name}: RPE(5 m) {100 * np.mean(rpes[name]):.2f} %")
     ax.set_xlabel("distance driven [m]")
     ax.set_ylabel(f"RMS position error over {seeds} runs [cm]")
-    ax.legend(fontsize=8)
+    ax.legend()
     fig.tight_layout()
     fig.savefig(outdir / "ch08_vo.pdf")
     for name, _ in variants:
@@ -214,6 +262,7 @@ def main() -> None:
     ap.add_argument("--seeds", type=int, default=3)
     args = ap.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(RC)
     fig_structure(args.outdir)
     fig_covariance(args.outdir)
     fig_vo(args.outdir, args.seeds)

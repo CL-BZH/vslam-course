@@ -32,6 +32,14 @@ from vslam.camera import look_at  # noqa: E402
 F_PX = 500.0          # focal length used to express noise in pixels
 SIGMA_PX = 0.5
 
+# The figures are drawn at the printed width (16 cm text width), so that
+# the font sizes below are the sizes on paper. main() applies them; the
+# notebooks, which import this module, keep their own settings.
+FIG_W = 6.3
+RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+      "lines.linewidth": 1.2}
+
 
 def mower_scene(rng, relief: float, forward: float = 0.3,
                 yaw_deg: float = 3.0, n: int = 150):
@@ -101,7 +109,7 @@ def estimate_all(x1, x2, n_ground, rng):
 def fig_degeneracy(outdir: Path, trials: int) -> None:
     methods = [("eight-point", "tab:orange"), ("five-point", "tab:blue"),
                ("homography", "tab:green")]
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.9))
+    fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.8))
     rng = np.random.default_rng(0)
     reliefs = [0.0, 0.01, 0.03, 0.1, 0.3, 1.0]
     res = {m: [] for m, _ in methods}
@@ -116,12 +124,11 @@ def fig_degeneracy(outdir: Path, trials: int) -> None:
     xs = np.array(reliefs) + 0.003
     for m, col in methods:
         ax[0].semilogx(xs, res[m], "o-", color=col, ms=4, label=m)
-    ax[0].set_xlabel("relief: std of point height above the lawn [m]"
-                     " (+3 mm)")
+    ax[0].set_xlabel("relief: std of point heights [m] (+3 mm)")
     ax[0].set_ylabel("failures: rotation error > 1 deg [%]")
     ax[0].set_ylim(-3, 103)
-    ax[0].set_title("forward 30 cm, yaw 3 deg", fontsize=9)
-    ax[0].legend(fontsize=8)
+    ax[0].set_title("forward 30 cm, yaw 3 deg")
+    ax[0].legend()
 
     forwards = [0.3, 0.1, 0.03, 0.01, 0.003, 0.001]
     rot = {m: [] for m, _ in methods}
@@ -138,16 +145,18 @@ def fig_degeneracy(outdir: Path, trials: int) -> None:
             rot[m].append(np.median(er[m]))
             tra[m].append(np.nanmedian(et[m]))
     for m, col in methods[:2]:
-        ax[1].loglog(forwards, rot[m], "o-", color=col, ms=4,
-                     label=f"{m}: rotation")
-        ax[1].loglog(forwards, tra[m], "s--", color=col, ms=4,
-                     label=f"{m}: translation direction")
+        ax[1].loglog(forwards, rot[m], "o-", color=col, ms=4, label=m)
+        ax[1].loglog(forwards, tra[m], "s--", color=col, ms=4)
+    # line styles are explained once, with neutral handles
+    ax[1].plot([], [], "o-", color="0.3", ms=4, label="rotation")
+    ax[1].plot([], [], "s--", color="0.3", ms=4,
+               label="translation direction")
     ax[1].invert_xaxis()
     ax[1].set_xlabel("forward motion between the views [m]")
     ax[1].set_ylabel("median error [deg]")
-    ax[1].set_title("relief 0.3 m, yaw 3 deg: towards pure rotation",
-                    fontsize=9)
-    ax[1].legend(fontsize=7)
+    ax[1].set_title("relief 0.3 m, yaw 3 deg: towards pure rotation")
+    ax[1].set_ylim(0.05, 5e3)       # room for the legend above the data
+    ax[1].legend(ncol=2, loc="upper center", handlelength=2.6)
     fig.tight_layout()
     fig.savefig(outdir / "ch06_degeneracy.pdf")
     for m, _ in methods:
@@ -156,7 +165,7 @@ def fig_degeneracy(outdir: Path, trials: int) -> None:
 
 def fig_triangulation(outdir: Path, trials: int) -> None:
     rng = np.random.default_rng(1)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 3.9))
+    fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.6))
     Z = 5.0
     angles = np.radians([0.1, 0.3, 1, 3, 10, 30])
     med = []
@@ -180,9 +189,8 @@ def fig_triangulation(outdir: Path, trials: int) -> None:
                  label="$0.67\\,\\sqrt{2}\\,\\sigma/(f\\,\\theta)$")
     ax[0].set_xlabel("parallax angle $\\theta$ [deg]")
     ax[0].set_ylabel("median relative depth error")
-    ax[0].set_title(f"depth 5 m, {SIGMA_PX} px noise, f = {F_PX:.0f} px",
-                    fontsize=9)
-    ax[0].legend(fontsize=8)
+    ax[0].set_title(f"depth 5 m, {SIGMA_PX} px noise, f = {F_PX:.0f} px")
+    ax[0].legend()
     # forward motion: parallax of a wall 5 m ahead after moving 30 cm
     u, v = np.meshgrid(np.linspace(-0.64, 0.64, 161),
                        np.linspace(-0.48, 0.48, 121))
@@ -194,8 +202,7 @@ def fig_triangulation(outdir: Path, trials: int) -> None:
                   np.degrees(par).reshape(u.shape), levels=[0.5, 1.0, 1.5],
                   colors="k", linewidths=0.6)
     fig.colorbar(im, ax=ax[1], label="parallax [deg]")
-    ax[1].set_title("forward motion 30 cm, wall at 5 m: parallax per pixel",
-                    fontsize=9)
+    ax[1].set_title("forward 30 cm, wall at 5 m")
     ax[1].set_xlabel("$u$ [px]")
     ax[1].set_ylabel("$v$ [px]")
     fig.tight_layout()
@@ -210,6 +217,7 @@ def main() -> None:
     ap.add_argument("--trials", type=int, default=20)
     args = ap.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(RC)
     fig_degeneracy(args.outdir, args.trials)
     fig_triangulation(args.outdir, args.trials)
     print("figures written to", args.outdir)

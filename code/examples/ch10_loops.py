@@ -32,6 +32,14 @@ from vslam import sim, vo  # noqa: E402
 SIGMA = 0.5
 SIG_T, SIG_R = 0.02, 0.004      # odometry factors (Chapter 9)
 
+# The figures are drawn at the printed width (16 cm text width), so that
+# the font sizes below are the sizes on paper. main() applies them; the
+# notebooks, which import this module, keep their own settings.
+FIG_W = 6.3
+RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+      "lines.linewidth": 1.2}
+
 
 def train_vocabulary(k: int = 500, seed: int = 99) -> bow.Vocabulary:
     """Learn the vocabulary (and idf) on a DIFFERENT garden, as a real
@@ -113,6 +121,7 @@ def main() -> None:
     args = ap.parse_args()
     out = args.outdir
     out.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(RC)
 
     voc = train_vocabulary()
     world, S, kfr, desc, P, G, sets = garden_keyframes()
@@ -134,13 +143,12 @@ def main() -> None:
     V = np.array([k.bow for k in dets["tf-idf"].kfs])
     Sm = bow.score_matrix(V)
     np.fill_diagonal(Sm, np.nan)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.6))
+    fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.9))
     im0 = ax[0].imshow(Sm, cmap="Greens")
-    ax[0].set_title("bag-of-words score $s(i, j)$ (tf-idf)", fontsize=9)
+    ax[0].set_title("bag-of-words score (tf-idf)")
     fig.colorbar(im0, ax=ax[0], fraction=0.046)
     im1 = ax[1].imshow(shared, cmap="Greys", vmax=150)
-    ax[1].set_title("structure landmarks seen by both keyframes",
-                    fontsize=9)
+    ax[1].set_title("structure landmarks seen by both")
     fig.colorbar(im1, ax=ax[1], fraction=0.046)
     for a in ax:
         a.set_xlabel("keyframe $j$")
@@ -150,7 +158,8 @@ def main() -> None:
 
     # ---------------------------------------------------- precision/recall
     ths = np.linspace(0.2, 1.2, 41)
-    fig, ax = plt.subplots(figsize=(7, 4))
+    # printed at 0.75 of the text width
+    fig, ax = plt.subplots(figsize=(0.75 * FIG_W, 2.8))
     for (name, d), col in zip(dets.items(), ["tab:green", "tab:orange"]):
         p, r = pr_curve(best_candidates(d), shared, positives, ths)
         ax.plot(r, p, "-", color=col, label=f"best BoW candidate, {name}")
@@ -167,20 +176,20 @@ def main() -> None:
     js = {c.j for c, g in zip(found, good) if g}
     print(f"after verification: precision {np.mean(good):.2f}, "
           f"recall {len(js) / positives:.2f}")
-    ax.plot(len(js) / positives, np.mean(good), "*", ms=12,
+    ax.plot(len(js) / positives, np.mean(good), "*", ms=10,
             color="tab:blue", label="after geometric verification")
     ax.set_xlabel("recall (keyframes with a true loop, found)")
     ax.set_ylabel("precision")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1.02)
-    ax.legend(fontsize=8, loc="lower left")
+    ax.legend(loc="lower left")
     fig.tight_layout()
     fig.savefig(out / "ch10_pr.pdf")
 
     # ---------------------------------------------------- pose graph
     # two gardens: the default fence (40 picket prototypes, 4 % personal
     # bits) and a strongly aliased one (5 prototypes, 2 %)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 6.2))
+    fig, axes = plt.subplots(1, 2, figsize=(FIG_W, 4.6))
     for ax, (nf, pers) in zip(axes, [(40, 0.04), (5, 0.02)]):
         if nf == 40:
             res = (world, kfr, P, G, det, found, err)
@@ -213,11 +222,11 @@ def main() -> None:
         ax.plot([], [], color="tab:blue", lw=0.6,
                 label=f"{(~wrong).sum()} correct loops")
         ax.plot([], [], color="tab:red", lw=1.2,
-                label=f"{wrong.sum()} wrong loops (error > 0.5 m)")
+                label=f"{wrong.sum()} wrong loops (> 0.5 m)")
         ax.plot(g[:, 0], g[:, 1], "k", lw=2, label="truth")
         for X, col, lab in [(P_, "tab:orange", "VO keyframes"),
-                            (Q_l2, "0.4", "pose graph, least squares"),
-                            (Q, "tab:green", "pose graph, Cauchy")]:
+                            (Q_l2, "0.4", "least squares"),
+                            (Q, "tab:green", "Cauchy kernel")]:
             p = np.array([T[:3, 3] for T in X])
             ax.plot(p[:, 0], p[:, 1], ".-", color=col, ms=2, lw=0.8,
                     label=f"{lab}: RMS {100 * rms(X, G_):.1f} cm")
@@ -227,9 +236,8 @@ def main() -> None:
         ax.set_xlabel("x [m]")
         ax.set_ylabel("y [m]")
         ax.set_title(f"fence: {nf} picket prototypes, "
-                     f"{100 * pers:.0f} % personal bits", fontsize=9)
-        ax.legend(fontsize=7, loc="upper center", ncol=2,
-                  bbox_to_anchor=(0.5, -0.12))
+                     f"{100 * pers:.0f} % personal bits")
+        ax.legend(loc="upper center", ncol=1, bbox_to_anchor=(0.5, -0.17))
         # are the inlier matches of the wrong loops wrong?
         right = [np.mean(kf_[c.i].landmark[c.pairs[:, 0]]
                          == kf_[c.j].landmark[c.pairs[:, 1]])
@@ -250,7 +258,8 @@ def main() -> None:
         print(f"    temporal consistency keeps {len(cons)} loops, "
               f"{sum(cons)} wrong")
     fig.tight_layout()
-    fig.savefig(out / "ch10_loops.pdf")
+    # the legends sit below the axes: crop to what is drawn
+    fig.savefig(out / "ch10_loops.pdf", bbox_inches="tight")
 
     print("figures written to", out)
 

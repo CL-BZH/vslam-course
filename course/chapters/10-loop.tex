@@ -44,11 +44,12 @@ contains.
 
 \begin{definition}{Visual vocabulary}{vocab}
 A vocabulary is a set of $k$ binary strings $\vect{c}_1,\dots,
-\vect{c}_k\in\{0,1\}^n$, the \emph{words}. It quantises a descriptor
-$\vect{d}$ to the index of its nearest word, $q(\vect{d})=
-\arg\min_w d_H(\vect{d},\vect{c}_w)$, with $d_H$ the Hamming distance.
-The set of descriptors with the same word is a Voronoi cell of
-$\{0,1\}^n$.
+\vect{c}_k\in\{0,1\}^B$ of $B$ bits, the \emph{words}. It quantises a
+descriptor $\vect{d}$ to the index of its nearest word, $q(\vect{d})=
+\arg\min_w d_H(\vect{d},\vect{c}_w)$ (the smallest such index when
+several words are at the same distance), with $d_H$ the Hamming
+distance. The set of descriptors with the same word is a Voronoi cell
+of $\{0,1\}^B$.
 \end{definition}
 
 The words are learnt offline by clustering a large set of training
@@ -56,19 +57,23 @@ descriptors. For real-valued descriptors this is $k$-means; for binary
 ones the mean is replaced by a bitwise majority vote.
 
 \begin{proposition}{$k$-majority}{kmaj}
-Let $\vect{d}_1,\dots,\vect{d}_N\in\{0,1\}^n$, and consider the cost
+Let $\vect{d}_1,\dots,\vect{d}_N\in\{0,1\}^B$, and consider the cost
 \begin{equation}\label{eq:kmajcost}
 C(\vect{c}_{1:k},\ell)=\sum_{a=1}^N d_H\bigl(\vect{d}_a,
 \vect{c}_{\ell(a)}\bigr)
 \end{equation}
-of centres $\vect{c}_w$ and labels $\ell(a)\in\{1,\dots,k\}$.
+of centres $\vect{c}_w$ and labels $\ell(a)\in\{1,\dots,k\}$. Write
+$[\mathcal{S}]$ for the number that is $1$ if the statement
+$\mathcal{S}$ is true and $0$ otherwise.
 \begin{enumerate}[nosep]
 \item For a fixed cluster $A=\{a:\ell(a)=w\}$, the bitwise majority
   $c_{w,b}=[\,|\{a\in A:d_{a,b}=1\}|>|A|/2\,]$ minimises $\sum_{a\in A}
-  d_H(\vect{d}_a,\vect{c})$ over $\vect{c}\in\{0,1\}^n$.
-\item Alternating the assignment $\ell(a)=q(\vect{d}_a)$ and the
-  majority update never increases $C$, and the algorithm reaches a
-  fixed point in finitely many steps.
+  d_H(\vect{d}_a,\vect{c})$ over $\vect{c}\in\{0,1\}^B$.
+\item Alternating the assignment of every descriptor to a nearest
+  centre and the majority update never increases $C$. If moreover, on a
+  tie, a descriptor keeps its current label and a centre bit keeps its
+  current value, the algorithm reaches a fixed point in finitely many
+  steps.
 \end{enumerate}
 \end{proposition}
 
@@ -86,11 +91,14 @@ does not increase. With the labels fixed, $C$ is a sum over clusters,
 and by part~1 the majority minimises each; an empty cluster contributes
 nothing whatever its centre, so re-seeding it does not change $C$.
 Hence $C$ is non-increasing. It takes values in the non-negative
-integers, so it can strictly decrease only finitely many times;
-if ties are broken consistently (keep the current label and the current
-bit), an iteration that does not decrease $C$ changes nothing, which is
-a fixed point. (\code{bow.kmajority} sets a tied bit to $0$ and simply
-runs a fixed number of iterations.)
+integers, so it can strictly decrease only finitely many times. With
+the tie rule of the statement, a label changes only when a strictly
+nearer centre exists and a bit only when the other value is strictly
+cheaper, so an iteration that changes anything decreases $C$ strictly;
+after finitely many iterations nothing changes any more, which is a
+fixed point. (\code{bow.kmajority} uses other tie rules --- the nearest
+centre of smallest index, a tied bit set to $0$ --- and simply runs a
+fixed number of iterations.)
 \end{proof}
 
 Like $k$-means, $k$-majority finds a local minimum that depends on the
@@ -107,12 +115,14 @@ uses a flat vocabulary of 500.
 Let image $I$ have $n_I$ descriptors, $n_{I,w}$ of which quantise to
 word $w$, and let $N_w$ of the $N$ training images contain $w$. The
 \emph{term frequency} is $\mathrm{tf}_{I,w}=n_{I,w}/n_I$, the
-\emph{inverse document frequency} $\mathrm{idf}_w=\log(N/N_w)$, and the
-bag-of-words vector of $I$ is
+\emph{inverse document frequency} $\mathrm{idf}_w=\log(N/\max(N_w,1))$
+(the maximum only serves for a word that no training image contains),
+and the bag-of-words vector of $I$ is
 \begin{equation}\label{eq:tfidf}
-\vect{v}_I=\frac{\vect{u}}{\norm{\vect{u}}_1},\qquad
-u_w=\mathrm{tf}_{I,w}\,\mathrm{idf}_w .
+\vect{h}_I=\frac{\vect{u}}{\norm{\vect{u}}_1},\qquad
+u_w=\mathrm{tf}_{I,w}\,\mathrm{idf}_w ,
 \end{equation}
+with $\vect{h}_I=\vect0$ in the exceptional case $\vect{u}=\vect0$.
 \end{definition}
 
 A word present in every training image has $\mathrm{idf}=0$: seeing it
@@ -122,32 +132,33 @@ the training set: rare words carry more information, and they get more
 weight.
 
 \begin{proposition}{The $L_1$ score}{lonescore}
-For vectors $\vect{v},\vect{w}\ge0$ with $\norm{\vect{v}}_1=
-\norm{\vect{w}}_1=1$, the DBoW2 score
+For vectors $\vect{h},\vect{h}'\in\R^k$ with non-negative entries $h_w$,
+$h'_w$ and $\norm{\vect{h}}_1=
+\norm{\vect{h}'}_1=1$, the DBoW2 score
 \begin{equation}\label{eq:score}
-s(\vect{v},\vect{w})=1-\tfrac12\norm{\vect{v}-\vect{w}}_1
-=\sum_{k}\min(v_k,w_k)
+\beta(\vect{h},\vect{h}')=1-\tfrac12\norm{\vect{h}-\vect{h}'}_1
+=\sum_{w}\min(h_w,h'_w)
 \end{equation}
-lies in $[0,1]$; it equals $1$ if and only if $\vect{v}=\vect{w}$, and
-$0$ if and only if $\vect{v}$ and $\vect{w}$ have no non-zero entry in
+lies in $[0,1]$; it equals $1$ if and only if $\vect{h}=\vect{h}'$, and
+$0$ if and only if $\vect{h}$ and $\vect{h}'$ have no non-zero entry in
 common. Only the words present in both images contribute to it.
 \end{proposition}
 
 \begin{proof}
-For reals $a,b$, $|a-b|=a+b-2\min(a,b)$. Summing over $k$ and using
-$\sum v_k=\sum w_k=1$ gives $\norm{\vect{v}-\vect{w}}_1=2-2\sum_k
-\min(v_k,w_k)$, which is \eqref{eq:score}. Each $\min(v_k,w_k)$ lies in
-$[0,v_k]$, so $0\le s\le\sum v_k=1$. The score
-is $1$ iff $\min(v_k,w_k)=v_k$ for all $k$, i.e.\ $\vect{w}\ge\vect{v}$
-entrywise; since both sum to $1$, this forces $\vect{v}=\vect{w}$. It is
-$0$ iff every $\min(v_k,w_k)$ vanishes, i.e.\ no word has non-zero weight
+For reals $a,b$, $|a-b|=a+b-2\min(a,b)$. Summing over the words $w$ and using
+$\sum_wh_w=\sum_wh'_w=1$ gives $\norm{\vect{h}-\vect{h}'}_1=2-2\sum_w
+\min(h_w,h'_w)$, which is \eqref{eq:score}. Each $\min(h_w,h'_w)$ lies in
+$[0,h_w]$, so $0\le\beta\le\sum_wh_w=1$. The score
+is $1$ iff $\min(h_w,h'_w)=h_w$ for all $w$, i.e.\ $\vect{h}'\ge\vect{h}$
+entrywise; since both sum to $1$, this forces $\vect{h}=\vect{h}'$. It is
+$0$ iff every $\min(h_w,h'_w)$ vanishes, i.e.\ no word has non-zero weight
 in both. A word absent from either image has $\min=0$.
 \end{proof}
 
 The last property is what makes retrieval fast. An \emph{inverted
 index} stores, for each word, the list of keyframes containing it with
 their weights. To score a query one walks only the lists of the query's
-words and accumulates $\min(v_k,w_k)$ per keyframe: keyframes sharing no
+words and accumulates $\min(h_w,h'_w)$ per keyframe: keyframes sharing no
 word with the query are never touched. (\code{vslam/bow.py} uses dense
 vectors for clarity; with 153 keyframes and 500 words that is fast
 enough.)
@@ -156,7 +167,7 @@ Raw scores are hard to threshold: the score between two views of the
 same place depends on how textured the place is and how fast the camera
 moves. DBoW2 normalises by the score of the query with its predecessor,
 \begin{equation}\label{eq:normscore}
-\eta(j,i)=\frac{s(\vect{v}_j,\vect{v}_i)}{s(\vect{v}_j,\vect{v}_{j-1})},
+\eta(j,i)=\frac{\beta(\vect{h}_j,\vect{h}_i)}{\beta(\vect{h}_j,\vect{h}_{j-1})},
 \end{equation}
 the score one can expect for ``the same place'' here and now. A
 candidate with $\eta$ near or above $1$ looks as much like $I_j$ as
@@ -188,11 +199,11 @@ everywhere is called \emph{perceptual aliasing}, and it is the main
 enemy of place recognition outdoors.
 
 \begin{lemma}{Distance between perturbed strings}{hamperturb}
-Let $\vect{d},\vect{d}'\in\{0,1\}^n$ be obtained from the same string by
+Let $\vect{d},\vect{d}'\in\{0,1\}^B$ be obtained from the same string by
 flipping each bit independently with probability $r$ (independently for
 $\vect{d}$ and $\vect{d}'$). Then $d_H(\vect{d},\vect{d}')\sim
-\mathrm{Binomial}(n,2r(1-r))$. Two independent uniform random strings
-are at distance $\mathrm{Binomial}(n,\frac12)$.
+\mathrm{Binomial}(B,2r(1-r))$. Two independent uniform random strings
+are at distance $\mathrm{Binomial}(B,\frac12)$.
 \end{lemma}
 
 \begin{proof}
@@ -204,7 +215,7 @@ probability $\frac12$.
 
 \begin{example}{How alike two pickets are}{pickets}
 Two observations of the same picket: $r=0.08$, distance
-$\mathrm{B}(256,0.147)$, mean $37.7$, standard deviation $5.7$. Two
+$\mathrm{Binomial}(256,0.147)$, mean $37.7$, standard deviation $5.7$. Two
 pickets of the same prototype: each differs from the prototype by its
 personal 4\,\% and an observation's 8\,\%, a net flip probability
 $r=0.04\cdot0.92+0.96\cdot0.08=0.114$, hence mean $256\cdot2r(1-r)=
@@ -278,12 +289,14 @@ where they are reliable:
   loop is accepted if at least 25 points have a small residual in both
   keyframes.
 \item The covariance of $Z_{ij}$ is that of the BA (\cref{prop:bacov}),
-  inflated by four as in Chapter~\ref{ch:posegraph}.
+  multiplied by four (standard deviations doubled), for the reason given
+  in Chapter~\ref{ch:posegraph}: such covariances are optimistic.
 \end{enumerate}
 
 \begin{proposition}{Scale from two stereo keyframes}{stereoscale}
-Let $\vect{q}^A_a$ and $\vect{q}^B_a$ be the stereo points of match $a$
-in keyframes $A$ and $B$, and let $\vect{q}^B=R\vect{q}^A+s\hat{\vect{t}}$
+Let $\vect{q}^A_a$ and $\vect{q}^B_a$, $a=1,\dots,m$, be the stereo
+points of the $m$ matches in keyframes $A$ and $B$, and let
+$\vect{q}^B=R\vect{q}^A+s\hat{\vect{t}}$
 with $R$, $\hat{\vect{t}}$ known and $\norm{\hat{\vect{t}}}=1$. The
 least-squares scale is
 \begin{equation}\label{eq:stereoscale}
@@ -325,9 +338,12 @@ of them.
 \caption{Loops found from the simulated descriptors and the pose graph
 of Chapter~\ref{ch:posegraph} (odometry factors $2$\,cm, $0.23^\circ$)
 corrected with them. Left: the default garden. Right: a fence of only 5
-picket prototypes with 2\,\% personal bits. A loop is drawn red if its
-translation is more than 0.5\,m wrong. Each wrong loop's inlier
-matches are all correct.}
+picket prototypes with 2\,\% personal bits. Thin lines between the true
+positions of the two keyframes: accepted loops, blue if correct, red if
+the translation is more than 0.5\,m wrong. Black: true trajectory;
+orange: VO keyframes; grey: pose graph solved by least squares; green:
+with a Cauchy kernel. Each wrong loop's inlier matches are all
+correct.}
 \label{fig:loops}
 \end{figure}
 
@@ -359,8 +375,15 @@ and normalised coordinates $(x,y)$ move with
 \end{proposition}
 
 \begin{proof}
-In the camera frame the point moves with $\dot{\vect{X}}=-\vect{v}-
-\bomega\times\vect{X}$, i.e.\ $\dot X=-v_x-\omega_yZ+\omega_zY$,
+Let $T_{wc}=(R,\vect{c})$ be the pose of the camera and $\vect{q}=
+(X,Y,Z)$ the coordinates of the point in the camera frame, so that its
+(constant) world coordinates are $\p_w=R\vect{q}+\vect{c}$.
+Differentiating, $\vect0=\dot R\vect{q}+R\dot{\vect{q}}+\dot{\vect{c}}$.
+In the camera frame the angular velocity is given by $\hatop{\bomega}=
+R\T\dot R$ (Chapter~\ref{ch:rigid}) and the linear velocity is
+$\vect{v}=R\T\dot{\vect{c}}$; multiplying by $R\T$,
+$\dot{\vect{q}}=-\hatop{\bomega}\vect{q}-\vect{v}=-\vect{v}-
+\bomega\times\vect{q}$, i.e.\ $\dot X=-v_x-\omega_yZ+\omega_zY$,
 $\dot Y=-v_y-\omega_zX+\omega_xZ$, $\dot Z=-v_z-\omega_xY+\omega_yX$.
 Differentiate $x=X/Z$: $\dot x=\dot X/Z-x\dot Z/Z$. Substituting, with
 $X/Z=x$ and $Y/Z=y$,
@@ -371,12 +394,12 @@ $\dot y=\dot Y/Z-y\dot Z/Z$.
 
 \begin{proposition}{Rotation--translation ambiguity}{rtambig}
 Suppose all points satisfy $|x|\le\epsilon_x$, $|y|\le\epsilon_y$ and
-$|\bar Z/Z-1|\le\delta$ for some $\bar Z$. Then the motion
+$|\bar Z/Z-1|\le\epsilon_Z$ for some $\bar Z>0$. Then the motion
 $\vect{v}=(-\bar Z\omega,0,0)$, $\bomega=(0,\omega,0)$ --- a sideways
 translation and a rotation that compensates it --- moves every point by
 at most
 \begin{equation}\label{eq:rtambig}
-|\dot x|\le|\omega|\,(\delta+\epsilon_x^2),\qquad
+|\dot x|\le|\omega|\,(\epsilon_Z+\epsilon_x^2),\qquad
 |\dot y|\le|\omega|\,\epsilon_x\epsilon_y ,
 \end{equation}
 whereas the rotation alone moves them by $|\omega|(1+x^2)\ge|\omega|$.
@@ -385,11 +408,17 @@ whereas the rotation alone moves them by $|\omega|(1+x^2)\ge|\omega|$.
 \begin{proof}
 In \eqref{eq:motionfield} with $v_y=v_z=\omega_x=\omega_z=0$:
 $\dot x=\bar Z\omega/Z-(1+x^2)\omega=\omega(\bar Z/Z-1)-x^2\omega$ and
-$\dot y=-xy\,\omega$. Bound each term.
+$\dot y=-xy\,\omega$. Hence $|\dot x|\le|\omega|\,|\bar Z/Z-1|+|\omega|
+x^2\le|\omega|(\epsilon_Z+\epsilon_x^2)$ and $|\dot y|\le|\omega|
+\epsilon_x\epsilon_y$. For the rotation alone ($\vect{v}=\vect0$),
+$\dot x=-(1+x^2)\omega$.
 \end{proof}
 
-A trunk of 50\,cm at 10\,m spans $\epsilon_x\approx0.025$; its depth
-varies by $\delta\approx0.03$. The motion of
+Take a trunk of 50\,cm at 10\,m, near the image centre (if it is not,
+apply the proposition in a camera frame turned so that its $z$ axis
+points at the trunk: the motion field \eqref{eq:motionfield} holds in
+any camera frame). It spans $\epsilon_x\approx0.025$; its depth varies
+by $\epsilon_Z\approx0.03$. The motion of
 \cref{prop:rtambig} then moves its image some thirty times less than
 the rotation alone would: an error of $\omega$ in heading is
 almost exactly paid for by a sideways error $\bar Z\omega$ in position.
@@ -428,15 +457,24 @@ cannot be made perfect, so the back-end must not believe it blindly.
 \section{Scale drift and $\mathrm{Sim}(3)$}
 
 Our stereo rig measures metric depth, so the relative pose of a loop is
-in $\SE3$. A monocular system knows the scale only up to the drift
-of Chapter~\ref{ch:vo}, and its map at the end of a loop may be at a
-different scale from the map at the start.
+in $\SE3$. A monocular system has no metric scale (the scale gauge of
+Chapter~\ref{ch:slam}); its scale drifts like every other gauge
+quantity, and its map at the end of a loop may be at a different scale
+from the map at the start.
 
 \begin{definition}{$\mathrm{Sim}(3)$}{sim3}
-The similarity transformations of $\R^3$, $S=\bigl(\begin{smallmatrix}
-sR&\vect{t}\\0&1\end{smallmatrix}\bigr)$ with $s>0$, $R\in\SO3$,
-$\vect{t}\in\R^3$, form a Lie group of dimension 7.
+$\mathrm{Sim}(3)$ is the set of the similarity transformations of
+$\R^3$, written as the matrices $S=\bigl(\begin{smallmatrix}
+sR&\vect{t}\\0&1\end{smallmatrix}\bigr)$ with a scale $s>0$,
+$R\in\SO3$ and $\vect{t}\in\R^3$.
 \end{definition}
+
+$\mathrm{Sim}(3)$ is a group of matrices: the product of
+$(s_1,R_1,\vect{t}_1)$ and $(s_2,R_2,\vect{t}_2)$ is $\bigl(
+\begin{smallmatrix}s_1s_2R_1R_2&s_1R_1\vect{t}_2+\vect{t}_1\\0&1
+\end{smallmatrix}\bigr)$, of scale $s_1s_2$ and rotation $R_1R_2$, and
+the inverse of $(s,R,\vect{t})$ is $(s^{-1},R\T,-s^{-1}R\T\vect{t})$.
+It has seven parameters: one more than $\SE3$, the scale.
 
 A monocular loop closure estimates $S_{ij}\in\mathrm{Sim}(3)$ (with
 the scaled Umeyama alignment of \cref{prop:umeyama} on the matched
@@ -522,7 +560,7 @@ steps 2--3; g2o or Ceres for the two-keyframe BA.
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{enumerate}[label=\textbf{10.\arabic*},ref=10.\arabic*]
-\item\label{ex:10metric} Show that $1-s(\vect{v},\vect{w})$ is a metric
+\item\label{ex:10metric} Show that $1-\beta(\vect{h},\vect{h}')$ is a metric
   on the set of non-negative vectors of unit $L_1$ norm.
 \item\label{ex:10ratio} Using the normal approximation of the binomial
   distributions of \cref{ex:pickets}, estimate the probability that the
@@ -541,26 +579,46 @@ steps 2--3; g2o or Ceres for the two-keyframe BA.
 
 \subsection*{Solutions}
 
-\textbf{10.1.} By \cref{prop:lonescore}, $1-s=\frac12\norm{\vect{v}-
-\vect{w}}_1$, half a norm of the difference: it is non-negative,
-symmetric, zero only if $\vect{v}=\vect{w}$, and satisfies the triangle
+\textbf{10.1.} By \cref{prop:lonescore}, $1-\beta=\frac12\norm{\vect{h}-
+\vect{h}'}_1$, half a norm of the difference: it is non-negative,
+symmetric, zero only if $\vect{h}=\vect{h}'$, and satisfies the triangle
 inequality because the $L_1$ norm does. (It is the total variation
 distance between the two word distributions.)
 
-\textbf{10.2.} Let $D_1$ be the distance to the correct picket and
-$D_2$ to the other one: $D_1\approx\Normal(37.7,5.7^2)$ and
-$D_2\approx\Normal(51.6,6.4^2)$, independent. The test accepts when
-$D_1<0.8D_2$, i.e.\ when $D_1-0.8D_2<0$, a normal variable of mean
-$37.7-41.3=-3.6$ and standard deviation $\sqrt{5.7^2+0.64\cdot6.4^2}=
-7.6$: probability $\Phi(3.6/7.6)\approx0.68$. With 2\,\% personal bits,
-$D_2\approx\Normal(44.8,6.1^2)$, the mean is $+1.9$, the standard
-deviation $7.5$, and the probability $\Phi(-0.25)\approx0.40$. With
+\textbf{10.2.} Let $D_1$ be the distance from the query descriptor to
+the correct picket's descriptor in the other image and $D_2$ its
+distance to the other picket's: $D_1\approx\Normal(37.7,5.7^2)$ and
+$D_2\approx\Normal(51.6,6.4^2)$. They are not independent, since both
+contain the query's own flipped bits. For one bit, let $E_1$, $E_2$
+and $E_3$ be the events ``the query's observation flipped it'' (with
+probability $0.08$), ``the other observation of the same picket flipped
+it'' ($0.08$) and ``the other picket's observed bit differs from the
+query picket's own bit''; they are independent. The bit counts in $D_1$
+when exactly one of $E_1,E_2$ occurs (probability $p_1=0.147$) and
+in $D_2$ when exactly one of $E_1,E_3$ occurs (probability
+$p_2=51.6/256=0.201$). It counts in both when $E_1$ occurs and
+neither $E_2$ nor $E_3$ does, or when $E_1$ does not and both
+$E_2$ and $E_3$ do: probability $0.08\cdot0.92\,(1-P(E_3))+
+0.92\cdot0.08\,P(E_3)=0.0736$, whatever $P(E_3)$. The covariance
+of the two indicators is $0.0736-p_1p_2=0.0440$ and, the 256 bits being
+independent, $\operatorname{Cov}(D_1,D_2)=256\cdot0.0440=11.3$.
+
+The test accepts when $D_1<0.8D_2$, i.e.\ when $D_1-0.8D_2<0$. This
+variable has mean $37.7-41.3=-3.6$ and variance $5.7^2+0.64\cdot6.4^2-
+1.6\cdot11.3=40.5$, standard deviation $6.4$: with the normal
+approximation the probability is $\Phi(3.6/6.4)\approx0.71$. With 2\,\%
+personal bits, $D_2\approx\Normal(44.8,6.1^2)$, $p_2=0.175$,
+$\operatorname{Cov}(D_1,D_2)=256\,(0.0736-0.147\cdot0.175)=12.3$, the
+mean is $+1.9$, the variance $5.7^2+0.64\cdot6.1^2-1.6\cdot12.3=36.1$,
+the standard deviation $6.0$, and the probability $\Phi(-0.31)\approx
+0.38$. (Treating $D_1$ and $D_2$ as independent would give $0.68$ and
+$0.40$.) With
 several pickets of the same prototype in view, the smallest of their
 distances is lower still, and fence matches all but disappear.
 
 \textbf{10.3.} Its idf is large, so it gets a large weight in every
 image; two unrelated images of the test run then share a big common
-term $\min(v_w,w_w)$, and all scores are pushed up and compressed
+term $\min(h_w,h'_w)$, and all scores are pushed up and compressed
 together, which hurts the ranking. The normalisation by the
 predecessor's score partly compensates. Online, one can recompute the
 idf with the keyframes of the map as the document collection, so that

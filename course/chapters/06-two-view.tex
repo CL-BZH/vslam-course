@@ -76,13 +76,34 @@ $\tilde{\vect{x}}_i=K_i^{-1}\tilde{\vect{u}}_i$.
 
 \begin{definition}{Epipoles and epipolar lines}{epipoles}
 The \emph{epipole} $\vect{e}_2$ is the image in camera~2 of the centre of
-camera~1, $\vect{e}_2\sim\vect{t}$; symmetrically $\vect{e}_1\sim
--R\T\vect{t}$. The \emph{epipolar line} of $\vect{x}_1$ in image~2 is the
-set of $\vect{x}$ with $\tilde{\vect{x}}\T\vect{l}_2=0$, $\vect{l}_2=E
-\tilde{\vect{x}}_1$. One has $\vect{e}_2\T E=\vect0$ and $E\vect{e}_1=
-\vect0$, so every epipolar line of image~2 passes through $\vect{e}_2$
-(Exercise~\ref{ex:6epi}).
+camera~1, and the epipole $\vect{e}_1$ is the image in camera~1 of the
+centre of camera~2. Both are homogeneous vectors, defined up to a nonzero
+factor: $\vect{e}_2\sim\vect{q}_2$ and $\vect{e}_1\sim\vect{q}_1$, where
+$\vect{q}_2$ are the coordinates of the first centre in camera~2 and
+$\vect{q}_1$ those of the second centre in camera~1. The \emph{epipolar
+line} of $\vect{x}_1$ in image~2 is the set of $\vect{x}$ with
+$\tilde{\vect{x}}\T\vect{l}_2=0$, $\vect{l}_2=E\tilde{\vect{x}}_1$.
 \end{definition}
+
+\begin{proposition}{Epipoles}{epipoles}
+The epipoles are $\vect{e}_2\sim\vect{t}$ and $\vect{e}_1\sim-R\T
+\vect{t}$. They satisfy $\vect{e}_2\T E=\vect0\T$ and $E\vect{e}_1=
+\vect0$, and every epipolar line of image~2 passes through $\vect{e}_2$:
+$\vect{e}_2\T\vect{l}_2=0$.
+\end{proposition}
+
+\begin{proof}
+The centre of camera~1 has coordinates $\vect{q}_1=\vect0$ in camera~1,
+hence $\vect{q}_2=R\vect0+\vect{t}=\vect{t}$ in camera~2: $\vect{e}_2\sim
+\vect{t}$. The centre of camera~2 has $\vect{q}_2=\vect0$, i.e.\
+$R\vect{q}_1+\vect{t}=\vect0$, $\vect{q}_1=-R\T\vect{t}$: $\vect{e}_1\sim
+-R\T\vect{t}$. Next, $\vect{t}\T\hatop{\vect{t}}=-(\hatop{\vect{t}}
+\vect{t})\T=-(\vect{t}\times\vect{t})\T=\vect0\T$, so $\vect{t}\T E=
+\vect{t}\T\hatop{\vect{t}}R=\vect0\T$; and $E(-R\T\vect{t})=
+-\hatop{\vect{t}}RR\T\vect{t}=-\vect{t}\times\vect{t}=\vect0$. Finally
+$\vect{e}_2\T\vect{l}_2=\vect{e}_2\T E\tilde{\vect{x}}_1=0$ for every
+$\vect{x}_1$.
+\end{proof}
 
 \begin{inwords}
 Matching becomes a one-dimensional search: given $\vect{x}_1$, look for
@@ -99,7 +120,7 @@ gauge of Chapter~\ref{ch:slam}, once more.
 \begin{theorem}{Characterisation of essential matrices}{essential}
 A nonzero $3\times3$ matrix is of the form $\hatop{\vect{t}}R$ with
 $R\in\SO3$, $\vect{t}\neq\vect0$, if and only if its singular values are
-$(\sigma,\sigma,0)$ with $\sigma>0$.
+$(s,s,0)$ with $s>0$.
 \end{theorem}
 
 \begin{proof}
@@ -109,19 +130,20 @@ $(\sigma,\sigma,0)$ with $\sigma>0$.
 $\vect{t}^\perp$) and $0$ (on $\vect{t}$), so the singular values of $E$
 are $\norm{\vect{t}},\norm{\vect{t}},0$.
 
-($\Leftarrow$) Let $E=U\diag(\sigma,\sigma,0)V\T$. Since the third
+($\Leftarrow$) Let $E=U\diag(s,s,0)V\T$. Since the third
 singular value is zero, we may change the sign of the third column of
 $U$ or of $V$ without changing $E$, and so assume $U,V\in\SO3$. With
 \[
 W=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\qquad
-Z=\begin{pmatrix}0&1&0\\-1&0&0\\0&0&0\end{pmatrix},
+S=\begin{pmatrix}0&1&0\\-1&0&0\\0&0&0\end{pmatrix},
 \]
-one checks $ZW=\diag(1,1,0)$, so $E=\sigma\,(UZU\T)(UWV\T)$. Here
-$UWV\T\in\SO3$, and $UZU\T$ is skew-symmetric since $Z$ is; precisely,
-$Z=-\hatop{\vect{e}_3}$ and \cref{lem:hatid}(v) give $\sigma UZU\T=
-\hatop{(-\sigma\vect{u}_3)}$, where $\vect{u}_3$ is the third column of
-$U$. Hence $E=\hatop{\vect{t}}R$ with $\vect{t}=-\sigma\vect{u}_3$ and
-$R=UWV\T$.
+the product is $SW=\diag(1,1,0)$ (first row $(0,1,0)W=(1,0,0)$, second
+row $(-1,0,0)W=(0,1,0)$, third row zero), so $E=s\,(USU\T)(UWV\T)$. Here
+$UWV\T\in\SO3$, and $USU\T$ is skew-symmetric since $S$ is; precisely,
+$S=-\hatop{\hat{\vect{z}}}$ with $\hat{\vect{z}}=(0,0,1)\T$, and
+\cref{lem:hatid}(v) gives $s\,USU\T=\hatop{(-s\vect{u}_3)}$, where
+$\vect{u}_3=U\hat{\vect{z}}$ is the third column of $U$. Hence
+$E=\hatop{\vect{t}}R$ with $\vect{t}=-s\vect{u}_3$ and $R=UWV\T$.
 \end{proof}
 
 An essential matrix therefore has five degrees of freedom: three for the
@@ -142,20 +164,71 @@ places the triangulated point in front of both cameras.
 $E\T\vect{t}=R\T(\hatop{\vect{t}})\T\vect{t}=-R\T(\vect{t}\times\vect{t})
 =\vect0$, so $\vect{t}$ spans the left null space of $E$, which is
 spanned by $\vect{u}_3$: $\vect{t}=\pm\vect{u}_3$. Take $\vect{t}=
--\vect{u}_3$, so $\hatop{\vect{t}}=UZU\T$ (proof of \cref{thm:essential}),
+-\vect{u}_3$, so $\hatop{\vect{t}}=USU\T$ (proof of \cref{thm:essential}),
 and write the unknown rotation as $R=UXV\T$ with $X\in\SO3$. The
-equation $\hatop{\vect{t}}R=E$ becomes $ZX=ZW$, i.e.\ $Z(X-W)=0$: every
-column of $X-W$ lies in the null space of $Z$, which is spanned by
-$\vect{e}_3$. So $X$ and $W$ share their first two rows, $(0,-1,0)$ and
+equation $\hatop{\vect{t}}R=E$ becomes $SX=SW$, i.e.\ $S(X-W)=0$: every
+column of $X-W$ lies in the null space of $S$, which is spanned by
+$\hat{\vect{z}}$. So $X$ and $W$ share their first two rows, $(0,-1,0)$ and
 $(1,0,0)$, and the third row of $X$, a unit vector orthogonal to both,
 is $(0,0,\pm1)$; $\det X=1$ forces $X=W$. The equation
-$\hatop{\vect{t}}R=-E$ gives in the same way $Z(X+W)=0$ and $X=W\T$.
+$\hatop{\vect{t}}R=-E$ gives in the same way $S(X+W)=0$, so the first
+two rows of $X$ are $(0,1,0)$ and $(-1,0,0)$, the third is $(0,0,\pm1)$
+and $\det X=1$ forces $X=W\T$.
 Changing the sign of $\vect{t}$ exchanges $E$ and $-E$, which yields the
-four pairs. The cheirality statement is the geometric fact, shown in
-\cref{fig:fourfold}, that the four configurations differ by swapping
-the cameras' positions along the baseline and by a half-turn of camera~2
-about it, and only one of them puts a given point in front of both
-cameras (Hartley and Zisserman, Result 9.19).
+four pairs.
+
+\emph{Cheirality.} For a candidate $(R,\vect{t})$, call \emph{depths} of
+the correspondence two numbers $(Z_1,Z_2)$ with
+\begin{equation}\label{eq:depths}
+Z_2\tilde{\vect{x}}_2=Z_1R\tilde{\vect{x}}_1+\vect{t},
+\end{equation}
+that is, $\vect{q}_2=R\vect{q}_1+\vect{t}$ for the triangulated point
+$\vect{q}_i=Z_i\tilde{\vect{x}}_i$; the point is in front of both cameras
+when $Z_1>0$ and $Z_2>0$. ``General position'' means that for the
+candidate $(R,\vect{t})=(UWV\T,\vect{u}_3)$ the depths exist and are
+nonzero, that $\tilde{\vect{x}}_2$ is not parallel to $\vect{t}$, and
+that $\vect{t}\T\vect{q}_2\neq\tfrac12$. We compute the depths of the
+three other candidates from $(Z_1,Z_2)$.
+
+Multiplying \eqref{eq:depths} by $-1$ gives $(-Z_2)\tilde{\vect{x}}_2=
+(-Z_1)R\tilde{\vect{x}}_1-\vect{t}$: the candidate $(R,-\vect{t})$ has the
+depths $(-Z_1,-Z_2)$.
+
+The other rotation is $R'=UW\T V\T=(2\vect{t}\vect{t}\T-I)R$. Indeed
+$R'R\T=U(W\T)^2U\T$ is the rotation by $\pi$ about $\vect{u}_3=\vect{t}$
+(Exercise~\ref{ex:6twist}), and by \cref{thm:rodrigues} with $\theta=\pi$
+and \cref{lem:hatid}(ii) that rotation is $I+2(\hatop{\vect{t}})^2=
+I+2(\vect{t}\vect{t}\T-I)=2\vect{t}\vect{t}\T-I$. From \eqref{eq:depths},
+$R\tilde{\vect{x}}_1=(Z_2\tilde{\vect{x}}_2-\vect{t})/Z_1$, hence, with
+$\vect{t}\T\vect{t}=1$,
+\[
+R'\tilde{\vect{x}}_1
+=\frac{(2\vect{t}\vect{t}\T-I)(Z_2\tilde{\vect{x}}_2-\vect{t})}{Z_1}
+=\frac{(2Z_2\,\vect{t}\T\tilde{\vect{x}}_2-1)\,\vect{t}
+ -Z_2\tilde{\vect{x}}_2}{Z_1}.
+\]
+The depths $(Z_1',Z_2')$ of the candidate $(R',\vect{t})$ must satisfy
+$Z_2'\tilde{\vect{x}}_2=Z_1'R'\tilde{\vect{x}}_1+\vect{t}$, i.e.
+\[
+Z_2'\tilde{\vect{x}}_2=-\frac{Z_1'Z_2}{Z_1}\,\tilde{\vect{x}}_2
++\Bigl(\frac{Z_1'}{Z_1}\bigl(2\,\vect{t}\T\vect{q}_2-1\bigr)+1\Bigr)
+\vect{t},\qquad \vect{q}_2=Z_2\tilde{\vect{x}}_2 .
+\]
+Since $\tilde{\vect{x}}_2$ and $\vect{t}$ are linearly independent, the
+coefficients on both sides agree:
+\[
+Z_1'=\frac{Z_1}{1-2\,\vect{t}\T\vect{q}_2},\qquad
+Z_2'=-\frac{Z_1'Z_2}{Z_1}=-\frac{Z_2}{1-2\,\vect{t}\T\vect{q}_2}.
+\]
+So $Z_1'Z_2'=-Z_1Z_2/(1-2\vect{t}\T\vect{q}_2)^2$ has the sign opposite
+to that of $Z_1Z_2$, and by the first step the candidate $(R',-\vect{t})$
+has the depths $(-Z_1',-Z_2')$. If $Z_1Z_2>0$, the signs of the depths
+are therefore $(+,+)$ and $(-,-)$ for the two candidates $(R,\pm
+\vect{t})$, and $(+,-)$ and $(-,+)$ for the two candidates $(R',\pm
+\vect{t})$; if $Z_1Z_2<0$ the two families exchange their roles. In both
+cases each of the four sign patterns occurs exactly once, so exactly one
+candidate has $(+,+)$. \Cref{fig:fourfold} shows the four
+configurations.
 \end{proof}
 
 \begin{figure}[ht]
@@ -193,15 +266,55 @@ both gives (d). Only (a) has the point in front of both cameras.}
 
 \paragraph{The eight-point algorithm.} Equation \eqref{eq:epipolar} is
 linear in the nine entries of $E$: $\tilde{\vect{x}}_2\T E\tilde{
-\vect{x}}_1=(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{e}$
-with $\vect{e}$ the rows of $E$ stacked. Eight correspondences or more
-give a homogeneous system $A\vect{e}=\vect0$, solved by the smallest
-right singular vector of $A$ exactly as the DLT of \cref{prop:dlt},
-after Hartley normalisation. The result is not an essential matrix in
-general; it is replaced by the closest one in Frobenius norm, which, if
-$\hat E=U\diag(s_1,s_2,s_3)V\T$, is $U\diag(\bar s,\bar s,0)V\T$ with
-$\bar s=(s_1+s_2)/2$ (a consequence of von Neumann's trace inequality).
-Since $E$ is defined up to scale we use $\diag(1,1,0)$.
+\vect{x}}_1=(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{\eta}$
+with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. Eight correspondences
+or more give a homogeneous system $A\vect{\eta}=\vect0$, solved by the
+smallest right singular vector of $A$ exactly as the DLT of
+\cref{prop:dlt}, after Hartley normalisation. The result $\hat E$ is not
+an essential matrix in general; it is replaced by the closest one in
+Frobenius norm, given by \cref{lem:closestE} below. Since $E$ is defined
+up to scale we use $\diag(1,1,0)$ instead of $\diag(\bar s,\bar s,0)$.
+
+\begin{lemma}{The closest essential matrix}{closestE}
+Let $\hat E=U\diag(s_1,s_2,s_3)V\T$ be a singular value decomposition
+with $s_1\ge s_2\ge s_3\ge0$ and $s_1+s_2>0$, and $\bar s=(s_1+s_2)/2$.
+Then $E^\star=U\diag(\bar s,\bar s,0)V\T$ minimises the Frobenius
+distance $\norm{\hat E-M}_F$ over all essential matrices $M$.
+\end{lemma}
+
+\begin{proof}
+Let $M$ be an essential matrix; by \cref{thm:essential}, $M=\tau\,
+A\,D\,B\T$ with $\tau>0$, $A,B$ orthogonal and $D=\diag(1,1,0)$. Put
+$Q=U\T ADB\T V$. Then
+\[
+\tr(\hat E\T M)=\tau\tr\bigl(V\diag(s_1,s_2,s_3)U\T ADB\T\bigr)
+=\tau\tr\bigl(\diag(s_1,s_2,s_3)\,Q\bigr)=\tau\sum_is_iQ_{ii} .
+\]
+Two facts
+about $Q=A'DB'^{\mathsf T}$, where $A'=U\T A$ and $B'=V\T B$ are
+orthogonal with columns $\vect{a}'_j$, $\vect{b}'_j$: first, $\norm{Q
+\vect{y}}\le\norm{\vect{y}}$ for every $\vect{y}$ (an orthogonal matrix
+preserves the norm and $D$ does not increase it), so $Q_{ii}\le1$ (it
+is a component of the image of a unit basis vector);
+second, $\tr Q=\tr(DB'^{\mathsf T}A')=\vect{b}_1'^{\mathsf T}\vect{a}'_1
++\vect{b}_2'^{\mathsf T}\vect{a}'_2\le2$ (scalar products of unit
+vectors). Therefore, the coefficients $s_1-s_2$, $s_2-s_3$ and $s_3$
+being nonnegative,
+\[
+\sum_is_iQ_{ii}=(s_1-s_2)\,Q_{11}+(s_2-s_3)(Q_{11}+Q_{22})+s_3\tr Q
+\le(s_1-s_2)+2(s_2-s_3)+2s_3=s_1+s_2 .
+\]
+With $\norm{\hat E}_F^2=s_1^2+s_2^2+s_3^2$ and $\norm{M}_F^2=2\tau^2$,
+\[
+\norm{\hat E-M}_F^2=\norm{\hat E}_F^2-2\tr(\hat E\T M)+\norm{M}_F^2
+\ge s_1^2+s_2^2+s_3^2-2\tau(s_1+s_2)+2\tau^2 .
+\]
+The right-hand side is $(s_1-\tau)^2+(s_2-\tau)^2+s_3^2$, a quadratic
+in $\tau$ minimal at $\tau=\bar s$, where it equals
+$(s_1-\bar s)^2+(s_2-\bar s)^2+s_3^2$. This is exactly
+$\norm{\hat E-E^\star}_F^2=\norm{\diag(s_1-\bar s,s_2-\bar s,s_3)}_F^2$,
+and $E^\star$ is an essential matrix by \cref{thm:essential}.
+\end{proof}
 
 \begin{proposition}{The cubic constraints}{demazure}
 Every essential matrix satisfies $\det E=0$ and the nine cubic equations
@@ -211,17 +324,17 @@ Every essential matrix satisfies $\det E=0$ and the nine cubic equations
 \end{proposition}
 
 \begin{proof}
-With $E=U\diag(\sigma,\sigma,0)V\T$, $\det E=0$, $EE\T E=\sigma^3U\diag(
-1,1,0)V\T=\sigma^2E$ and $\tr(EE\T)=2\sigma^2$, so the left-hand side is
-$2\sigma^2E-2\sigma^2E=0$.
+With $E=U\diag(s,s,0)V\T$ (\cref{thm:essential}), $\det E=0$,
+$EE\T E=s^3U\diag(1,1,0)V\T=s^2E$ and $\tr(EE\T)=2s^2$, so the
+left-hand side is $2s^2E-2s^2E=0$.
 \end{proof}
 
 \paragraph{The five-point algorithm.} Five degrees of freedom suggest
 that five correspondences should suffice, and they do. Five equations
-$A\vect{e}=\vect0$ leave a four-dimensional null space,
-$E=\alpha_1E_1+\alpha_2E_2+\alpha_3E_3+E_4$; substituting into the
+$A\vect{\eta}=\vect0$ leave a four-dimensional null space,
+$E=\beta_1E_1+\beta_2E_2+\beta_3E_3+E_4$; substituting into the
 constraints of \cref{prop:demazure} gives ten cubic equations in
-$(\alpha_1,\alpha_2,\alpha_3)$, which Nist\'er reduces to a polynomial
+$(\beta_1,\beta_2,\beta_3)$, which Nist\'er reduces to a polynomial
 of degree ten. Up to ten real solutions are returned and RANSAC keeps
 the one with the largest consensus. We do not rederive the solver; the
 code calls OpenCV's implementation (\code{cv2.findEssentialMat}). What
@@ -292,9 +405,12 @@ disparity that combines two independent pixel errors, hence
 $\sigma_\delta=\sqrt2\sigma$: $\sigma_Z=Z^2\sqrt2\sigma/(fb)=Z\sqrt2
 \sigma/(f\theta)$. (ii) In the triangle formed by the two centres and the
 point, the angle at the point is $\theta$ and the side opposite to it is
-$b$; by the law of sines, $\sin\theta=b\sin\alpha'/\rho'$ with
-$\alpha'$, $\rho'$ the angle and distance seen from the second centre,
-which equal $\alpha$, $\rho$ up to $O(b/\rho)$.
+$b$; the angle at the first centre is $\alpha$ and the side opposite to
+it has length $\rho'$, the distance of the point from the second centre.
+By the law of sines, $\sin\theta/b=\sin\alpha/\rho'$. By the triangle
+inequality $|\rho'-\rho|\le b$, so $\rho'=\rho\,(1+O(b/\rho))$ and
+$\sin\theta=(b/\rho)\sin\alpha\,(1+O(b/\rho))$; for $b\ll\rho$,
+$\theta\approx\sin\theta\approx(b/\rho)\sin\alpha$.
 \end{proof}
 
 \begin{inwords}
@@ -333,9 +449,10 @@ camera~1. Then
 \item every correspondence satisfies $\tilde{\vect{x}}_2\sim H\tilde{
   \vect{x}}_1$ with $H=R+\vect{t}\vect{n}\T/d$;
 \item for every $\vect{a}\in\R^3$, the matrix $\hatop{\vect{a}}H$
-  satisfies \eqref{eq:epipolar} for all the correspondences, so the
-  eight-point system has a null space of dimension at least three and
-  determines nothing.
+  satisfies \eqref{eq:epipolar} for all the correspondences. If moreover
+  the centre of camera~2 is not on the plane, i.e.\ $\vect{n}\T R\T
+  \vect{t}\neq-d$, then $H$ is invertible and the eight-point system has
+  a null space of dimension at least three: it determines nothing.
 \end{enumerate}
 \end{proposition}
 
@@ -344,10 +461,24 @@ camera~1. Then
 $\vect{q}_2=R\vect{q}_1+\vect{t}=(R+\vect{t}\vect{n}\T/d)\vect{q}_1$;
 divide by the depths. (ii) $\tilde{\vect{x}}_2\T\hatop{\vect{a}}H
 \tilde{\vect{x}}_1=\lambda\,\tilde{\vect{x}}_2\T(\vect{a}\times
-\tilde{\vect{x}}_2)=0$ with $\lambda\neq0$. The map
-$\vect{a}\mapsto\hatop{\vect{a}}H$ is linear and injective when $H$ is
-invertible, so its image is a three-dimensional space of solutions of
-the eight-point system.
+\tilde{\vect{x}}_2)=0$, where $H\tilde{\vect{x}}_1=\lambda\tilde{
+\vect{x}}_2$ with $\lambda=Z_2/Z_1\neq0$ by (i). The centre of camera~2
+is $\vect{q}_1=-R\T\vect{t}$ (\cref{prop:epipoles}); it lies on the plane
+when $-\vect{n}\T R\T\vect{t}=d$. By the matrix determinant lemma
+$\det(I+\vect{a}\vect{b}\T)=1+\vect{b}\T\vect{a}$ (the matrix $I+\vect{a}
+\vect{b}\T$ has the eigenvalue $1+\vect{b}\T\vect{a}$ on $\vect{a}$ and
+the eigenvalue $1$ on the plane $\vect{b}^\perp$; if $\vect{b}\T\vect{a}
+=0$ it is triangular with unit diagonal in a basis completing one of
+$\vect{b}^\perp$),
+\[
+\det H=\det R\,\det\bigl(I+R\T\vect{t}\,\vect{n}\T/d\bigr)
+=1+\vect{n}\T R\T\vect{t}/d ,
+\]
+which is nonzero exactly when the centre of camera~2 is off the plane.
+Then the linear map $\vect{a}\mapsto\hatop{\vect{a}}H$ is injective
+($\hatop{\vect{a}}H=0$ gives $\hatop{\vect{a}}=0$, i.e.\ $\vect{a}=
+\vect0$), so its image is a three-dimensional space of solutions of the
+eight-point system.
 \end{proof}
 
 Calibration helps, but not enough. The true $E$ is of the form
@@ -382,8 +513,10 @@ $1^\circ$, as the scene goes from a perfect lawn to 1\,m of relief.
 Eight-point fails on anything flat; five-point fails one time in four or
 five on a lawn (the twin solution); the homography, disambiguated by the
 known ground normal, never fails on a lawn but breaks once the scene has
-real relief. Right: median errors as the forward motion shrinks towards
-a pure rotation.}
+real relief. Right: median errors of the eight-point (orange) and
+five-point (blue) estimates as the forward motion shrinks towards a pure
+rotation; solid lines with discs: rotation, dashed lines with squares:
+direction of translation.}
 \label{fig:degeneracy}
 \end{figure}
 
@@ -399,8 +532,15 @@ structure are not.
 \begin{proof}
 $E=\hatop{\vect0}R=0$, so \eqref{eq:epipolar} holds for any pair of
 points and constrains nothing. $\vect{q}_2=R\vect{q}_1$ gives the
-homography $R$ in normalised coordinates (Exercise~\ref{ex:3rot}); it
-determines $R$, and contains no depth.
+homography $R$ in normalised coordinates (Exercise~\ref{ex:3rot}),
+which contains no depth. It determines $R$ as soon as two
+correspondences have non-parallel bearings: the unit bearings
+$\vect{b}_i=\tilde{\vect{x}}_i/\norm{\tilde{\vect{x}}_i}$ satisfy
+$\vect{b}_2=R\vect{b}_1$ (the depths are positive and $R$ preserves the
+norm); if two rotations $R$, $R'$ both map $\vect{b}_1$ to $\vect{b}_2$
+for two correspondences with non-parallel $\vect{b}_1$, $\vect{b}_1^*$,
+then $R'^{\mathsf T}R$ fixes $\vect{b}_1$, $\vect{b}_1^*$ and, being a
+rotation, their cross product: it fixes a basis, so $R=R'$.
 \end{proof}
 
 Near this configuration, the translation direction becomes very poorly
@@ -487,9 +627,9 @@ selection at initialisation. In C++: OpenCV's \code{findEssentialMat},
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{enumerate}[label=\textbf{6.\arabic*},ref=6.\arabic*]
-\item\label{ex:6epi} Show that $\vect{e}_2\T E=\vect0$ and $E\vect{e}_1=
-  \vect0$ with $\vect{e}_2\sim\vect{t}$ and $\vect{e}_1\sim-R\T\vect{t}$,
-  and that these are the images of the other camera's centre.
+\item\label{ex:6epi} Show that, in pixels, the epipoles are $K_2
+  \vect{e}_2$ and $K_1\vect{e}_1$, and that they span the left and the
+  right null space of the fundamental matrix $F$.
 \item\label{ex:6twist} Show that the two rotations of
   \cref{prop:decompose} differ by a half-turn about the baseline:
   $(UW\T V\T)(UWV\T)\T$ is the rotation by $\pi$ about $\vect{u}_3$.
@@ -504,23 +644,40 @@ selection at initialisation. In C++: OpenCV's \code{findEssentialMat},
 
 \subsection*{Solutions}
 
-\textbf{6.1.} $\vect{t}\T\hatop{\vect{t}}=-(\hatop{\vect{t}}\vect{t})\T
-=\vect0\T$, so $\vect{t}\T E=\vect0$. And
-$E(-R\T\vect{t})=-\hatop{\vect{t}}\vect{t}=\vect0$. The centre of
-camera~1 has coordinates $\vect{q}_1=\vect0$, hence $\vect{q}_2=
-\vect{t}$ in camera~2, whose image is $\tilde{\vect{x}}\sim\vect{t}$.
-The centre of camera~2 has $\vect{q}_2=\vect0$, i.e.\ $\vect{q}_1=
--R\T\vect{t}$. Every epipolar line $\vect{l}_2=E\tilde{\vect{x}}_1$
-satisfies $\vect{e}_2\T\vect{l}_2=0$: it passes through the epipole.
+\textbf{6.1.} A point with normalised homogeneous coordinates
+$\tilde{\vect{x}}$ has the pixel coordinates $\tilde{\vect{u}}\sim
+K\tilde{\vect{x}}$, so the epipoles are $K_2\vect{e}_2$ and $K_1
+\vect{e}_1$ in pixels. With $F=K_2^{-\mathsf T}EK_1^{-1}$ and
+\cref{prop:epipoles}: $(K_2\vect{e}_2)\T F=\vect{e}_2\T K_2\T
+K_2^{-\mathsf T}EK_1^{-1}=\vect{e}_2\T EK_1^{-1}=\vect0\T$ and
+$F(K_1\vect{e}_1)=K_2^{-\mathsf T}E\vect{e}_1=\vect0$. Since $F$ has
+rank~2 (Exercise~\ref{ex:6fdof}), each null space has dimension one and
+is spanned by the corresponding epipole.
 
 \textbf{6.2.} $(UW\T V\T)(VW\T U\T)=U(W\T)^2U\T$ and
-$(W\T)^2=\diag(-1,-1,1)$, the rotation by $\pi$ about $\vect{e}_3$.
-Conjugating by $U$ gives the rotation by $\pi$ about $U\vect{e}_3=
-\vect{u}_3$, the direction of $\vect{t}$.
+$(W\T)^2=\diag(-1,-1,1)$, the rotation by $\pi$ about $\hat{\vect{z}}=
+(0,0,1)\T$. Conjugating by $U$ gives the rotation by $\pi$ about
+$U\hat{\vect{z}}=\vect{u}_3$, the direction of $\vect{t}$.
 
 \textbf{6.3.} $F=K_2^{-\mathsf T}EK_1^{-1}$ with $K_i$ invertible has
 the rank of $E$, i.e.\ 2. As a homogeneous matrix it has 8 degrees of
-freedom, minus one for $\det F=0$: 7. Multiplication by $K_2^{-\mathsf
+freedom, minus one for $\det F=0$: 7. No further constraint exists, in
+the sense that every $3\times3$ matrix $F$ of rank~2 satisfies
+$\tilde{\vect{u}}_2\T F\tilde{\vect{u}}_1=0$ for all the image pairs of
+some pair of projective cameras: let $\vect{a}$ be a unit vector with
+$\vect{a}\T F=\vect0\T$ and $\vect{v}\neq\vect0$ with $F\vect{v}=\vect0$,
+and put $M=-\hatop{\vect{a}}F+\vect{a}\vect{v}\T$. By
+\cref{lem:hatid}(ii), $\hatop{\vect{a}}M=-(\hatop{\vect{a}})^2F=
+F-\vect{a}\vect{a}\T F=F$. $M$ is invertible: if $M\vect{y}=\vect0$, the
+components orthogonal to and along $\vect{a}$ vanish separately, so
+$\hatop{\vect{a}}F\vect{y}=\vect0$ and $\vect{v}\T\vect{y}=0$; the first
+gives $F\vect{y}=\vect0$ ($F\vect{y}\perp\vect{a}$ and $\hatop{\vect{a}}$
+is injective on $\vect{a}^\perp$), so $\vect{y}$ is a multiple of
+$\vect{v}$, and the second then gives $\vect{y}=\vect0$. For the cameras
+$\tilde{\vect{u}}_1\sim\vect{q}$, $\tilde{\vect{u}}_2\sim M\vect{q}+
+\vect{a}$, one gets $\tilde{\vect{u}}_2\T\hatop{\vect{a}}M
+\tilde{\vect{u}}_1\propto(M\vect{q}+\vect{a})\T(\vect{a}\times
+M\vect{q})=0$. Multiplication by $K_2^{-\mathsf
 T}$ and $K_1^{-1}$ does not preserve singular values (these matrices are
 not orthogonal), so the equal-singular-value property of $E$ is lost:
 it is a property of calibrated cameras.

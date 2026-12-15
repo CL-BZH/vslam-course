@@ -34,6 +34,14 @@ SIGMA = 0.5
 # the odometry overconfident (see the chapter); we inflate them by ~3-4.
 SIG_T, SIG_R = 0.02, 0.004
 
+# The figures are drawn at the printed width (16 cm text width), so that
+# the font sizes below are the sizes on paper. main() applies them; the
+# notebooks, which import this module, keep their own settings.
+FIG_W = 6.3
+RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
+      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+      "lines.linewidth": 1.2}
+
 
 def keyframe_graph(seed: int = 1, ba_vo: bool = False):
     """Run a VO on the simulated garden and return its keyframe poses, the
@@ -73,7 +81,8 @@ def fig_pgo(outdir: Path) -> None:
     loops = pg.covisible_loops(sets, G, np.random.default_rng(0))
     edges = pg.odometry_edges(P, SIG_T, SIG_R) + loops
     Q = optimise(P, edges)
-    fig, ax = plt.subplots(figsize=(9, 6.2))
+    # printed at 0.85 of the text width
+    fig, ax = plt.subplots(figsize=(0.85 * FIG_W, 4.4))
     s = world.points
     ax.scatter(s[~world.grass, 0], s[~world.grass, 1], s=1, color="0.75")
     g = np.array([T[:3, 3] for T in G])
@@ -92,10 +101,10 @@ def fig_pgo(outdir: Path) -> None:
                   " cm")
     ax.set_aspect("equal")
     ax.set_xlim(-4, 16)
-    ax.set_ylim(-4, 13)
+    ax.set_ylim(-4, 16.5)           # room for the legend above the garden
     ax.set_xlabel("x [m]")
     ax.set_ylabel("y [m]")
-    ax.legend(fontsize=8, loc="upper right")
+    ax.legend(loc="upper right")
     fig.tight_layout()
     fig.savefig(outdir / "ch09_pgo.pdf")
     print(f"keyframe VO: {len(P)} keyframes, {len(loops)} loops, "
@@ -129,16 +138,16 @@ def fig_robust(outdir: Path, trials: int = 10) -> None:
                 vals[name].append(rms(optimise(P, edges, k), G))
         for k in res:
             res[k].append(np.median(vals[k]))
-    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    # printed at 0.8 of the text width
+    fig, ax = plt.subplots(figsize=(0.8 * FIG_W, 2.7))
     for (name, v), col in zip(res.items(), ["tab:orange", "tab:green"]):
         ax.semilogy(n_false, 100 * np.array(v), "o-", color=col, label=name)
     ax.axhline(100 * rms(P, G), color="0.5", ls=":", lw=0.8)
-    ax.text(12, 100 * rms(P, G) * 1.15, "VO without loops", color="0.4",
-            fontsize=8)
+    ax.text(4, 100 * rms(P, G) * 1.15, "VO without loops", color="0.4")
     ax.set_xlabel(f"wrong loop closures added (to {len(loops)} correct "
                   "ones)")
     ax.set_ylabel("median RMS error [cm]")
-    ax.legend(fontsize=8)
+    ax.legend(loc="center right")
     fig.tight_layout()
     fig.savefig(outdir / "ch09_robust.pdf")
 
@@ -180,21 +189,29 @@ def fej_spectra():
 
 def fig_fej(outdir: Path) -> None:
     full, marg = fej_spectra()
-    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+    # printed at 0.8 of the text width
+    fig, ax = plt.subplots(figsize=(0.8 * FIG_W, 2.9))
     k = np.arange(1, 13)
-    ax.semilogy(k, full[:12] / full[-1] + 1e-18, "o-", color="0.3",
+
+    def shown(ev):
+        """Relative eigenvalues for a log axis: the zero eigenvalues come
+        out of the computation as +-1e-17 or so; the negative ones would
+        not be drawn, so everything below the floor 1e-18 is drawn on it."""
+        return np.maximum(ev[:12] / full[-1], 1e-18)
+
+    ax.semilogy(k, shown(full), "o-", color="0.3", ms=7, mfc="none",
                 label="full graph (8 nodes)")
-    ax.semilogy(k, marg["consistent"][:12] / full[-1] + 1e-18, "s-",
+    ax.semilogy(k, shown(marg["consistent"]), "s-", ms=4,
                 color="tab:green", label="node 0 marginalised, same "
                 "linearisation point")
-    ax.semilogy(k, marg["inconsistent"][:12] / full[-1] + 1e-18, "^-",
+    ax.semilogy(k, shown(marg["inconsistent"]), "^-", ms=4,
                 color="tab:orange", label="node 0 marginalised at an older "
                 "estimate")
     ax.axvline(6.5, color="0.6", ls=":", lw=0.8)
     ax.set_xlabel("eigenvalue index (smallest first)")
     ax.set_ylabel("eigenvalue / largest")
     ax.set_ylim(1e-19, 1)
-    ax.legend(fontsize=8, loc="lower right")
+    ax.legend(loc="center right")
     fig.tight_layout()
     fig.savefig(outdir / "ch09_fej.pdf")
     for name, ev in [("full", full)] + list(marg.items()):
@@ -210,6 +227,7 @@ def main() -> None:
     ap.add_argument("--skip-fej", action="store_true")
     args = ap.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(RC)
     if not args.skip_fej:
         fig_fej(args.outdir)
     fig_pgo(args.outdir)

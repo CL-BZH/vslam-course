@@ -35,8 +35,9 @@ graph (\cref{prop:sparsity}). Solving $H\vect\delta=-\vect{g}$ by
 Cholesky is variable elimination, one variable at a time: each
 elimination is the marginalisation of \cref{lem:schur} and connects the
 eliminated variable's neighbours (\cref{prop:fillin}). The order of
-elimination therefore decides how much fill-in is created; finding a good
-order is NP-hard in general, but heuristics such as COLAMD do well, and
+elimination therefore decides how much fill-in is created; finding the
+order with the least fill-in is NP-complete (Yannakakis, 1981), but
+heuristics such as COLAMD do well, and
 in bundle adjustment the obvious order --- points first --- is already
 excellent (\cref{thm:schurba}). Libraries such as GTSAM and g2o are, at
 heart, a catalogue of factor types plus this sparse elimination
@@ -68,19 +69,71 @@ $\Log(\Exp(\bxi)\Exp(\vect\delta))\approx\bxi+J_r(\bxi)^{-1}\vect\delta$.
 \[
 \Exp(-\bxi)\frac{d}{dt}\Exp(\bxi)=\int_0^1\Exp(-s\bxi)\hatop{\dot\bxi}
 \Exp(s\bxi)\,ds=\int_0^1\hatop{\bigl(\Ad_{\Exp(-s\bxi)}\dot\bxi\bigr)}ds.
-\] Next, $\Ad_{\Exp(t\bxi)}=\exp(t\ad\bxi)$: both
-sides equal $I$ at $t=0$ and satisfy $\frac{d}{dt}M(t)=M(t)\ad\bxi$, the
-left one because $\frac{d}{dt}\Exp(t\bxi)\hatop{\vect{y}}\Exp(-t\bxi)=
-\Exp(t\bxi)[\hatop{\bxi},\hatop{\vect{y}}]\Exp(-t\bxi)$ and
-$[\hatop{\bxi},\hatop{\vect{y}}]=\hatop{(\ad(\bxi)\vect{y})}$ (direct
-computation, checked in the tests). Hence $J_r=\int_0^1e^{-s\ad\bxi}ds=
-f(-\ad\bxi)$ with $f(z)=(e^z-1)/z=\sum_nz^n/(n+1)!$, an entire function.
-The function $g(z)=z/(e^z-1)=\sum_nB_nz^n/n!$ is analytic for $|z|<2\pi$
-and $fg=1$ there. The matrix $\ad\bxi$ is block triangular with diagonal
-blocks $\hatop{\bphi}$, whose eigenvalues are $0$ and $\pm i\norm{\bphi}$
-(Exercise~\ref{ex:2eig}); so if $\norm{\bphi}<2\pi$ the series $g(-\ad
-\bxi)$ converges and $f(-\ad\bxi)\,g(-\ad\bxi)=I$. The last statement
-follows as in the proof of \cref{thm:jr}.
+\]
+\emph{Step 1: $\Ad_{\Exp(t\bxi)}=\exp(t\ad\bxi)$.} Put $M(t)=
+\Ad_{\Exp(t\bxi)}$ and let $\vect{y}=(\vect{a},\vect{b})\in\R^6$. By
+\cref{prop:adjoint}, $\hatop{(M(t)\vect{y})}=\Exp(t\bxi)\hatop{\vect{y}}
+\Exp(-t\bxi)$, and since $\frac{d}{dt}\Exp(t\bxi)=\Exp(t\bxi)\hatop{\bxi}
+=\hatop{\bxi}\Exp(t\bxi)$,
+\[
+\frac{d}{dt}\hatop{(M(t)\vect{y})}=\Exp(t\bxi)\bigl(\hatop{\bxi}
+\hatop{\vect{y}}-\hatop{\vect{y}}\hatop{\bxi}\bigr)\Exp(-t\bxi).
+\]
+The commutator is computed from the definition of the hat on $\se3$:
+\[
+\hatop{\bxi}\hatop{\vect{y}}-\hatop{\vect{y}}\hatop{\bxi}
+=\begin{pmatrix}\hatop{\bphi}\hatop{\vect{b}}&\hatop{\bphi}\vect{a}\\
+\vect0\T&0\end{pmatrix}
+-\begin{pmatrix}\hatop{\vect{b}}\hatop{\bphi}&\hatop{\vect{b}}\brho\\
+\vect0\T&0\end{pmatrix}
+=\begin{pmatrix}\hatop{(\bphi\times\vect{b})}&\hatop{\bphi}\vect{a}
++\hatop{\brho}\vect{b}\\\vect0\T&0\end{pmatrix},
+\]
+using \cref{lem:hatid}(vi) and $-\hatop{\vect{b}}\brho=-\vect{b}\times
+\brho=\hatop{\brho}\vect{b}$. This is the hat of the vector $(\hatop{
+\bphi}\vect{a}+\hatop{\brho}\vect{b},\ \hatop{\bphi}\vect{b})=\ad(\bxi)
+\vect{y}$. Hence $\frac{d}{dt}\hatop{(M(t)\vect{y})}=\Exp(t\bxi)\hatop{(
+\ad(\bxi)\vect{y})}\Exp(-t\bxi)=\hatop{(M(t)\ad(\bxi)\vect{y})}$ for
+every $\vect{y}$, that is, $\dot M(t)=M(t)\ad\bxi$, with $M(0)=I$. This
+linear differential equation has only one solution with that initial
+value: $\frac{d}{dt}\bigl[M(t)\exp(-t\ad\bxi)\bigr]=M(t)\ad\bxi\,
+\exp(-t\ad\bxi)-M(t)\ad\bxi\,\exp(-t\ad\bxi)=0$, so $M(t)\exp(-t\ad\bxi)
+=M(0)=I$ and $M(t)=\exp(t\ad\bxi)$.
+
+\emph{Step 2: the series of $J_r$.} By Step~1 the integral above is
+$\hatop{(J_r\dot\bxi)}$ with $J_r=\int_0^1\exp(-s\ad\bxi)\,ds$.
+Integrating the exponential series term by term, $J_r=\sum_{n\ge0}
+(-\ad\bxi)^n/(n+1)!=f(-\ad\bxi)$ with $f(z)=(e^z-1)/z=\sum_{n\ge0}z^n/
+(n+1)!$, a series that converges for every $z$.
+
+\emph{Step 3: the inverse.} The function $g(z)=z/(e^z-1)$ is analytic in
+the disc $|z|<2\pi$ (its singularities are the non-zero zeros $2\pi ik$,
+$k\neq0$, of $e^z-1$), so its Taylor series $\sum_nB_nz^n/n!$, which
+defines the Bernoulli numbers, converges absolutely there; and $f(z)g(z)
+=1$, so the Cauchy product of the two series has the coefficient $1$ for
+$n=0$ and $0$ for every $n\ge1$. Let $A=-\ad\bxi$ and, for
+$\varepsilon>0$, $D_\varepsilon=\diag(I_3,\varepsilon I_3)$. Then
+\[
+A_\varepsilon=D_\varepsilon^{-1}AD_\varepsilon=-\begin{pmatrix}
+\hatop{\bphi}&\varepsilon\hatop{\brho}\\0&\hatop{\bphi}\end{pmatrix},
+\qquad\norm{A_\varepsilon}\le\norm{\hatop{\bphi}}+\varepsilon\norm{
+\hatop{\brho}}=\norm{\bphi}+\varepsilon\norm{\brho}
+\]
+in the spectral norm (by \cref{lem:hatid}(ii), $(\hatop{\vect{a}})\T
+\hatop{\vect{a}}=\norm{\vect{a}}^2I-\vect{a}\vect{a}\T$, whose largest
+eigenvalue is $\norm{\vect{a}}^2$). If $\norm{\bphi}<2\pi$, choose
+$\varepsilon$ with $\norm{A_\varepsilon}<2\pi$. Then $\sum_n|B_n|\,
+\norm{A_\varepsilon}^n/n!<\infty$, so $g(A_\varepsilon)=\sum_nB_n
+A_\varepsilon^n/n!$ converges absolutely, and, as for series of numbers,
+the product of two absolutely convergent series is the sum of their
+Cauchy product: $f(A_\varepsilon)\,g(A_\varepsilon)=I$. Finally
+$A^n=D_\varepsilon A_\varepsilon^nD_\varepsilon^{-1}$, so the series
+$g(A)=D_\varepsilon\,g(A_\varepsilon)D_\varepsilon^{-1}$ converges as
+well and $f(A)\,g(A)=D_\varepsilon f(A_\varepsilon)g(A_\varepsilon)
+D_\varepsilon^{-1}=I$: $J_r^{-1}=g(-\ad\bxi)$. The bound $2\pi$ cannot
+be improved (Exercise~\ref{ex:9ad}).
+
+The last statement follows as in the proof of \cref{thm:jr}.
 \end{proof}
 
 The rotation block of $J_r(\bxi)$ is the $\SO3$ right Jacobian of
@@ -99,12 +152,16 @@ T_i^{-1}T_j)$. With right perturbations of $T_i$ and $T_j$,
 \end{proposition}
 
 \begin{proof}
-Let $E=Z_{ij}^{-1}T_i^{-1}T_j$. Perturbing $T_j$ gives $E\Exp(\bxi_j)$,
-and \cref{thm:jrse3} gives the first Jacobian. Perturbing $T_i$ gives
-$Z_{ij}^{-1}\Exp(-\bxi_i)T_i^{-1}T_j=E\,(E^{-1}Z_{ij}^{-1})\Exp(-\bxi_i)
-(E^{-1}Z_{ij}^{-1})^{-1}$, and $E^{-1}Z_{ij}^{-1}=T_j^{-1}T_i$; by
-\cref{prop:adjoint} this is $E\Exp(-\Ad_{T_j^{-1}T_i}\bxi_i)$, and
-\cref{thm:jrse3} again gives the second Jacobian.
+Let $T_e=Z_{ij}^{-1}T_i^{-1}T_j$, so that $\vect{e}_{ij}=\Log(T_e)$.
+Perturbing $T_j$ gives $T_e\Exp(\bxi_j)$, and \cref{thm:jrse3} gives the
+first Jacobian. Perturbing $T_i$ gives
+\[
+Z_{ij}^{-1}\Exp(-\bxi_i)T_i^{-1}T_j
+=T_e\,(T_e^{-1}Z_{ij}^{-1})\Exp(-\bxi_i)(T_e^{-1}Z_{ij}^{-1})^{-1},
+\]
+and $T_e^{-1}Z_{ij}^{-1}=T_j^{-1}T_i$; by \cref{prop:adjoint} this is
+$T_e\Exp(-\Ad_{T_j^{-1}T_i}\bxi_i)$, and \cref{thm:jrse3} again gives the
+second Jacobian.
 \end{proof}
 
 \section{Pose graphs and loop closures}
@@ -127,7 +184,10 @@ hundred variables instead of tens of thousands, and solving it after
 each loop closure takes a fraction of a second.
 
 \paragraph{The garden.} We take the keyframes of the Chapter~\ref{ch:vo}
-VO on the 60\,m mowing pattern, with their 36.5\,cm RMS drift, and add a
+VO on the 60\,m mowing pattern, with their 36.5\,cm RMS drift (the run
+of \cref{sec:measuredrift}, noise seed~1: 35\,cm over all its frames, 36.5\,cm
+over
+its 153 keyframes), and add a
 loop closure wherever two keyframes at least twenty keyframes apart see
 at least thirty common structure landmarks. Recognising such places from
 the images is the subject of Chapter~10; here the simulator tells us,
@@ -136,7 +196,8 @@ the accuracy of the PnP of Chapter~\ref{ch:vo}. The mowing pattern
 produces 27 such loops, mostly between neighbouring rows that face the
 same way and see the same fence, house and trees. Optimising the pose
 graph brings the RMS error from 36.5\,cm to 3.5\,cm (\cref{fig:pgo}). For
-the keyframes of the VO with local bundle adjustment, it goes from 4.2 to
+the keyframes of the VO with local bundle adjustment (353 keyframes,
+odometry factors of 1\,cm and $0.11^\circ$), it goes from 4.2 to
 3.0\,cm with 72 loops.
 
 \begin{figure}[ht]
@@ -171,9 +232,10 @@ factor bends the whole trajectory towards it (\cref{fig:pgrobust}): the
 RMS error jumps from 3.5\,cm to over a metre. The remedies are the
 robust kernels of Chapter~\ref{ch:nls}, applied per factor (a loop
 factor is one block of six residuals), and their more elaborate
-relatives: switchable constraints (Sünderhauf and Protzel) and dynamic
-covariance scaling (Agarwal et al.), which add a weight variable per
-loop, and graduated non-convexity (Yang et al.), which starts from a
+relatives: switchable constraints (Sünderhauf and Protzel), which add
+a weight variable per loop; dynamic covariance scaling (Agarwal et
+al.), which computes that weight in closed form from the residual; and
+graduated non-convexity (Yang et al.), which starts from a
 convex problem and makes it progressively robust. A Cauchy kernel
 already absorbs twenty wrong loops; its price is a slightly larger error
 in the clean case, 4.3 instead of 3.5\,cm, because it also down-weights
@@ -191,10 +253,16 @@ the Cauchy kernel ignores them.}
 
 \begin{inwords}
 A robust kernel cannot tell a wrong loop from a correct loop that
-disagrees with badly drifted odometry. With the overconfident odometry
-of the previous section, the correct loops start with residuals of
-eighteen standard deviations and the Cauchy kernel discards them too:
-the error stays at 28\,cm (notebook, section~4). Robust estimation works
+disagrees with badly drifted odometry. The correct loops start with
+residuals of eighteen standard deviations (36\,cm of drift against a
+loop noise of 2\,cm), whatever the odometry model, and so with Cauchy
+weights near zero. With the honest odometry model the first iterations
+still bend the trajectory towards them, their residuals shrink, their
+weights grow, and the optimisation ends at 4.3\,cm. With the
+overconfident odometry of the previous section the trajectory does not
+bend, the weights stay near zero and the correct loops are discarded
+like wrong ones: the error stays at 28\,cm (notebook, section~4). Robust
+estimation works
 only together with an honest noise model, or with a schedule that
 starts permissive. And it is no substitute for checking loop
 candidates geometrically before they ever enter the graph (Chapter~10).
@@ -211,11 +279,13 @@ the variables they were connected to.
 
 \begin{proposition}{Marginal prior}{margprior}
 Linearise the factors that involve a set of variables $\btheta_d$ to be
-removed, at the current estimate, and let $\begin{psmallmatrix}H_{kk}&
-H_{kd}\\H_{dk}&H_{dd}\end{psmallmatrix}$, $(\vect{g}_k,\vect{g}_d)$ be
-their normal equations, where $\btheta_k$ are the remaining variables
-they involve. Removing $\btheta_d$ replaces these factors by one factor
-on $\btheta_k$ with information and gradient
+removed, at the current estimate, and let $H=\begin{psmallmatrix}H_{kk}&
+H_{kd}\\H_{dk}&H_{dd}\end{psmallmatrix}$, $\vect{g}=(\vect{g}_k,
+\vect{g}_d)$ be their normal equations, where $\btheta_k$ are the
+remaining variables they involve. Assume $H_{dd}\succ0$. Minimising the
+linearised cost of these factors over the increment of $\btheta_d$
+replaces them by one quadratic factor on $\btheta_k$ with information
+and gradient
 \[
 H'=H_{kk}-H_{kd}H_{dd}^{-1}H_{dk},\qquad
 \vect{g}'=\vect{g}_k-H_{kd}H_{dd}^{-1}\vect{g}_d .
@@ -223,9 +293,31 @@ H'=H_{kk}-H_{kd}H_{dd}^{-1}H_{dk},\qquad
 \end{proposition}
 
 \begin{proof}
-The linearised factors define a Gaussian in the increments, of
-information $H$ and information vector $-\vect{g}$; its marginal on the
-increments of $\btheta_k$ is given by \cref{lem:schur}.
+Let $\vect\delta=(\vect\delta_k,\vect\delta_d)$ be the increments. Up
+to a constant the linearised cost of these factors is $q(\vect\delta)=
+\tfrac12\vect\delta\T H\vect\delta+\vect{g}\T\vect\delta$, and no other
+factor involves $\btheta_d$. For fixed $\vect\delta_k$, the terms of $q$
+that contain $\vect\delta_d$ are $\tfrac12\vect\delta_d\T H_{dd}
+\vect\delta_d+\vect\delta_d\T\vect{c}$ with $\vect{c}=H_{dk}
+\vect\delta_k+\vect{g}_d$. Since $H_{dd}\succ0$ this is minimal at
+$\vect\delta_d=-H_{dd}^{-1}\vect{c}$, where it equals $-\tfrac12
+\vect{c}\T H_{dd}^{-1}\vect{c}$ (completing the square, as in the proof
+of \cref{lem:schur}). The minimum over $\vect\delta_d$ is therefore
+\begin{align*}
+&\tfrac12\vect\delta_k\T H_{kk}\vect\delta_k+\vect{g}_k\T\vect\delta_k
+-\tfrac12(H_{dk}\vect\delta_k+\vect{g}_d)\T H_{dd}^{-1}
+(H_{dk}\vect\delta_k+\vect{g}_d)\\
+&\quad=\tfrac12\vect\delta_k\T\bigl(H_{kk}-H_{kd}H_{dd}^{-1}H_{dk}\bigr)
+\vect\delta_k+\bigl(\vect{g}_k-H_{kd}H_{dd}^{-1}\vect{g}_d\bigr)\T
+\vect\delta_k-\tfrac12\vect{g}_d\T H_{dd}^{-1}\vect{g}_d ,
+\end{align*}
+a quadratic in $\vect\delta_k$ with matrix $H'$ and gradient
+$\vect{g}'$. When $H\succ0$ this is the Gaussian marginal of
+\cref{lem:schur}, with information $H$ and information vector
+$-\vect{g}$. In general $H$ is only positive semidefinite --- the
+factors that touch $\btheta_d$, taken alone, are gauge invariant
+(\cref{prop:gauge}) --- and they define no Gaussian density, but the
+minimisation above still makes sense.
 \end{proof}
 
 The new factor is dense on $\btheta_k$ (\cref{prop:fillin}): in visual--
@@ -271,8 +363,9 @@ unobservable directions. In an 8-node pose graph (\cref{fig:fej}) the
 an estimate 5\,cm away from the current one. The \emph{first-estimate
 Jacobian} (FEJ) remedy: evaluate every Jacobian that involves a variable
 of the prior at that variable's estimate when the prior was formed, so
-that all factors agree on the null space. VINS-Mono, OKVIS and most
-modern VIO systems use FEJ or an equivalent.
+that all factors agree on the null space. OKVIS and the filters
+MSCKF~2.0 (Li and Mourikis, 2013) and OpenVINS use FEJ or an
+equivalent; VINS-Mono does not, and accepts the resulting small drift.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -355,7 +448,8 @@ P.~Protzel, ``Switchable constraints for robust pose graph SLAM'', IROS
 covariance scaling'', ICRA 2013; H.~Yang, P.~Antonante, V.~Tzoumas and
 L.~Carlone, ``Graduated non-convexity for robust spatial perception'',
 RA-L 2020; G.~P.~Huang, A.~I.~Mourikis and S.~I.~Roumeliotis, on
-first-estimate Jacobians and observability (ISER 2008, IJRR 2010). In
+first-estimate Jacobians and observability (ISER 2008, IJRR 2010);
+M.~Yannakakis, ``Computing the minimum fill-in is NP-complete'', 1981. In
 C++: GTSAM (\code{BetweenFactor<Pose3>}, \code{ISAM2}), g2o
 (\code{EdgeSE3}), Ceres with a \code{Manifold} for $\SE3$.
 
@@ -375,7 +469,8 @@ C++: GTSAM (\code{BetweenFactor<Pose3>}, \code{ISAM2}), g2o
   replaced by a pose graph with one factor per pair of consecutive
   keyframes.
 \item\label{ex:9ad} Compute the eigenvalues of $\ad\bxi$ and explain why
-  the series for $J_r^{-1}$ diverges when $\norm{\bphi}\ge2\pi$.
+  the series for $J_r^{-1}$ diverges when $\norm{\bphi}\ge2\pi$. For
+  which $\bxi$ is $J_r(\bxi)$ singular?
 \end{enumerate}
 
 \subsection*{Solutions}
@@ -408,9 +503,29 @@ once.
 
 \textbf{9.4.} $\ad\bxi$ is block triangular with diagonal blocks
 $\hatop{\bphi}$, so its eigenvalues are those of $\hatop{\bphi}$, each
-twice: $0$ and $\pm i\norm{\bphi}$. The series $\sum B_nz^n/n!$ has
-radius of convergence $2\pi$ (the nearest singularities of $z/(e^z-1)$
-are at $\pm2\pi i$), and a matrix power series converges when the
-spectral radius is within the radius of convergence; at
-$\norm{\bphi}\ge2\pi$ it is not. Geometrically, $J_r$ is then singular:
-the exponential map is not locally invertible there.
+twice. Put $\theta=\norm{\bphi}\neq0$. By \cref{lem:hatid}(iii) an
+eigenvalue $\lambda$ of $\hatop{\bphi}$ satisfies $\lambda^3=-\theta^2
+\lambda$, so $\lambda\in\{0,\pm i\theta\}$; a real skew-symmetric matrix
+is diagonalisable over $\mathbb{C}$, the kernel of $\hatop{\bphi}$ is
+the line spanned by $\bphi$, and the non-real eigenvalues of a real
+matrix come in conjugate pairs: the eigenvalues are $0$, $i\theta$ and
+$-i\theta$.
+
+The series $g(z)=\sum_nB_nz^n/n!$ has radius of convergence $2\pi$:
+$z/(e^z-1)$ is analytic for $|z|<2\pi$ and has poles at $\pm2\pi i$.
+Let $\vect{w}\neq\vect0$ be a (complex) eigenvector of $A=-\ad\bxi$ for
+the eigenvalue $\lambda=i\theta$. If the matrix series $\sum_nB_nA^n/n!$
+converged, so would the series of numbers $\sum_nB_n\lambda^n/n!$,
+obtained by applying it to $\vect{w}$. For $\theta>2\pi$ this is
+impossible, $\lambda$ being outside the disc of convergence. For
+$\theta=2\pi$, by Abel's limit theorem the sum would be the limit of
+$g(r\lambda)$ as $r\to1^-$, which is infinite since $g$ has a pole at
+$2\pi i$. So the series diverges whenever $\norm{\bphi}\ge2\pi$.
+
+$J_r=f(-\ad\bxi)$ with $f(z)=(e^z-1)/z$ is block triangular with
+diagonal blocks $f(-\hatop{\bphi})$, whose eigenvalues are $f(0)=1$ and
+$f(\mp i\theta)=(e^{\mp i\theta}-1)/(\mp i\theta)$; these vanish exactly
+when $\theta=2\pi k$, $k=1,2,\dots$ So $J_r$ is singular when
+$\norm{\bphi}$ is a non-zero multiple of $2\pi$: the exponential map is
+not locally invertible there. For the other $\bxi$ with $\norm{\bphi}>
+2\pi$ the inverse exists, but the Bernoulli series does not give it.
