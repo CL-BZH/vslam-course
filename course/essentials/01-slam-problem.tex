@@ -11,7 +11,9 @@ singular.}
 \esssection{Variables, models and assumptions}
 
 \begin{essdef}[3]{SLAM variables}{def:slamvars}
-Over the discrete times $k=0,\dots,K$:
+Let $\mathcal{X}$ be the \emph{state space} (the possible poses of the
+robot) and $\mathcal{M}$ the \emph{landmark space} (the possible landmark
+positions). Over the discrete times $k=0,\dots,K$:
 \begin{tight}
   \item the \emph{states} (poses) $\x_k\in\mathcal{X}$ of the robot,
         collected in $X=\x_{0:K}$;

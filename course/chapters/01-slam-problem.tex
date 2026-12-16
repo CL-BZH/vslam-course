@@ -15,7 +15,10 @@ particle filters do.
 \section{Variables, models and assumptions}
 
 \begin{definition}{SLAM variables}{slamvars}
-Over a discrete time horizon $k=0,\dots,K$ we consider
+Let $\mathcal{X}$ be the \emph{state space}, the set of possible poses of
+the robot, and $\mathcal{M}$ the \emph{landmark space}, the set of
+possible landmark positions. Over a discrete time horizon $k=0,\dots,K$
+we consider
 \begin{itemize}[nosep]
 \item the \emph{states} (poses) $\x_k\in\mathcal{X}$ of the robot, collected
   in $X=\x_{0:K}$;
