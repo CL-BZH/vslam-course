@@ -47,8 +47,8 @@ minimises
 \[
   F=\tfrac12\sum_{(k,l)}\rho\bigl(\norm{\vect{r}_{kl}}^2\bigr)
   +\tfrac12\sum_{k=1}^{N-1}\Bigl(\norm{\vect{r}^{\mathrm{imu}}_{k,k+1}
-  }^2_{\Sigma_{k,k+1}^{-1}}+\norm{\vect{b}_{k+1}-\vect{b}_k}^2_{
-  \Sigma_b^{-1}}\Bigr)+F_{\mathrm{prior}}(\vect{x}_{1:N}),
+  }^2_{\Sigma_{k,k+1}}+\norm{\vect{b}_{k+1}-\vect{b}_k}^2_{
+  \Sigma_b}\Bigr)+F_{\mathrm{prior}}(\vect{x}_{1:N}),
 \]
 where $\vect{r}_{kl}$ is the whitened stereo residual of landmark $l$ in
 keyframe $k$, $\rho$ the Huber kernel, $\vect{r}^{\mathrm{imu}}_{k,k+1}$
@@ -326,10 +326,10 @@ $\mathrm{Cov}(U\T\vect{n})=\sigma^2U\T U=\sigma^2I$.
 \esssection{Starting up}
 
 \begin{essthm}[2]{Static initialisation}{prop:staticinit}
-If the IMU is at rest over a duration $T$ in which its biases are
+If the IMU is at rest over a duration $\tau$ in which its biases are
 constant, the mean gyroscope reading
 estimates the gyroscope bias $\vect{b}_g$, with standard deviation
-$\sigma_g/\sqrt{T}$ per axis ($\sigma_g$ the gyroscope noise density).
+$\sigma_g/\sqrt{\tau}$ per axis ($\sigma_g$ the gyroscope noise density).
 The mean accelerometer reading $\bar{\vect{f}}=R\T(-\vect{g})+\vect{b}_a
 +\text{noise}$ determines the vertical in the body frame,
 $R\T\vect{e}_z\approx\bar{\vect{f}}/\norm{\bar{\vect{f}}}$, hence roll

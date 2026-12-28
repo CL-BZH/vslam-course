@@ -313,8 +313,8 @@ from another place removes these unknowns, except one that is common to all
 the points: the distance between the two places (triangulation,
 Chapter~\ref{ch:twoview}). This last unknown is the monocular scale gauge of
 Chapter~\ref{ch:slam}. A second camera at a known distance (stereo, below) or
-a motion sensor (Part~IV) fixes it, and so does an object of known size, such
-as the checkerboard of this chapter.
+a motion sensor (Part~\ref{part:fusion}) fixes it, and so does an object of
+known size, such as the checkerboard of this chapter.
 \end{inwords}
 
 \section{Lens distortion}
@@ -550,11 +550,11 @@ Let $\vect{q}=T_{wc}^{-1}\p_w=(X,Y,Z)$, $Z>0$, and
 $\vect{u}=\kappa(d(\pi(\vect{q})))$. With a right perturbation
 $\bxi=(\brho,\bphi)$ of $T_{wc}$,
 \[
-\frac{\partial\vect{u}}{\partial\bxi}=K_2\,D\,\Pi\,
+\frac{\partial\vect{u}}{\partial\bxi}=K_{2\times2}\,D\,\Pi\,
 [\,-I\ \ \hatop{\vect{q}}\,],\qquad
-\frac{\partial\vect{u}}{\partial\p_w}=K_2\,D\,\Pi\,R_{wc}\T,
+\frac{\partial\vect{u}}{\partial\p_w}=K_{2\times2}\,D\,\Pi\,R_{wc}\T,
 \]
-where $K_2=\diag(f_x,f_y)$ is the upper-left $2\times2$ block of $K$
+where $K_{2\times2}=\diag(f_x,f_y)$ is the upper-left $2\times2$ block of $K$
 (the Jacobian of $\kappa$), $D=\partial\vect{x}_d/\partial\vect{x}$ from
 \cref{prop:undistort}, taken at $\vect{x}=\pi(\vect{q})$, and
 \[
@@ -572,7 +572,7 @@ Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
 
 \begin{proof}
 The chain rule through $\vect{u}=\kappa\circ d\circ\pi$ gives the factor
-$K_2D\Pi$. The other factors, $\partial\vect{q}/\partial\bxi=
+$K_{2\times2}D\Pi$. The other factors, $\partial\vect{q}/\partial\bxi=
 [\,-I\ \hatop{\vect{q}}\,]$ and $\partial\vect{q}/\partial\p_w=R_{wc}\T$, are
 Exercise~\ref{ex:2cam}: when the camera moves by $\bxi$, the point moves in the
 camera frame by the opposite, $(T_{wc}\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)\vect{q}
@@ -583,7 +583,7 @@ For \eqref{eq:projjac}, $\Pi(-I)=\bigl(\begin{smallmatrix}-1/Z&0&x/Z\\
 the first row of $\Pi\hatop{\vect{q}}$ is
 $\frac1Z(0,-Z,Y)-\frac{X}{Z^2}(-Y,X,0)=(xy,\,-(1+x^2),\,y)$ and the
 second is $\frac1Z(Z,0,-X)-\frac{Y}{Z^2}(-Y,X,0)=(1+y^2,\,-xy,\,-x)$.
-Multiply by $K_2$.
+Multiply by $K_{2\times2}$.
 \end{proof}
 
 \begin{example}{The flower when the mower moves}{flowerjac}
@@ -772,7 +772,7 @@ with their pixels $(u,v)$. The relation $\tilde{\vect{u}}\sim H(X,Y,1)\T$ holds
 up to an unknown factor; a cross product eliminates this factor and leaves
 equations that are linear in the entries of $H$.
 
-\begin{proposition}{Direct linear transform}{dlt}
+\begin{proposition}{Direct linear transform (DLT)}{dlt}
 Let $\vect{h}\in\R^9$ stack the rows $\vect{h}^{1\mathsf T},
 \vect{h}^{2\mathsf T},\vect{h}^{3\mathsf T}$ of $H$. A correspondence
 $\vect{p}=(X,Y,1)\T\mapsto(u,v)$ gives two linear equations
@@ -802,7 +802,8 @@ v\,\vect{h}^{1\mathsf T}\vect{p}$, is $-u$ times the first minus $v$ times the
 second and adds nothing.
 
 For the
-minimisation, let $A=U\Sigma V\T$ be an SVD, with columns $\vect{v}_i$ of $V$.
+minimisation, let $A=U\Sigma V\T$ be a singular value
+decomposition (SVD), with columns $\vect{v}_i$ of $V$.
 For $\norm{\vect{h}}=1$, write $\vect{h}=\sum_i\alpha_i\vect{v}_i$ with
 $\sum\alpha_i^2=1$; then $\norm{A\vect{h}}^2=\vect{h}\T V\Sigma\T\Sigma
 V\T\vect{h}=\sum_i\sigma_i^2\alpha_i^2\ge\sigma_9^2$, with equality if and
@@ -1138,7 +1139,7 @@ $\vect{x}=\sum_iy_i\vect{e}_i$ in $W$, the equality $\vect{x}\T C\vect{x}=
 (\alpha_3-\alpha_2)\,y_3^2=(\alpha_2-\alpha_1)\,y_1^2 .
 \]
 The two coefficients are not both zero. If $\alpha_3>\alpha_2$, the equation
-says $y_3=\pm k\,y_1$ with $k^2=(\alpha_2-\alpha_1)/(\alpha_3-\alpha_2)$; if
+says $y_3=\pm\nu y_1$ with $\nu^2=(\alpha_2-\alpha_1)/(\alpha_3-\alpha_2)$; if
 $\alpha_3=\alpha_2$, it says $y_1=0$. In each case its solutions form two planes
 or one, and $W$, a plane contained in their union, is one of them.
 
@@ -1521,7 +1522,8 @@ numbers quoted in this chapter. The
 notebook goes further: it calibrates a simulated wide-angle camera,
 displays the reprojection residuals of the linear estimate, and checks
 \eqref{eq:projjac} numerically. With $25$ views and a noise of $0.1$\,px in each
-coordinate, the residuals have an RMS length of \cnum{ch03reswide}\,px and are
+coordinate, the residuals have a root mean
+square (RMS) length of \cnum{ch03reswide}\,px and are
 systematic (neighbouring corners have similar residuals); with an ideal lens
 the same computation leaves \cnum{ch03resideal}\,px, which is the noise.
 \end{practice}
@@ -1534,7 +1536,7 @@ the DLT and normalisation). Z.~Zhang, ``A flexible new technique for
 camera calibration'', \emph{IEEE TPAMI} 22(11), 2000. In practice:
 OpenCV's \code{calibrateCamera} and \code{stereoCalibrate} for
 intrinsics and stereo, and \code{Kalibr} for the camera--IMU calibration
-needed in Part~IV.
+needed in Part~\ref{part:fusion}.
 
 \FloatBarrier
 \section*{Exercises}

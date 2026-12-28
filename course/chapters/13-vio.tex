@@ -155,7 +155,7 @@ The estimate minimises
 \begin{equation}\label{eq:swcost}
 F=\tfrac12\sum_{(k,l)}\rho\bigl(\norm{\vect{r}_{kl}}^2\bigr)
 +\tfrac12\sum_{k=1}^{N-1}\Bigl(\norm{\vect{r}^{\mathrm{imu}}_{k,k+1}}^2_{
-\Sigma_{k,k+1}^{-1}}+\norm{\vect{b}_{k+1}-\vect{b}_k}^2_{\Sigma_b^{-1}}
+\Sigma_{k,k+1}}+\norm{\vect{b}_{k+1}-\vect{b}_k}^2_{\Sigma_b}
 \Bigr)+F_{\mathrm{prior}}(\vect{x}_{1:N}),
 \end{equation}
 where $\vect{r}_{kl}$ is the whitened stereo residual of landmark $l$ in
@@ -284,7 +284,7 @@ much more, and the question cannot be left aside.
 \section{What the fusion can observe}
 
 Which errors can the estimate make without any measurement noticing? A
-visual--only system is blind to a rigid motion of the whole map and
+visual-only system is blind to a rigid motion of the whole map and
 trajectory: three translations and three rotations, six gauge directions
 (\cref{prop:gauge}), and a seventh one, the scale, if it has one camera only.
 The IMU adds gravity, a vector known in the world frame. If the whole estimate
@@ -385,7 +385,7 @@ $Q\vect{v}_k\approx\vect{v}_k+\theta\,\vect{e}_z\times\vect{v}_k$,
 $Q\vect{X}_l+\vect{t}\approx\vect{X}_l+\theta\,\vect{e}_z\times\vect{X}_l+
 \vect{t}$. Since the residual vector $\vect{r}$ is constant
 along these curves, $J\vect{u}=\vect{0}$ for each direction $\vect{u}$,
-so $J\T WJ\vect{u}=\vect{0}$ for any weights $W$.
+so $J\T\Omega J\vect{u}=\vect{0}$ for any matrix $\Omega$ of weights.
 \end{proof}
 
 The theorem shows that at least four directions are unobservable.
@@ -760,8 +760,8 @@ yaw are the gauge and can be set freely; the rest must be estimated.
 \begin{proposition}[unbreakable]{Static initialisation}{staticinit}
 If the IMU is at rest over $n$ samples and its biases are constant during
 this time, the mean gyroscope reading
-estimates $\vect{b}_g$, with standard deviation $\sigma_g/\sqrt{T}$ per
-axis over the duration $T=n\Delta t$. The mean accelerometer reading
+estimates $\vect{b}_g$, with standard deviation $\sigma_g/\sqrt{\tau}$ per
+axis over the duration $\tau=n\Delta t$. The mean accelerometer reading
 $\bar{\vect{f}}=
 R\T(-\vect{g})+\vect{b}_a+\text{noise}$ determines the vertical in the
 body frame, $R\T\vect{e}_z\approx\bar{\vect{f}}/\norm{\bar{\vect{f}}}$,
@@ -781,9 +781,9 @@ perpendicular to it tilts the measured vertical by $\arctan(|\vect{b}_a^
 \vect{e}_z$.
 \end{proof}
 
-A mower starts at rest, so this is how our VIO starts. With $T=2$\,s,
-$\sigma_g/\sqrt{T}=1.2\times10^{-4}$\,rad/s $=0.007^\circ$/s for each axis: 2\,s
-in the shed
+A mower starts at rest, so this is how our VIO starts. With $\tau=2$\,s,
+$\sigma_g/\sqrt{\tau}=1.2\times10^{-4}$\,rad/s $=0.007^\circ$/s for each axis:
+2\,s in the shed
 give the gyroscope bias to $\cnum{ch13bgstart}^\circ$/s (norm of the error of
 the three axes) and the tilt to the
 accelerometer bias, here $\cnum{ch13tiltstart}^\circ$ (the horizontal part

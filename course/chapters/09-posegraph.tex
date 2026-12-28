@@ -20,9 +20,10 @@ marginalisation.
 A nonlinear factor graph has variables $\btheta=(\btheta_1,\dots,
 \btheta_N)$, each on a vector space or a Lie group, and factors
 $a\in\mathcal{F}$, each a function of a few variables $\btheta_a$ with a
-residual $\vect{e}_a(\btheta_a)$, an information matrix $\Omega_a$ and a
-kernel $\rho_a$ (the identity if the factor is not robust).
-Its estimate minimises $\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T
+residual $\vect{e}_a(\btheta_a)$, an information matrix
+$\Omega_a=\Sigma_a^{-1}$, the inverse of the covariance of
+\cref{def:factorgraph}, and a kernel $\rho_a$ (the identity if the factor is not
+robust). Its estimate minimises $\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T
 \Omega_a\vect{e}_a\bigr)$. It is the MAP estimate if the noises are Gaussian
 and the kernels are identities.
 \end{definition}
@@ -125,7 +126,7 @@ Integrating the exponential series term by term, $J_r=\sum_{n\ge0}
 (n+1)!$, a series that converges for every $z$.
 
 \emph{Step 3: the inverse.} The function $g(z)=z/(e^z-1)$ is analytic in
-the disc $|z|<2\pi$ (its singularities are the non-zero zeros $2\pi ik$,
+the disc $|z|<2\pi$ (its singularities are the nonzero zeros $2\pi ik$,
 $k\neq0$, of $e^z-1$). Its Taylor series $\sum_nB_nz^n/n!$, which
 defines the Bernoulli numbers, therefore converges absolutely there. Since
 $f(z)g(z)=1$, the Cauchy product of the two series has the coefficient $1$ for
@@ -605,7 +606,7 @@ from $0.40$ to $0.37$ and stays there, with a weight of $0.22$ for the right
 loop. It has been discarded almost like the wrong one.
 \end{example}
 
-\emph{In the garden} a Cauchy kernel
+\emph{In the garden} a Cauchy kernel, stricter than in the example ($k=1$),
 already absorbs twenty wrong loops (\cnum{ch09cauchytwenty}\,cm); its price is a
 slightly larger error in the clean case, \cnum{ch09cauchyzero} instead of
 \cnum{ch09after}\,cm, because it also takes weight from
@@ -944,9 +945,9 @@ in a background thread with a robust kernel, and the local map is moved
 with it. The mowing pattern helps: every second row is driven in the same
 direction, past the same fence, house and trees, so loops come often and
 early. A graph is
-also where the satellites enter: an RTK-GNSS fix is just
-one more factor --- a unary factor on a single pose. Chapter~\ref{ch:wheels}
-adds it to the window of the visual--inertial odometry.
+also where the satellites enter: an RTK-GNSS position is
+just one more factor --- a unary factor on a single pose.
+Chapter~\ref{ch:wheels} adds it to the window of the visual--inertial odometry.
 \end{mower}
 
 \begin{practice}[\code{vslam/posegraph.py}, \code{vslam/lie.py},
@@ -1046,7 +1047,7 @@ differently on poses at different positions.
 
 \textbf{9.3.} The 3D points and the fact that a point seen by many
 keyframes couples all of them (the marginal on the keyframes is dense on
-covisible sets, not a chain); the non-Gaussian, non-linear shape of that
+covisible sets, not a chain); the non-Gaussian, nonlinear shape of that
 marginal; the possibility to relinearise the measurements as the
 estimates move; and the ability to recompute the map consistently. The
 pose graph keeps a Gaussian summary of each consecutive pair, linearised
@@ -1077,6 +1078,6 @@ $J_r=f(-\ad\bxi)$ with $f(z)=(e^z-1)/z$ is block triangular with
 diagonal blocks $f(-\hatop{\bphi})$, whose eigenvalues are $f(0)=1$ and
 $f(\mp i\theta)=(e^{\mp i\theta}-1)/(\mp i\theta)$; these vanish exactly
 when $\theta=2\pi k$, $k=1,2,\dots$ So $J_r$ is singular when
-$\norm{\bphi}$ is a non-zero multiple of $2\pi$: the exponential map is
+$\norm{\bphi}$ is a nonzero multiple of $2\pi$: the exponential map is
 not locally invertible there. For the other $\bxi$ with $\norm{\bphi}>
 2\pi$ the inverse exists, but the Bernoulli series does not give it.

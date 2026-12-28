@@ -15,7 +15,9 @@ $\vect{x}=\pi(\vect{q})$ (pixels mapped through $K^{-1}$ and
 undistorted, Chapter~\ref{ch:cameras}), with $\tilde{\vect{x}}=
 (\vect{x},1)$. The relative pose $(R,\vect{t})$ maps coordinates in
 camera~1 to coordinates in camera~2: $\vect{q}_2=R\vect{q}_1+\vect{t}$.
-In terms of poses, $(R,\vect{t})=T_{c_2c_1}=T_{wc_2}^{-1}T_{wc_1}$.
+In terms of poses, $(R,\vect{t})=T_{c_2c_1}=T_{wc_2}^{-1}T_{wc_1}$. In this
+chapter $E$ and $F$ are the essential and the fundamental matrix, and no longer
+the costs of Chapters~\ref{ch:nls} and~\ref{ch:features}; $H$ is a homography.
 
 \section{The epipolar constraint}
 
@@ -849,7 +851,8 @@ for all points at once. It is optimal in a precise sense: if the four
 coordinates carry independent Gaussian errors with the same $\sigma$, it is the
 most likely point for the given $(R,\vect{t})$. It is not free of bias. The
 depth is not a linear function of the pixels ($Z=fb/\delta$ for a disparity
-$\delta$), so when the parallax is small, errors of the same size in the pixels
+$\delta$), so when the \emph{parallax}, the angle between
+the two rays, is small, errors of the same size in the pixels
 move the point farther away from the camera than towards it. A second simple
 method, the midpoint of the shortest segment between the two rays, measures the
 error in metres in space and not in pixels; it gives the same weight to a near
@@ -1449,8 +1452,8 @@ the epipolar line in image~2 and more than half of it, eight-point RANSAC with
 30\,\% outliers, the rank 6 of a planar scene and the fit of the five-point
 solution there, the plane-induced homography and its
 decomposition, compared with that of OpenCV and tried on translations
-perpendicular to the plane, the homography $R$ of a pure rotation, and the parallax angle.
-The notebook draws epipolar
+perpendicular to the plane, the homography $R$ of a pure rotation, and the
+parallax angle. The notebook draws epipolar
 lines, prints the four candidates with their cheirality, compares the
 three estimators on lawns and gardens, exhibits the twin solutions, and
 implements the homography-or-essential decision.

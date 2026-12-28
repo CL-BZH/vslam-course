@@ -859,9 +859,9 @@ step in the number $N$ of landmarks.
 Keeping the past poses (\emph{smoothing}) keeps the graph sparse. This is
 behind the conclusion of Strasdat, Montiel and Davison's ``Visual SLAM: why
 filter?'' (2012, in the References): in their simulations, optimising over a
-few keyframes with many points gives more accuracy for the same computing
-time than a filter, which can afford fewer points. Filters are
-not dead, though: the MSCKF of Chapter~\ref{ch:vio} is a filter that avoids
+few selected images (\emph{keyframes}) with many points gives more accuracy for
+the same computing time than a filter, which can afford fewer points. Filters
+are not dead, though: the MSCKF of Chapter~\ref{ch:vio} is a filter that avoids
 putting landmarks in its state.
 \end{inwords}
 
@@ -978,7 +978,7 @@ error on the place of $x_0$ moves the whole world with it.
 When the states live in $\SE3$ and not in a vector space, the same
 statement holds with $\vect{v}$ a tangent vector and $J$ the Jacobian
 with respect to a perturbation, both defined in Chapter~\ref{ch:rigid}.
-In the gauge groups of the table below, $g(t)$ is for instance a
+In the gauge groups of the table that follows, $g(t)$ is for instance a
 translation by $t\vect{a}$ or a rotation by the angle $t$ about a fixed
 axis.
 
@@ -1031,7 +1031,7 @@ two-view geometry degenerate or ambiguous, depending on the algorithm
 not only unknown, it drifts: each new part of the map takes its scale from the
 previous one, with an error. (iv) Lighting and
 shadows change on the scale of minutes. (v) The grass itself changes
-\emph{because the mower cuts it}. The fusion table above is our way out:
+\emph{because the mower cuts it}. The sensors of the table are our way out:
 the IMU fixes roll, pitch and metric scale, wheels constrain short-term
 motion, and RTK-GNSS removes the remaining gauge whenever the sky is
 visible.

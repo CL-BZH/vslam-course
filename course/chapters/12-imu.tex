@@ -9,21 +9,25 @@ measures the angular rate and the acceleration of the body, typically two
 hundred times per second or more, and those can be integrated into
 motion. But
 the integration drifts: within half a minute an IMU alone has lost the
-mower by metres. Vision and inertia are complementary, and Part~IV is
-about fusing them with the other sensors of the garden. This chapter
-prepares the inertial side: what an IMU measures, how its errors are
-characterised, how its measurements are integrated on $\SO3$, and how the
-hundreds of samples between two keyframes are condensed into a single
-factor for the optimisation of Chapter~13 --- \emph{preintegration}.
+mower by metres. Vision and inertia are complementary, and
+Part~\ref{part:fusion} is about fusing them with the other sensors of the
+garden. This chapter prepares the inertial side: what an IMU measures, how its
+errors are characterised, how its measurements are integrated on $\SO3$, and how
+the hundreds of samples between two keyframes are condensed into a single
+factor for the optimisation of Chapter~\ref{ch:vio} --- \emph{preintegration}.
 
-Notation for the whole of Part~IV:
+Notation for the whole of Part~\ref{part:fusion}:
 \begin{itemize}[nosep]
 \item the world frame $W$ has $z$ up, and gravity is
   $\vect{g}=(0,0,-9.81)$\,m/s$^2$, of norm $g=\norm{\vect{g}}=
-  9.81$\,m/s$^2$;
+  9.81$\,m/s$^2$ (until now $\vect{g}$ was the gradient $J\T\vect{r}$, which it
+  remains in the priors of \cref{prop:margprior});
 \item the body (IMU) frame $B$ has $x$ forward, $y$ to the left and $z$
   up; its pose is $(R,\p)$ with $R=R_{WB}$, and its velocity is
-  $\vect{v}$ in $W$;
+  $\vect{v}$ in $W$. The frames $W$, $B$ and $C$ (camera) are those written $w$,
+  $b$ and $c$ in the other parts;
+\item $\vect{b}_g$ and $\vect{b}_a$ are the biases of the sensors, and not a
+  baseline;
 \item perturbations are on the right as in Chapter~\ref{ch:rigid}:
   $R\leftarrow R\Exp(\delta\bphi)$,
   $\vect{v}\leftarrow\vect{v}+\delta\vect{v}$ and
@@ -138,7 +142,7 @@ difference in the third. For small angles even this difference disappears: a
 tilt of $1^\circ$ gives $9.81\sin1^\circ=0.17$\,m/s$^2$ along $x$, and changes
 the $z$ component by $0.0015$\,m/s$^2$ only. An accelerometer alone cannot
 tell a tilt from an acceleration, nor from a bias of $0.17$\,m/s$^2$. This
-will come back in all of Part~IV.
+will come back in all of Part~\ref{part:fusion}.
 \end{example}
 
 The model leaves out the rotation of the Earth. The gyroscope measures it
@@ -162,7 +166,7 @@ orientations and at known rates; a recording at rest, such as the one of
 the next section, does not show them. The bias random walk partly absorbs
 the rest. The position of the IMU relative to the camera, and the time
 offset between the two, matter as much as the noise; they are
-Chapter~13's business.
+the subject of Chapter~\ref{ch:vio}.
 
 \section{Noise, and how to measure it}
 
@@ -459,12 +463,12 @@ force turns with the body, and the scheme keeps the direction that it had at
 the beginning.
 \end{example}
 
-Over $n=T/\Delta t$ steps the errors of order $\Delta t^2$ add up to an
-error of order $\Delta t$: the scheme is first order. The error of the
-velocity can be predicted. It depends on when the samples are taken. In our
-simulator (\code{imu.simulate}) each sample is the value at the middle of its
-step, which differs from the mean value over the step by $O(\Delta t^2)$
-only. The scheme nevertheless
+Over a duration $\tau$, that is over $\tau/\Delta t$ steps, the errors of order
+$\Delta t^2$ add up to an error of order $\Delta t$: the scheme is first order.
+The error of the velocity can be predicted. It depends on when the samples are
+taken. In our simulator (\code{imu.simulate}) each sample is the value at the
+middle of its step, which differs from the mean value over the step by $O(\Delta
+t^2)$ only. The scheme nevertheless
 rotates the specific force with the orientation at the start of the
 step, and $R(t+\frac12\Delta t)\approx R(t)(I+\frac12\Delta t\,\hatop{
 \bomega})$, so each step leaves out $\frac12\Delta t\,R\,\hatop{\bomega}
@@ -591,7 +595,7 @@ will be used.
 
 \section{Preintegration}
 
-Visual--inertial optimisation (Chapter~13) estimates the states
+Visual--inertial optimisation (Chapter~\ref{ch:vio}) estimates the states
 $(R,\vect{v},\p,\vect{b}_g,\vect{b}_a)$ of the keyframes only; between
 keyframes $i$ and $j$ lie tens or hundreds of IMU samples. They must
 become one factor linking the two states. Integrating them in the world
@@ -1147,7 +1151,7 @@ With perturbations $R\leftarrow R\Exp(\delta\bphi)$, $\vect{v}\leftarrow
 \vect{v}+\delta\vect{v}$, $\p\leftarrow\p+R\,\delta\p$, $\vect{b}\leftarrow
 \vect{b}+\delta\vect{b}$, write $\vect{r}_R,\vect{r}_v,\vect{r}_p$ for the
 three blocks of \eqref{eq:imures}, $\Delta\vect{b}_g=\vect{b}_{g,i}-
-\bar{\vect{b}}_g$, and $J_r^{-1}=J_r(\vect{r}_R)^{-1}$. The non-zero
+\bar{\vect{b}}_g$, and $J_r^{-1}=J_r(\vect{r}_R)^{-1}$. The nonzero
 Jacobians are
 \begin{align*}
 \frac{\partial\vect{r}_R}{\partial\delta\bphi_i}&=-J_r^{-1}R_j\T R_i,&
@@ -1219,7 +1223,7 @@ few minutes with it running at full throttle to see what the vibration
 adds to the noise densities. Inflating them to match is a legitimate,
 and common, fix. Finally, the camera and the IMU must share a clock:
 a hardware trigger or a sensor that timestamps both (as integrated
-stereo--IMU modules do) avoids a time offset that Chapter~13 would
+stereo--IMU modules do) avoids a time offset that Chapter~\ref{ch:vio} would
 otherwise have to estimate.
 \end{mower}
 

@@ -427,13 +427,14 @@ the familiar ``axis--angle'' or \emph{rotation vector}.
 
 \begin{example}{The quarter turn, from the vector to the matrix}{expquarter}
 The quarter turn of \cref{ex:quarterturn} has the rotation vector
-$\bphi=(0,0,\tfrac\pi2)$, so $\theta=\tfrac\pi2$. With
+$\bphi=(0,0,\tfrac\pi2)$, so $\theta=\tfrac\pi2$ and the axis is
+$\vect{a}=(0,0,1)$. With
 \[
-  E=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix},\qquad
-  E^2=\begin{pmatrix}-1&0&0\\0&-1&0\\0&0&0\end{pmatrix},
+  K=\hatop{\vect{a}}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix},\qquad
+  K^2=\begin{pmatrix}-1&0&0\\0&-1&0\\0&0&0\end{pmatrix},
 \]
-$\hatop{\bphi}=\theta E$, and \eqref{eq:rodrigues} is
-$I+\sin\theta\,E+(1-\cos\theta)E^2$, here $I+E+E^2$:
+$\hatop{\bphi}=\theta K$, and \eqref{eq:rodrigues} is
+$I+\sin\theta\,K+(1-\cos\theta)K^2$, here $I+K+K^2$:
 \[
   \Exp(\bphi)=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}=R_{wb}.
 \]
@@ -480,9 +481,10 @@ so $\det(R-I)=0$. Let $\vect{a}$ be a unit vector with $R\vect{a}=
 products and fixes $\vect{a}$). Its restriction to this plane is orthogonal, and
 has determinant $1$, because $\det R=1$ is the product of the eigenvalue $1$ of
 $\vect{a}$ and of this determinant. The restriction is therefore a planar
-rotation by some angle $\alpha\in(-\pi,\pi]$. By the In-words box above, $R$ and
-$\Exp(\alpha\vect{a})$ agree on $\vect{a}$ and on $\vect{a}^\perp$; hence
-$R=\Exp(\alpha\vect{a})$, and $\norm{\alpha\vect{a}}=|\alpha|\le\pi$.
+rotation by some angle $\alpha\in(-\pi,\pi]$. By the In-words box after
+\cref{thm:rodrigues}, $R$ and $\Exp(\alpha\vect{a})$ agree on $\vect{a}$ and on
+$\vect{a}^\perp$; hence $R=\Exp(\alpha\vect{a})$, and
+$\norm{\alpha\vect{a}}=|\alpha|\le\pi$.
 
 \emph{Angle.} Let now $\bphi$ be any vector with $\Exp(\bphi)=R$ and
 $\theta=\norm{\bphi}\le\pi$. If $\theta=0$, then $R=I$ and $\tr R=3$, which is
@@ -775,11 +777,11 @@ $0.5\times2\pi=\pi$ metres and turns by $0.25\times2\pi=\frac\pi2$, so
 \[
   \brho=(\pi,0,0),\qquad\bphi=(0,0,\tfrac\pi2),\qquad\theta=\tfrac\pi2 .
 \]
-With the matrices $E$ and $E^2$ of \cref{ex:expquarter}, $\hatop{\bphi}=\theta
-E$ and
+With the matrices $K$ and $K^2$ of \cref{ex:expquarter}, $\hatop{\bphi}=\theta
+K$ and
 \[
-  J_l(\bphi)=I+\frac{1-\cos\theta}{\theta}E+\frac{\theta-\sin\theta}{\theta}E^2
-  =I+\frac2\pi E+\Bigl(1-\frac2\pi\Bigr)E^2
+  J_l(\bphi)=I+\frac{1-\cos\theta}{\theta}K+\frac{\theta-\sin\theta}{\theta}K^2
+  =I+\frac2\pi K+\Bigl(1-\frac2\pi\Bigr)K^2
   =\begin{pmatrix}2/\pi&-2/\pi&0\\2/\pi&2/\pi&0\\0&0&1\end{pmatrix}.
 \]
 The end of the motion is $J_l(\bphi)\brho=(2,2,0)$, with the heading of
@@ -1292,9 +1294,9 @@ over $s\in[0,1]$ is $J_r(\bphi)\vect\delta$ (red).}
 \begin{example}{What the right Jacobian corrects}{jrhand}
 Take the quarter turn $\bphi=(0,0,\frac\pi2)$ and the nudge
 $\vect\delta=(0.1,0,0)$, orthogonal to it. By \eqref{eq:jr}, with the matrices
-$E$ and $E^2$ of \cref{ex:expquarter},
+$K$ and $K^2$ of \cref{ex:expquarter},
 \[
-  J_r(\bphi)=I-\frac2\pi E+\Bigl(1-\frac2\pi\Bigr)E^2
+  J_r(\bphi)=I-\frac2\pi K+\Bigl(1-\frac2\pi\Bigr)K^2
   =\begin{pmatrix}2/\pi&2/\pi&0\\-2/\pi&2/\pi&0\\0&0&1\end{pmatrix},\qquad
   J_r(\bphi)\vect\delta=(0.0637,\,-0.0637,\,0).
 \]
@@ -1658,8 +1660,8 @@ ordering.
   signed angle $\theta\in\R$.
   With twist $\bxi=(\rho_1,\rho_2,\theta)$ and
   $\hatop{\bxi}=\bigl(\begin{smallmatrix}\theta\mathcal{J}&\brho\\
-  \vect0\T&0\end{smallmatrix}\bigr)$, $\mathcal{J}=\bigl(
-  \begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\bigr)$, show that
+  \vect0\T&0\end{smallmatrix}\bigr)$, where $\mathcal{J}$ is the matrix of
+  \cref{ex:circle}, show that
   \[
   \Exp(\bxi)=\begin{pmatrix}R(\theta)&V(\theta)\brho\\\vect0\T&1
   \end{pmatrix},\qquad

@@ -296,10 +296,10 @@ even for affine residuals.}
 \end{essthm}
 
 \begin{essthm}[1]{The reweighted cost is an upper bound}{prop:majorise}
-Let $\x_k$ be the current estimate, $w_i=\rho'(s_i(\x_k))$ the frozen weights
-and $G_k(\x)=\tfrac12\sum_iw_i\norm{\vect{r}_i(\x)}^2$. For every $\x$,
+Let $\bar\x$ be the current estimate, $w_i=\rho'(s_i(\bar\x))$ the frozen
+weights and $G(\x)=\tfrac12\sum_iw_i\norm{\vect{r}_i(\x)}^2$. For every $\x$,
 \[
-  F_\rho(\x)-F_\rho(\x_k)\le G_k(\x)-G_k(\x_k):
+  F_\rho(\x)-F_\rho(\bar\x)\le G(\x)-G(\bar\x):
 \]
 a step that lowers the weighted cost lowers the robust cost by at least as
 much. (Proof: $\rho'$ is nonincreasing, so $\rho(s)-\rho(t)\le\rho'(t)(s-t)$.)
@@ -423,7 +423,7 @@ The state is $\x=(\vect{a},T_{bc_1},\dots,T_{bc_{N_v}})$ with the
 intrinsics $\vect{a}=(f_x,f_y,c_x,c_y,k_1,k_2,p_1,p_2,k_3)$ and one
 camera pose per view ($T_{bc_i}$: pose of the camera of view $i$ in the
 board frame, $N_v$ views); there is one whitened residual
-$\vect{e}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect{a},T_{bc_i},\p_j)\bigr)/
+$\vect{r}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect{a},T_{bc_i},\p_j)\bigr)/
 \sigma$ per corner $\p_j$ and view, $\sigma$ being the standard
 deviation of the pixel noise. Zhang's linear step
 (Chapter~\bk{ch:cameras}) initialises $K$ and the poses, the distortion

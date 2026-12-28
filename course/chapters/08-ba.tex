@@ -18,7 +18,9 @@ A word on notation. From here on $F$ is again the cost of
 Chapter~\ref{ch:nls}, $H$ the Gauss--Newton matrix, and $U$, $V$, $W$
 the blocks of $H$ defined in \cref{prop:arrow}; they are no longer the
 fundamental matrix, the homography and the matrices of the singular
-value decomposition of Chapter~\ref{ch:twoview}.
+value decomposition of Chapter~\ref{ch:twoview}. The letter $S$ is the
+reduced matrix of \cref{thm:schurba}, and no longer the second-order term of
+\cref{prop:gradhess}.
 
 \section{The problem}
 
@@ -38,7 +40,7 @@ over $(T_1,\dots,T_m,\vect{X}_1,\dots,\vect{X}_n)$, the cameras being
 updated by right perturbations $\bxi_i\in\R^6$ and the points additively.
 \end{definition}
 
-The Jacobian of each residual has two non-zero blocks:
+The Jacobian of each residual has two nonzero blocks:
 $A_{ij}=\partial\vect{r}_{ij}/\partial\bxi_i$ and
 $B_{ij}=\partial\vect{r}_{ij}/\partial\vect{X}_j$, given by
 \cref{prop:projjac} (or its stereo version) times $-1/\sigma$. With a
@@ -49,7 +51,7 @@ $w_{ij}$ of \cref{prop:irls}.
 The number of unknowns is large: ten keyframes and $2000$ points make
 $6\times10+3\times2000=6060$. At each iteration of Gauss--Newton or LM we have
 to solve a linear system of that size. Its matrix is almost empty, and the
-places of its non-zero entries are known in advance.
+places of its nonzero entries are known in advance.
 
 \section{The structure of the normal equations}
 
@@ -73,7 +75,7 @@ and $W_{ij}=0$ unless camera $i$ observes point $j$.
 
 \begin{proof}
 Each residual involves one camera and one point, so by
-\cref{prop:sparsity} the only non-zero blocks of $H$ are the diagonal
+\cref{prop:sparsity} the only nonzero blocks of $H$ are the diagonal
 blocks and the camera--point blocks of observed pairs. Expanding
 $H=\sum_{(i,j)}J_{ij}\T J_{ij}$ with $J_{ij}=[\,\cdots\ A_{ij}\ \cdots\
 B_{ij}\ \cdots\,]$ gives the formulas.
@@ -268,12 +270,12 @@ information matrix of the
 cameras after the points have been marginalised out. The direction of
 the elimination matters. Eliminating the cameras first would require
 inverting $U$ (cheap) but would leave a reduced system of size $3n$,
-with a non-zero block for every two points seen by a common camera. In vision
+with a nonzero block for every two points seen by a common camera. In vision
 $n\gg m$, so the points go first.
 
 \begin{proposition}{Structure and cost of the reduced system}{rcs}
 The block $S_{ik}$, $i\neq k$, equals $-\sum_jW_{ij}V_j^{-1}W_{kj}\T$,
-summed over the points seen by both cameras; it is non-zero only if
+summed over the points seen by both cameras; it is nonzero only if
 cameras $i$ and $k$ share a point. If point $j$ is seen by $k_j$
 cameras, forming $S$ costs $O(\sum_jk_j^2)$ small products, and solving
 \eqref{eq:rcs} densely costs $O(m^3)$, against $O((m+n)^3)$ for the full
@@ -283,7 +285,7 @@ system solved densely.
 \begin{proof}
 $(WV^{-1}W\T)_{ik}=\sum_jW_{ij}V_j^{-1}W_{kj}\T$ since $V^{-1}$ is block
 diagonal, and $W_{ij}V_j^{-1}W_{kj}\T\neq0$ requires both $W_{ij}$ and
-$W_{kj}$ to be non-zero. Each point contributes one $6\times6$ product
+$W_{kj}$ to be nonzero. Each point contributes one $6\times6$ product
 for each ordered pair of cameras that see it. A dense factorisation costs a
 number of operations proportional to the cube of the size, here $6m$ and
 $6m+3n$.
@@ -306,7 +308,7 @@ system whose size is set by the cameras alone, and whose sparsity is the
 \emph{covisibility graph} --- which keyframes see common points. On the
 right of \cref{fig:structure}, the dense solve is faster for a hundred
 points, but its cost grows with the cube of the number of points, and at
-1\,600 points it is already several tens of times slower than the whole
+1600 points it is already several tens of times slower than the whole
 Schur pipeline, which grows linearly when the number of cameras is fixed (the
 exact factor depends on the machine). Large systems also solve
 \eqref{eq:rcs} with a sparse Cholesky factorisation or with
@@ -340,11 +342,10 @@ Three remedies are in use:
 \item \emph{let the damping handle it}: LM's $\lambda D$ makes the
   system invertible, and the step $\vect\delta$ is then $D$-orthogonal
   to every null direction $\vect{n}$ of $H$, i.e.\ $\vect{n}\T D
-  \vect\delta=0$ (orthogonal in the usual sense when $D=I$). Indeed
-  $H\vect{n}=\vect0$ means $\norm{J\vect{n}}^2=\vect{n}\T H\vect{n}=0$,
-  so $J\vect{n}=\vect0$ and $\vect{n}\T\vect{g}=(J\vect{n})\T\vect{r}=0$;
-  multiplying $(H+\lambda D)\vect\delta=-\vect{g}$ by $\vect{n}\T$ leaves
-  $\lambda\,\vect{n}\T D\vect\delta=0$. This works, but the gauge is
+  \vect\delta=0$ (orthogonal in the usual sense when $D=I$). This is
+  \cref{prop:lmprops}(iv), since $H\vect{n}=\vect0$ gives
+  $\norm{J\vect{n}}^2=\vect{n}\T H\vect{n}=0$, that is, $J\vect{n}=\vect0$.
+  This works, but the gauge is
   then decided by the starting values and the damping, not by the data,
   and $H$, still singular at the optimum, has no inverse to serve as a
   covariance.
@@ -484,7 +485,7 @@ three ways:
 \begin{enumerate}[nosep]
 \item map points \emph{persist} while their tracks continue: a new
   keyframe triangulates only the tracks that are not yet in the map;
-\item after each new keyframe, a BA with a Cauchy kernel optimises the
+\item after each new keyframe, a BA with a Cauchy kernel ($k=2$) optimises the
   last $N=6$ keyframes and every point they observe, with all their
   stereo observations, the oldest keyframe being fixed;
 \item a keyframe is created when fewer than 80\,\% (instead of 50\,\%)
@@ -560,7 +561,7 @@ without the BA;
 a C++ implementation with Ceres, g2o or GTSAM is typically one to two
 orders of magnitude faster, enough for a six-keyframe window in real
 time.
-Even at 0.2\,\%, however, the 1.7\,km of a 1\,000\,m$^2$ lawn would leave a
+Even at 0.2\,\%, however, the 1.7\,km of a 1000\,m$^2$ lawn would leave a
 few metres of drift if the error grew in proportion. The window is local by
 design: it never sees the row mown ten minutes ago. Recognising that row ---
 loop closure --- is the subject of the next two chapters.
@@ -619,7 +620,7 @@ local BA over the covisibility graph. In C++: Ceres Solver
 \begin{enumerate}[label=\textbf{8.\arabic*},ref=8.\arabic*]
 \item\label{ex:8pd} Show that if $H\succ0$ then $S=U-WV^{-1}W\T\succ0$.
   (Hint: minimise the quadratic form of $H$ over $\vect\delta_p$.)
-\item\label{ex:8cost} Ten keyframes, 2\,000 points, each seen by four
+\item\label{ex:8cost} Ten keyframes, 2000 points, each seen by four
   keyframes. Compare, in order of magnitude, the number of operations of
   a dense Cholesky factorisation of $H$ and of the Schur pipeline.
 \item\label{ex:8mono} Why can a point seen by a single stereo camera be
@@ -638,7 +639,7 @@ local BA over the covisibility graph. In C++: Ceres Solver
 \vect{y}+\vect{y}\T V\vect{y}$ is minimised at $\vect{y}=-V^{-1}W\T
 \vect{x}$ ($V\succ0$ as a principal block of $H$), where its value is
 $\vect{x}\T(U-WV^{-1}W\T)\vect{x}=\vect{x}\T S\vect{x}$. For
-$\vect{x}\neq\vect0$ the vector $(\vect{x},\vect{y})$ is non-zero, so
+$\vect{x}\neq\vect0$ the vector $(\vect{x},\vect{y})$ is nonzero, so
 this value is positive.
 
 \textbf{8.2.} $H$ has size $6\cdot10+3\cdot2000=6060$: a dense Cholesky

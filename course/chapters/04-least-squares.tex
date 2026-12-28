@@ -702,7 +702,9 @@ algorithm reports it.
 
 \section{Robust kernels}
 
-A single wrong correspondence with a residual of 100 standard deviations
+A measurement whose error does not follow the noise model, such as a wrong
+correspondence, is called an \emph{outlier}; the others are the \emph{inliers}.
+A single outlier with a residual of 100 standard deviations
 contributes $5000$ to $F$, as much as $5000$ correct pixels ($1$ each on
 average), and drags the solution towards itself. On a lawn, where feature
 matching produces many such errors, plain least squares is useless
@@ -746,7 +748,7 @@ $k^2\log(1+s/k^2)$ is $k^2\cdot\frac{1/k^2}{1+s/k^2}$, which is
 continuous, equal to $1$ at $0$, positive and decreasing.
 \end{proof}
 
-\begin{proposition}{Iteratively reweighted least squares}{irls}
+\begin{proposition}{Iteratively reweighted least squares (IRLS)}{irls}
 $\nabla F_\rho=\sum_iw_i\,J_i\T\vect{r}_i$ with $w_i=\rho'(s_i)$ and
 $J_i=\partial\vect{r}_i/\partial\x$. Consequently $\x^\star$ is a
 stationary point of $F_\rho$ if and only if it is a stationary point of
@@ -859,12 +861,13 @@ $5.05$, Cauchy (green) near $5.00$ and near $7.94$.}
 \end{figure}
 
 \begin{proposition}{The reweighted cost is an upper bound}{majorise}
-Let $\x_k$ be the current estimate, $w_i=\rho'(s_i(\x_k))$ the frozen weights,
-and $G_k(\x)=\tfrac12\sum_iw_i\norm{\vect{r}_i(\x)}^2$. Then, for every $\x$,
+Let $\bar\x$ be the current estimate, $w_i=\rho'(s_i(\bar\x))$ the frozen
+weights, and $G(\x)=\tfrac12\sum_iw_i\norm{\vect{r}_i(\x)}^2$. Then, for every
+$\x$,
 \[
-F_\rho(\x)-F_\rho(\x_k)\le G_k(\x)-G_k(\x_k) .
+F_\rho(\x)-F_\rho(\bar\x)\le G(\x)-G(\bar\x) .
 \]
-A step that lowers the weighted cost $G_k$ therefore lowers the robust cost, by
+A step that lowers the weighted cost $G$ therefore lowers the robust cost, by
 at least as much.
 \end{proposition}
 
@@ -875,12 +878,12 @@ Let $s,t\ge0$. As $\rho'$ is nonincreasing,
 \]
 if $s\ge t$, the integrand is at most $\rho'(t)$; if $s<t$, the integral is
 $-\int_s^t\rho'(\tau)\,\mathrm{d}\tau$ and the integrand is at least $\rho'(t)$.
-Take $s=s_i(\x)$ and $t=s_i(\x_k)$, sum over $i$ and divide by $2$.
+Take $s=s_i(\x)$ and $t=s_i(\bar\x)$, sum over $i$ and divide by $2$.
 \end{proof}
 
-When the residuals are affine, each step can minimise $G_k$ exactly. The step
-then lowers the robust cost, unless $\x_k$ is already a stationary point of
-$G_k$, hence of $F_\rho$ by \cref{prop:irls}. Two limits remain. First, the
+When the residuals are affine, each step can minimise $G$ exactly. The step
+then lowers the robust cost, unless $\bar\x$ is already a stationary point of
+$G$, hence of $F_\rho$ by \cref{prop:irls}. Two limits remain. First, the
 matrix
 $\sum_iw_iJ_i\T J_i$ is not the Hessian of $F_\rho$, even for affine
 residuals: the term $2\sum_i\rho''(s_i)J_i\T\vect{r}_i\vect{r}_i\T J_i$ is
@@ -922,7 +925,9 @@ that of Cauchy is at most \cnum{ch04cauchymax}\,mm up to 60\,\% of outliers.}
 \section{On manifolds}
 
 The algorithms above use the vector-space structure of $\R^n$ only in the
-update $\x+\vect\delta$. Replace it by a retraction.
+update $\x+\vect\delta$. Replace it by a \emph{retraction}, a map that sends the
+current estimate and a small step $\vect\delta$ to a point near the estimate on
+the manifold. Ours is the plus operator of \cref{def:plusminus}.
 
 \begin{definition}{Least squares on a manifold}{nlsman}
 Let the unknown $\x$ live in a product of vector spaces and Lie groups,
@@ -1160,19 +1165,20 @@ The calibration problem of Chapter~\ref{ch:cameras} has the state
 with one camera pose per view ($N_v$ views; $T_{bc_i}$ is the pose of
 the camera of view $i$ in the board frame), and one whitened residual
 per corner $\p_j$ of the board and view,
-$\vect{e}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect{a},T_{bc_i},\p_j)
+$\vect{r}_{ij}=\bigl(\z_{ij}-\vect{u}(\vect{a},T_{bc_i},\p_j)
 \bigr)/\sigma$, where $\sigma$ is the standard deviation of the pixel
 noise. The pose Jacobian is \cref{prop:projjac}; the intrinsic
 one follows from \cref{def:distortion}:
 \begin{gather*}
 \frac{\partial\vect{u}}{\partial(f_x,f_y,c_x,c_y)}=\begin{pmatrix}x_d&0&1
 &0\\0&y_d&0&1\end{pmatrix},\\
-\frac{\partial\vect{u}}{\partial(k_1,k_2,p_1,p_2,k_3)}=K_2\begin{pmatrix}
+\frac{\partial\vect{u}}{\partial(k_1,k_2,p_1,p_2,k_3)}=K_{2\times2}
+\begin{pmatrix}
 xr^2&xr^4&2xy&r^2+2x^2&xr^6\\yr^2&yr^4&r^2+2y^2&2xy&yr^6\end{pmatrix}.
 \end{gather*}
-Here $K_2=\diag(f_x,f_y)$ as in \cref{prop:projjac}, and
+Here $K_{2\times2}=\diag(f_x,f_y)$ as in \cref{prop:projjac}, and
 $x,y,r^2,x_d,y_d$ are those of \cref{def:distortion} for the corner
-considered. The Jacobians of $\vect{e}_{ij}$ are these ones multiplied by
+considered. The Jacobians of $\vect{r}_{ij}$ are these ones multiplied by
 $-1/\sigma$. Zhang's linear step initialises $K$ and the poses (the
 small skew that it returns is dropped, since the model of
 \cref{def:distortion} has none), the distortion starts

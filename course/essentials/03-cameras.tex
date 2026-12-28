@@ -187,11 +187,11 @@ $\vect{u}=\kappa(d(\pi(\vect{q})))$ (Definition~\bk{def:distortion}).
 With a right perturbation $\bxi=(\brho,\bphi)$ of $T_{wc}$
 (Definition~\bk{def:plusminus}),
 \[
-  \frac{\partial\vect{u}}{\partial\bxi}=K_2\,D\,\Pi\,
+  \frac{\partial\vect{u}}{\partial\bxi}=K_{2\times2}\,D\,\Pi\,
   [\,-I\ \ \hatop{\vect{q}}\,],\qquad
-  \frac{\partial\vect{u}}{\partial\p_w}=K_2\,D\,\Pi\,R_{wc}\T,
+  \frac{\partial\vect{u}}{\partial\p_w}=K_{2\times2}\,D\,\Pi\,R_{wc}\T,
 \]
-where $K_2=\diag(f_x,f_y)$ is the Jacobian of $\kappa$, $D$ is the
+where $K_{2\times2}=\diag(f_x,f_y)$ is the Jacobian of $\kappa$, $D$ is the
 Jacobian of the distortion (Proposition~\bk{prop:undistort}) at
 $\pi(\vect{q})$, and
 \[
@@ -215,7 +215,7 @@ gives the heading of the mower much better than its position.}
 
 \begin{essproof}[2]{Chain rule through $\kappa\circ d\circ\pi$}%
 {prop:projjac}
-The chain rule gives the factor $K_2D\Pi$, and
+The chain rule gives the factor $K_{2\times2}D\Pi$, and
 $\partial\vect{q}/\partial\bxi=[\,-I\ \ \hatop{\vect{q}}\,]$,
 $\partial\vect{q}/\partial\p_w=R_{wc}\T$ are \exr{ex:2cam}:
 $(T\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)\vect{q}\approx

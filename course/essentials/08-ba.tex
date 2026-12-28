@@ -145,16 +145,16 @@ common points.}
 \end{essthm}
 
 \begin{essex}[2]{Orders of magnitude}{fig:structure}
-Ten keyframes, 2\,000 points, each seen by four keyframes
+Ten keyframes, 2000 points, each seen by four keyframes
 (\exr{ex:8cost}): $H$ has size $6\cdot10+3\cdot2000=6060$, and a dense
 Cholesky factorisation costs about $6060^3/3\approx7\times10^{10}$
-operations. The Schur pipeline needs 2\,000 inversions of $3\times3$
+operations. The Schur pipeline needs 2000 inversions of $3\times3$
 blocks, $2000\times4^2=32\,000$ products of a $6\times3$ by a
 $3\times6$ matrix (about $10^7$ operations in all) and the
 factorisation of a $60\times60$ matrix ($7\times10^4$): some four
 orders of magnitude less. In the course's timing, the dense solve is
 faster for a hundred points and already several tens of times slower
-than the whole Schur pipeline at 1\,600 points.
+than the whole Schur pipeline at 1600 points.
 \end{essex}
 
 \esssection{The gauge}
@@ -272,7 +272,7 @@ Same data, same front-end, same localisation of each frame: what changes
 is the map and the keyframes. The points are now estimated from all the
 keyframes of the window that see them, together with the poses of these
 keyframes, instead of being frozen at their first triangulation. Even at
-0.2\,\%, the 1.7\,km of a 1\,000\,m$^2$ lawn would leave a few metres of
+0.2\,\%, the 1.7\,km of a 1000\,m$^2$ lawn would leave a few metres of
 drift if the error grew in proportion: the window never sees the row mown ten
 minutes ago, which is the business of loop closure (Chapters~\bk{ch:posegraph}
 and~\bk{ch:loop}).

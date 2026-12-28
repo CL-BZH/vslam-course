@@ -54,10 +54,12 @@ distance. The set of descriptors with the same word is a Voronoi cell
 of $\{0,1\}^B$.
 \end{definition}
 
-A \emph{Voronoi cell} contains the strings that are nearer to its word than to
-any other word, up to ties. With the four words $000000$, $000111$, $111000$,
-$111111$ of $B=6$ bits, the descriptor $010111$ is at the distances
-$4,\,1,\,5,\,2$: it is quantised to the second word.
+(A descriptor is written $\vect{d}$ in this chapter, not $\vect\beta$ as in
+\cref{def:brief}: $\beta$ will be a score.) A \emph{Voronoi cell} contains the
+strings that are nearer to its word than to any other word, up to ties. With the
+four words $000000$, $000111$, $111000$, $111111$ of $B=6$ bits, the descriptor
+$010111$ is at the distances $4,\,1,\,5,\,2$: it is quantised to the second
+word.
 
 The words are learnt offline by clustering a large set of training
 descriptors. For real-valued descriptors this is $k$-means; for binary
@@ -97,7 +99,7 @@ centre minimises each term of \eqref{eq:kmajcost} separately, so $C$
 does not increase. With the labels fixed, $C$ is a sum over clusters,
 and by part~1 the majority minimises each; an empty cluster contributes
 nothing whatever its centre.
-Hence $C$ is non-increasing. It takes values in the non-negative
+Hence $C$ is nonincreasing. It takes values in the nonnegative
 integers, so it can strictly decrease only finitely many times. With
 the tie rule of the statement, a label changes only when a strictly
 nearer centre exists and a bit only when the other value is strictly
@@ -181,7 +183,7 @@ $\vect{h}$.
 \end{example}
 
 \begin{proposition}{The $L_1$ score}{lonescore}
-For vectors $\vect{h},\vect{h}'\in\R^k$ with non-negative entries $h_w$,
+For vectors $\vect{h},\vect{h}'\in\R^k$ with nonnegative entries $h_w$,
 $h'_w$ and $\norm{\vect{h}}_1=
 \norm{\vect{h}'}_1=1$, the DBoW2 score
 \begin{equation}\label{eq:score}
@@ -189,7 +191,7 @@ $h'_w$ and $\norm{\vect{h}}_1=
 =\sum_{w}\min(h_w,h'_w)
 \end{equation}
 lies in $[0,1]$; it equals $1$ if and only if $\vect{h}=\vect{h}'$, and
-$0$ if and only if $\vect{h}$ and $\vect{h}'$ have no non-zero entry in
+$0$ if and only if $\vect{h}$ and $\vect{h}'$ have no nonzero entry in
 common. Only the words present in both images contribute to it.
 \end{proposition}
 
@@ -200,7 +202,7 @@ $\sum_wh_w=\sum_wh'_w=1$ gives $\norm{\vect{h}-\vect{h}'}_1=2-2\sum_w
 $[0,h_w]$, so $0\le\beta\le\sum_wh_w=1$. The score
 is $1$ iff $\min(h_w,h'_w)=h_w$ for all $w$, i.e.\ $\vect{h}'\ge\vect{h}$
 entrywise; since both sum to $1$, this forces $\vect{h}=\vect{h}'$. It is
-$0$ iff every $\min(h_w,h'_w)$ vanishes, i.e.\ no word has non-zero weight
+$0$ iff every $\min(h_w,h'_w)$ vanishes, i.e.\ no word has nonzero weight
 in both. A word absent from either image has $\min=0$.
 \end{proof}
 
@@ -313,9 +315,9 @@ observation (viewpoint, light, wind): 8\,\% for structure, 15\,\% for
 grass. The house, the shed and the trees get independent random
 descriptors. Fence pickets and grass patches do not: each copies one of
 a few \emph{prototypes} (40 for the fence, 15 for the grass) with only
-4\,\% of its bits changed. That different places look alike is called
-\emph{perceptual aliasing}. Repetitive structure is its usual cause, and
-together with the changes of light and season it is what makes place
+4\,\% of its bits changed. That different places look alike is the
+perceptual aliasing of Chapter~\ref{ch:slam}. Repetitive structure is its usual
+cause, and together with the changes of light and season it is what makes place
 recognition difficult outdoors.
 
 \begin{lemma}{Distance between perturbed strings}{hamperturb}
@@ -377,12 +379,12 @@ where the first two overlap.}
 
 The first two distributions overlap (\cref{fig:pickets}). A picket is often
 almost as close to another picket as to itself, and Lowe's ratio test
-(\cref{def:matching}) then rejects the match as ambiguous (Exercise
-\ref{ex:10ratio}). Aliasing therefore acts in two ways: it makes images
-of different places score alike, and it removes the matches on the
-repetitive structure, leaving the verification with fewer and less
-well-spread correspondences. In our garden the second effect turns out to be
-the dangerous one.
+(\cref{def:matching}) then rejects the match as ambiguous
+(Exercise~\ref{ex:10ratio}). Aliasing therefore acts in two ways: it makes
+images of different places score alike, and it removes the matches on the
+repetitive structure, leaving the verification with fewer and less well-spread
+correspondences. In our garden the second effect turns out to be the dangerous
+one.
 
 \begin{figure}[ht]
 \centering
@@ -497,8 +499,8 @@ where they are reliable:
   (\cref{prop:decompose}), and recover the scale from both keyframes'
   stereo points (\cref{prop:stereoscale}).
 \item A bundle adjustment of the two keyframes and the inlier points,
-  with the stereo measurements of both (Cauchy kernel, $T_i$ fixed). A
-  loop is accepted if at least 25 points have a small residual in both
+  with the stereo measurements of both (Cauchy kernel with $k=2$, $T_i$ fixed).
+  A loop is accepted if at least 25 points have a small residual in both
   keyframes.
 \item The covariance of $Z_{ij}$ is that of the BA (\cref{prop:bacov}),
   multiplied by four (standard deviations doubled). As $T_i$ is fixed, the
@@ -583,7 +585,7 @@ picket prototypes with 2\,\% personal bits. Thin lines between the true
 positions of the two keyframes: accepted loops, blue if correct, red if
 the translation is more than 0.5\,m wrong. Black: true trajectory;
 orange: VO keyframes; grey: pose graph solved by least squares; green:
-with a Cauchy kernel. Each wrong loop's inlier matches are all
+with a Cauchy kernel ($k=1$). Each wrong loop's inlier matches are all
 correct.}
 \label{fig:loops}
 \end{figure}
@@ -637,6 +639,10 @@ $\dot x=-v_x/Z-\omega_y+\omega_zy+x\,v_z/Z+x\,\omega_xy-x\,\omega_yx$,
 which is the first line. In the same way $\dot y=\dot Y/Z-y\dot Z/Z=
 -v_y/Z-\omega_zx+\omega_x+y\,v_z/Z+y\,\omega_xy-y\,\omega_yx$, the second line.
 \end{proof}
+
+The factors of $\vect{v}$ and $\bomega$ in \eqref{eq:motionfield} are the
+columns of \eqref{eq:projjac} for $f_x=f_y=1$: during a short time $dt$ the
+camera makes the small motion $\bxi=(\vect{v},\bomega)\,dt$.
 
 Take a tree straight ahead ($x=y=0$), at $Z=10$\,m. If the camera moves to the
 right at $v_x=1$\,m/s, the tree drifts to the left: $\dot x=-0.1$ per second.
@@ -1079,7 +1085,7 @@ steps 2--3; g2o or Ceres for the two-keyframe BA.
 
 \begin{enumerate}[label=\textbf{10.\arabic*},ref=10.\arabic*]
 \item\label{ex:10metric} Show that $1-\beta(\vect{h},\vect{h}')$ is a metric
-  on the set of non-negative vectors of unit $L_1$ norm.
+  on the set of nonnegative vectors of unit $L_1$ norm.
 \item\label{ex:10ratio} Using the normal approximation of the binomial
   distributions of \cref{ex:pickets}, estimate the probability that the
   ratio test with ratio $0.8$ accepts the correct match of a picket
@@ -1098,7 +1104,7 @@ steps 2--3; g2o or Ceres for the two-keyframe BA.
 \subsection*{Solutions}
 
 \textbf{10.1.} By \cref{prop:lonescore}, $1-\beta=\frac12\norm{\vect{h}-
-\vect{h}'}_1$, half a norm of the difference: it is non-negative,
+\vect{h}'}_1$, half a norm of the difference: it is nonnegative,
 symmetric, zero only if $\vect{h}=\vect{h}'$, and satisfies the triangle
 inequality because the $L_1$ norm does. (It is the total variation
 distance between the two word distributions.)
@@ -1125,7 +1131,8 @@ more digit).
 The test accepts when $D_1<0.8D_2$, i.e.\ when $D_1-0.8D_2<0$. This
 variable has mean $37.7-41.3=-3.6$ and variance $5.67^2+0.64\cdot6.42^2-
 1.6\cdot11.25=40.5$, standard deviation $6.4$: with the normal
-approximation the probability is $\Phi(3.6/6.4)\approx0.71$. With 2\,\%
+approximation the probability is $\Phi(3.6/6.4)\approx0.71$, where $\Phi$ is the
+distribution function of $\Normal(0,1)$. With 2\,\%
 personal bits, $D_2\approx\Normal(44.8,6.1^2)$, $p_2=0.175$,
 $\operatorname{Cov}(D_1,D_2)=256\,(0.0736-0.1472\cdot0.1749)=12.25$, the
 mean is $+1.9$, the variance $5.67^2+0.64\cdot6.08^2-1.6\cdot12.25=36.2$,

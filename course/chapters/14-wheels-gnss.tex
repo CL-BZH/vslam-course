@@ -268,7 +268,7 @@ The factor compares the two.
 \begin{proposition}[unbreakable]{The wheel factor}{wheelfactor}
 Let the body origin be at the axle centre, and let the wheels measure
 the forward speed $s$, along the body's $x$ axis (the body frame has $x$
-forward, $y$ to the left and $z$ up, as in all of Part~IV). The
+forward, $y$ to the left and $z$ up, as in all of Part~\ref{part:fusion}). The
 \emph{wheel factor} of a keyframe state $(R,\vect{v},\p)$, with $\vect{v}$ the
 velocity of the body origin in the world, is
 \begin{equation}\label{eq:wheelres}
@@ -477,7 +477,8 @@ A real receiver does this in three dimensions, with many more satellites, and
 often with two or three frequencies: false agreements become rarer. It
 announces how the search went.
 \begin{itemize}[nosep]
-\item The integers are found: the solution is \emph{fixed}, and its error is
+\item The integers are found: the solution is \emph{fixed} (a \emph{fix}), and
+its error is
   about a centimetre horizontally and up to twice that vertically.
 \item No choice of integers stands out: the receiver keeps real numbers in their
   place. The solution is \emph{float}, with errors of decimetres that wander
@@ -801,7 +802,7 @@ meet both effects in \cref{sec:gnssresults}.
 
 Time matters as much. A fix belongs to the instant of its measurement, and it
 arrives later, after the computation and the radio link. At 1\,m/s a delay of
-0.1\,s is 10\,cm: the factor must be attached to the pose at the time stamp of
+0.1\,s is 10\,cm: the factor must be attached to the pose at the timestamp of
 the fix, not to the latest one. In our simulation the fixes coincide with
 keyframes and arrive at once. GNSS also provides time. A receiver delivers a
 pulse per second aligned
@@ -1080,8 +1081,9 @@ moved prior must have the same mean and the covariance
 P+U\Sigma_aU\T .
 \end{equation}
 The window keeps its prior in another form, as the information matrix
-$H=P^{-1}$ and a vector $\vect{g}$, with the mean $-H^{-1}\vect{g}$
-(Chapter~\ref{ch:vio}). There the addition of a covariance reads as follows.
+$H=P^{-1}$ and a gradient $\vect{g}$ (that of \cref{prop:margprior}, not
+gravity), with the mean $-H^{-1}\vect{g}$. There the addition of a covariance
+reads as follows.
 
 \begin{proposition}[unbreakable]{Adding a covariance in information
   form}{alignform}

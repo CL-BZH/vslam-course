@@ -675,8 +675,9 @@ $\cnum{ch05gustprec}\,\%$).
 \section{Tracking a point: Lucas--Kanade}
 \label{sec:lk}
 
-Between consecutive frames of a video, the image moves little, and we can track
-points instead of re-detecting and matching them. ``Little'' depends on the
+Between consecutive frames of a video, the image moves little, and we can follow
+a point from frame to frame instead of detecting and matching it again. The
+list of its successive positions is a \emph{track}. ``Little'' depends on the
 motion. A mower that turns on the spot at $45^\circ$ per second, filmed at
 $30$\,Hz, turns by $1.5^\circ=0.026$\,rad between two frames; with a focal
 length of $500$\,px the centre of the image moves by $500\times0.026=13$\,px.

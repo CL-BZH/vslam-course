@@ -3,13 +3,14 @@
 
 Visual odometry (VO) estimates the camera's motion from its images,
 frame after frame, without trying to build a globally consistent map.
-It is to vision what wheel odometry is to the wheels: dead reckoning,
-locally accurate and globally drifting. This chapter assembles the
-pieces of Part~II into a complete stereo VO. Its new ingredient is the
-pose of a camera from 3D points it sees (the Perspective-$n$-Point
-problem); the rest is engineering: keyframes, tracking, map renewal. We
-run the result on a simulated garden mown in rows, and measure how and
-why it drifts. That drift, and its causes, set the agenda of Part~III.
+It is to vision what wheel odometry is to the wheels: \emph{dead reckoning},
+small motions added up from a known start. The errors add up too: it
+\emph{drifts}. This chapter assembles the pieces of Part~\ref{part:frontend}
+into a complete stereo VO. Its new ingredient is the pose of a camera from 3D
+points it sees (the Perspective-$n$-Point problem); the rest is engineering:
+keyframes, tracking, map renewal. We run the result on a simulated garden mown
+in rows, and measure how and why it drifts. This sets the agenda of
+Part~\ref{part:backend}.
 
 \Cref{fig:voloop} shows one turn of the loop. For each frame the VO receives a
 pair of stereo images, which the front-end of Chapter~\ref{ch:features} has
@@ -562,7 +563,7 @@ deliberately minimal. It is the loop of \cref{fig:voloop}:
   relative error of the depth would be $70\,\%$.)
 \item At every new frame, collect the tracked features whose identifiers
   are in the map and localise the camera against those points: P3P in
-  RANSAC, then motion-only bundle adjustment with a Cauchy kernel on the
+  RANSAC, then motion-only bundle adjustment with a Cauchy kernel ($k=2$) on the
   stereo measurements.
 \item Create a new keyframe when fewer than half of the map points, or
   fewer than 30 of them, are still tracked as inliers, or when the
@@ -855,7 +856,7 @@ n$, be points with centroids $\bar{\vect{a}}=\frac1n\sum_i\vect{a}_i$,
 $\bar{\vect{a}}^\ast=\frac1n\sum_i\vect{a}^\ast_i$ and centred versions
 $\vect{\alpha}_i=\vect{a}_i-\bar{\vect{a}}$, $\vect{\alpha}^\ast_i=
 \vect{a}^\ast_i-\bar{\vect{a}}^\ast$. Let $C=\sum_i\vect{\alpha}^\ast_i
-\vect{\alpha}_i\T$ be non-zero. A similarity (scale $s>0$,
+\vect{\alpha}_i\T$ be nonzero. A similarity (scale $s>0$,
 rotation $R$, translation $\vect{t}$) minimising $\sum_i\norm{
 \vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}^2$ is
 \[
@@ -897,13 +898,13 @@ $\sigma_1+\sigma_2+\varsigma\sigma_3\ge\sigma_1>0$. (Neither sum is zero, since
 $C\neq0$.)
 
 \emph{Uniqueness.} Put $\Sigma=\diag(\sigma_1,\sigma_2,\sigma_3)$ and
-$E=\diag(1,1,\varsigma)$. Every rotation can be written $R=UEQ\T V\T$
+$S=\diag(1,1,\varsigma)$. Every rotation can be written $R=USQ\T V\T$
 with $Q\in\SO3$, and $Q=I$ is the solution above. Then $\tr(R\T C)=
-\tr(VQEU\T U\Sigma V\T)=\tr(QE\Sigma)$. If $Q$ is the rotation by $\theta$ about
+\tr(VQSU\T U\Sigma V\T)=\tr(QS\Sigma)$. If $Q$ is the rotation by $\theta$ about
 the unit vector $\vect{n}$, its diagonal entries are $Q_{kk}=1-(1-\cos\theta)
 (1-n_k^2)$ (Rodrigues' formula). With $1-n_1^2=n_2^2+n_3^2$ and the like,
 \[
-\tr(QE\Sigma)=\sigma_1+\sigma_2+\varsigma\sigma_3-(1-\cos\theta)\bigl[
+\tr(QS\Sigma)=\sigma_1+\sigma_2+\varsigma\sigma_3-(1-\cos\theta)\bigl[
 (\sigma_2+\varsigma\sigma_3)n_1^2+(\sigma_1+\varsigma\sigma_3)n_2^2
 +(\sigma_1+\sigma_2)n_3^2\bigr].
 \]
@@ -1046,7 +1047,7 @@ after alignment, and an RPE of \cnum{ch07rpeone}\,\% over 1\,m and
 
 \begin{mower}
 One per cent of drift sounds small. At a 0.6\,m cutting width the mower
-drives about 170\,m per 100\,m$^2$ of lawn; a 1\,000\,m$^2$ garden is
+drives about 170\,m per 100\,m$^2$ of lawn; a 1000\,m$^2$ garden is
 1.7\,km of driving. If the error kept growing in proportion, 1\,\% would make
 some 17\,m by the end --- dozens of rows. This is a crude extrapolation, since
 rows that go back and forth undo a part of the heading error
@@ -1059,7 +1060,8 @@ Three things will fix it, and they are the rest of the course:
 \item \emph{loop closure} (Chapter~\ref{ch:loop}): the mower passes the same
   fence and the same tree at every row, and recognising them removes most of
   the accumulated error;
-\item \emph{fusion} (Part~IV): the IMU fixes roll and pitch and slows the
+\item \emph{fusion} (Part~\ref{part:fusion}): the IMU fixes roll and pitch and
+slows the
   heading drift, the wheels constrain short motions, and RTK-GNSS anchors
   everything when the sky is open.
 \end{itemize}

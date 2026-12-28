@@ -103,9 +103,9 @@ one camera, no IMU & orientation, origin, scale & $\mathrm{Sim}(3)$
 \bottomrule
 \end{tabular}
 \end{center}
-Aligning more than that flatters the system. The RPE over a distance $d$
-compares motions: from each pose to the first one at least $d$ metres further
-along the true path. A rigid motion of the whole
+Aligning more than that flatters the system. The RPE over a distance $\Delta$
+compares motions: from each pose to the first one at least $\Delta$ metres
+further along the true path. A rigid motion of the whole
 estimate does not change it, so that no alignment has to be chosen
 (a scale still has to be, for a single camera).
 
@@ -219,9 +219,10 @@ with probability $1-\alpha$.
 \end{proposition}
 
 \begin{proof}
-Let $P_i=L_iL_i\T$ and $\vect{u}=L_i^{-1}\vect{e}_i\sim\Normal(0,I_d)$.
-Then $\epsilon_i=\vect{u}\T\vect{u}$ is a sum of $d$ squared independent
-standard normals, which is $\chi^2_d$, of mean $d$. A sum of independent
+By \cref{prop:threshold} with $\Sigma=P_i$ and $d$ coordinates, $\epsilon_i$
+follows $\chi^2_d$: it is a sum of $d$ squares of independent standard normal
+variables. Each square has the mean $1$; therefore $\epsilon_i$ has the mean
+$d$. A sum of independent
 $\chi^2_d$ variables is $\chi^2_{nd}$, and dividing by $n$ gives the
 average.
 \end{proof}
@@ -326,7 +327,7 @@ position for the three systems with a covariance; grey: the central
 \label{fig:eval15}
 \end{figure}
 
-\Cref{tab:eval} and \cref{fig:eval15} sum up Part~IV.
+\Cref{tab:eval} and \cref{fig:eval15} sum up Part~\ref{part:fusion}.
 \begin{itemize}[nosep]
 \item The \emph{VIO} is \cnum{ch15better} times more accurate than the
   stereo VO in the true frame (\cnum{ch13rms}\,cm against
@@ -446,7 +447,7 @@ The stack applies this \emph{gate} to every position that the receiver delivers,
 fixed or float, with $h$ the antenna
 position of \cref{prop:gnssfactor}, $P$ the VIO's covariance of the new
 keyframe, $\Sigma_z$ the covariance reported by the receiver and
-$1-\alpha=0.999$. A fix that passes becomes a GNSS factor, still
+$1-\alpha=0.999$. A position that passes becomes a GNSS factor, still
 with a robust kernel; one that fails is discarded and reported.
 
 \begin{example}{The gate with numbers}{gatehand}
@@ -478,8 +479,8 @@ promise.
   deviations does.
 \item It does not hold for a float solution. The error of such a solution
   wanders slowly and can grow well beyond what is reported;
-  it is not independent of the previous one, nor, once a few such fixes have
-  been used, of the error of the estimate.
+  it is not independent of the previous one, nor, once a few such
+  solutions have been used, of the error of the estimate.
 \item The gate is only as good as $P$: an overconfident estimator rejects good
   fixes just when it most needs them, and can lock itself out; a conservative
   one lets outliers in.
@@ -597,7 +598,7 @@ validated before the next.
   stereo pair measures a known distance correctly, and dead reckoning with the
   gyroscope closes a loop round the garden to a fraction of a metre.
 \item \emph{Data before autonomy.} Drive the mower by remote control
-  over the lawn and record everything with its time stamps (in ROS~2, the
+  over the lawn and record everything with its timestamps (in ROS~2, the
   file is called a bag). Under open sky, the
   RTK fixes are a ground truth to a centimetre or two for the antenna: evaluate
   every configuration offline as in \cref{tab:eval}, with the alignment that is
@@ -704,7 +705,7 @@ here.
   of the wheels (Chapter~\ref{ch:wheels}), the time offset estimated online
   (Chapter~\ref{ch:vio}), a tight coupling of the satellites, a loop closure
   that takes over when they are lost for long.
-\item \emph{What the course has left out.} Learned features and descriptors,
+\item \emph{What the course has left out.} Learnt features and descriptors,
   dense and semantic maps, detection of people and animals, planning and
   control. The books of the references are the best way into the theory; the
   source code of one of the systems named above, read with these chapters at
