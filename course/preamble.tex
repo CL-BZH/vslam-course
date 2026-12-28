@@ -82,6 +82,15 @@
 \lstset{style=py}
 
 % ---------------------------------------------------------------- macros
+% Computed numbers are not typed: the script of chapter NN in code/examples/
+% writes them to figures/numbers-chNN.tex, and \cnum{key} prints one (in bold
+% with ?? if it has not been computed).
+\makeatletter
+\newcommand{\cnum}[1]{\ifcsname cnum@#1\endcsname\csname cnum@#1\endcsname
+  \else\textbf{??\detokenize{#1}}\fi}
+\@for\cnum@file:=01,02,03,04,05,06,07,08,09,10,11,12,13,14,15\do{%
+  \InputIfFileExists{figures/numbers-ch\cnum@file}{}{}}
+\makeatother
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathbb{N}}
 \newcommand{\SO}[1]{\mathrm{SO}(#1)}
