@@ -170,9 +170,9 @@ $(R\T\dot R)\T=-R\T\dot R$. Likewise from $RR\T=I$.
 
 Let $R(t)=R_{ab}(t)$ be the orientation of a moving frame $b$ in a fixed frame
 $a$. The two skew matrices have names: $\hatop{\bomega_b}=R\T\dot R$ gives the
-\emph{body} angular velocity (the one a gyroscope measures, Chapter~12),
-and $\hatop{\bomega_a}=\dot RR\T$ the \emph{spatial} one; by
-\cref{lem:hatid}(v), $\bomega_a=R\bomega_b$. The converse inclusion,
+\emph{body} angular velocity (the one a gyroscope measures,
+Chapter~\ref{ch:imu}), and $\hatop{\bomega_a}=\dot RR\T$ the \emph{spatial} one;
+by \cref{lem:hatid}(v), $\bomega_a=R\bomega_b$. The converse inclusion,
 that every skew matrix is a tangent vector, follows from the next
 section: $t\mapsto\exp(t\hatop{\vect{a}})$ is a curve in $\SO3$ with
 velocity $\hatop{\vect{a}}$ at $t=0$. The vector space $\so3$, equipped
@@ -388,7 +388,7 @@ on the arc, not on the tangent (\cref{fig:arc}).
   \draw[densely dashed,gray] (0,0) -- (0,2.5) -- (2.330,1.594);
   \fill[gray] (0,2.5) circle (1pt);
   \draw[gray,->] (0,1.9) arc[start angle=-90,end angle=-21.25,radius=0.6];
-  \node[gray] at (0.3,2.0) {$\theta$};
+  \node[gray] at (0.2,2.2) {$\theta$};
   \node[gray,left] at (0,1.25) {$\norm{\brho}/\theta$};
   \draw[very thick,defblue] (0,0)
     arc[start angle=-90,end angle=-21.25,radius=2.5];
@@ -698,8 +698,8 @@ the answer is ``almost $\vect\delta$''. For large angles the part of the nudge
 along $\bphi$ is unchanged, while the part orthogonal to $\bphi$ is rotated, and
 shrunk by the factor $\frac{2}{\theta}|\sin\frac\theta2|$. These matrices
 appear whenever a rotation is parametrised by a rotation vector that is
-\emph{not} small: in IMU preintegration (Chapter~12) and in the Jacobians of
-$\Log$ inside pose-graph residuals (Chapter~9).
+\emph{not} small: in IMU preintegration (Chapter~\ref{ch:imu}) and in the
+Jacobians of $\Log$ inside pose-graph residuals (Chapter~\ref{ch:posegraph}).
 \end{inwords}
 
 \subsection{Jacobians you will use constantly}
@@ -729,9 +729,10 @@ T^{-1}\Exp(-\Ad_T\bxi)$.
 \end{proof}
 
 With the chain rule, these three building blocks and the Jacobians of $\Exp$
-and $\Log$ (\cref{thm:jr}; Chapter~9 has those of $\SE3$) give the Jacobians of
-the residuals we will meet: reprojection errors (Chapters~3 and 8),
-relative-pose errors (Chapter~9) and IMU residuals (Chapter~12).
+and $\Log$ (\cref{thm:jr}; Chapter~\ref{ch:posegraph} has those of $\SE3$) give
+the Jacobians of the residuals we will meet: reprojection errors
+(Chapters~\ref{ch:cameras} and~\ref{ch:ba}), relative-pose errors
+(Chapter~\ref{ch:posegraph}) and IMU residuals (Chapter~\ref{ch:imu}).
 
 \section{Uncertainty on groups}
 
@@ -745,12 +746,13 @@ The covariance is a $6\times6$ matrix expressed in the body frame of
 $\bar T$. The first three coordinates of $\vect\epsilon$ are translational, the
 last three rotational. Two words are used loosely. The ``mean'' $\bar T$ is the
 image of the mean $\vect0$ of $\vect\epsilon$; it is not the average of the
-matrices $T$, which is not a rigid motion. And the Gaussian is
-$\vect\epsilon$, not $T$: the image of its density by $\Exp$ is curved. The
-curve is visible in the position when the heading is uncertain and correlated
-with the translation, as below. Finally $\vect\epsilon=\Log(\bar T^{-1}T)$ only
-when the rotation part of $\vect\epsilon$ is shorter than $\pi$; the definition
-is meant for covariances small enough to make the other case negligible.
+matrices $T$, which is not a rigid motion when the rotation is uncertain. And
+the Gaussian is $\vect\epsilon$, not $T$: the image of its density by $\Exp$ is
+curved. The curve is visible in the position when the heading is uncertain and
+correlated with the translation, as below. Finally $\vect\epsilon=\Log(\bar
+T^{-1}T)$ only when the rotation part of $\vect\epsilon$ is shorter than $\pi$;
+the definition is meant for covariances small enough to make the other case
+negligible.
 
 \begin{proposition}{Propagating uncertainty}{liepropag}
 Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $\vect\epsilon_i\sim\Normal(
@@ -821,7 +823,7 @@ is curved --- the famous ``banana''.
 \end{inwords}
 
 \begin{practice}[\code{vslam/lie.py}, \code{examples/ch02\_banana.py}]
-The module \code{vslam.lie} implements every formula of this chapter,
+The module \code{vslam.lie} implements the formulas of this chapter,
 with Taylor expansions below $\theta=10^{-3}$ where the closed forms
 suffer from cancellation, and the two precautions described after
 \cref{prop:log} for the logarithm:
@@ -835,7 +837,8 @@ Function & Formula\\
 \code{so3\_exp}, \code{so3\_log} & \eqref{eq:rodrigues}, \eqref{eq:log}\\
 \code{so3\_right\_jacobian}, \code{so3\_left\_jacobian} &
   \eqref{eq:jr}, \eqref{eq:jl}\\
-\code{so3\_right\_jacobian\_inv} & \cref{prop:jrinv}\\
+\code{so3\_right\_jacobian\_inv}, \code{so3\_left\_jacobian\_inv} &
+  \cref{prop:jrinv}\\
 \code{se3\_exp}, \code{se3\_log}, \code{se3\_inv} &
   \eqref{eq:se3exp}, \eqref{eq:se3log}, \cref{lem:se3group}\\
 \code{se3\_adjoint} & \cref{prop:adjoint}\\
@@ -844,20 +847,30 @@ Function & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-\code{pytest tests/test\_lie.py} checks each closed form against
-\code{scipy.linalg.expm}, at the angles $0$, $10^{-9}$, either side of
-the Taylor switch, and $\pi-10^{-4}$, $\pi-10^{-5}$, $\pi-3\cdot10^{-6}$
-and $\pi-10^{-8}$ (either side of the switch near $\pi$), and every
-Jacobian against central finite differences.
+\code{pytest tests/test\_lie.py} (from \code{code/}) checks:
+\begin{itemize}[nosep]
+\item the exponentials against \code{scipy.linalg.expm}, for $\SO3$ at angles
+  that include $0$, $10^{-9}$, both sides of the Taylor switch and
+  $\pi-10^{-8}$;
+\item the logarithms by $\Log(\Exp(\cdot))$, up to $\pi-10^{-8}$ and on both
+  sides of the switch at $\pi-10^{-6}$ (at $\pi$ itself, by
+  $\Exp(\Log(R))=R$);
+\item the adjoint by the identities of \cref{prop:adjoint};
+\item $J_r$ and the Jacobians of \cref{prop:se3jac} against central finite
+  differences, $J_l$ by $J_l(\bphi)=\Exp(\bphi)J_r(\bphi)$, and the inverses by
+  their product with $J_r$ and $J_l$.
+\end{itemize}
 
 \code{examples/ch02\_banana.py} drives the mower $150$ steps of $5$\,cm
 along a gentle left curve with noisy odometry, and compares Monte Carlo
 compounding with the Lie-algebra Gaussian propagated by
 \eqref{eq:compound} (\cref{fig:banana}). It also prints the standard
-deviations of $\Log(\bar T^{-1}T)$ from both methods: they agree to a few
-percent, except along the forward direction, where the neglected
-second-order term of \eqref{eq:bchfirst} matters once the heading
-uncertainty reaches $0.37$\,rad. Barfoot and Furgale (2014, in the
+deviations of the six components of $\Log(\bar T^{-1}T)$ from both methods.
+They agree to within $\cnum{ch02devmax}\,\%$, except along the forward
+direction, where \eqref{eq:compound} gives $\cnum{ch02fwdlie}$\,m and Monte
+Carlo $\cnum{ch02fwdmc}$\,m: the neglected second-order term of
+\eqref{eq:bchfirst} matters when the heading uncertainty reaches
+$\cnum{ch02yawstd}$\,rad. Barfoot and Furgale (2014, in the
 References) give a version of the compounding rule that includes the terms of
 degree four.
 \end{practice}
@@ -869,8 +882,9 @@ degree four.
 Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian
 propagated in closed form. The orange ellipse is the $3\sigma$ contour of
 the Gaussian in $(x,y)$ that has the mean and the covariance of the Monte Carlo
-positions: it puts probability mass where the mower cannot be, farther from the
-start than the length driven, and misses the tips of the banana.}
+positions. It misses the tips of the banana, and $\cnum{ch02beyond}\,\%$ of the
+probability of this Gaussian lies farther from the start than all the Monte
+Carlo positions, where the mower cannot be after driving $7.5$\,m.}
 \label{fig:banana}
 \end{figure}
 
@@ -879,8 +893,8 @@ On a flat lawn the mower lives in $\SE2$ (Exercise~\ref{ex:se2}), and a
 planar model is tempting. But gardens slope, wheels drop into ruts, and
 the camera is rigidly attached to a chassis that pitches and rolls with
 every bump. We therefore keep full $\SE3$ poses throughout, and add
-``nearly planar'' knowledge later as a soft factor (Chapter~14), which is
-exactly what the factor-graph view of Chapter~\ref{ch:slam} makes easy.
+``nearly planar'' knowledge later as a soft factor (Chapter~\ref{ch:wheels}),
+which is exactly what the factor-graph view of Chapter~\ref{ch:slam} makes easy.
 \end{mower}
 
 \section*{Further reading and C++ pointers}
@@ -925,7 +939,7 @@ ordering.
   T_{wc}^{-1}\p_w$. Show that with a right perturbation of $T_{wc}$,
   $\partial\vect{q}/\partial\bxi=[\,-I\ \ \hatop{\vect{q}}\,]$, and that
   $\partial\vect{q}/\partial\p_w=R_{wc}\T$. This is the first half of the
-  reprojection Jacobian of Chapter~3.
+  reprojection Jacobian of Chapter~\ref{ch:cameras}.
 \item\label{ex:2adj} Show that $\Ad_T$ has determinant $1$ and is in
   general not orthogonal. What does this imply for the ``size'' of a
   covariance moved between frames?

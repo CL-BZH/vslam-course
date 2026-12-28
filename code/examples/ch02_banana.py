@@ -11,7 +11,11 @@ eps_k ~ N(0, Q). We compare three descriptions of where it ends up:
 3. A Gaussian on the (x, y) coordinates fitted to the Monte Carlo samples.
 
 The heading uncertainty bends the cloud into a "banana". The Lie-algebra
-Gaussian reproduces it; any ellipse in (x, y) cannot.
+Gaussian reproduces its shape; no ellipse in (x, y) can.
+
+Produces:
+  figures/ch02_banana.pdf   the samples, with the (x, y) Gaussian
+  figures/numbers-ch02.tex  the numbers quoted in the course
 
 Usage:
   python examples/ch02_banana.py [--outdir DIR] [--seed N]
@@ -29,6 +33,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Ellipse  # noqa: E402
 
+from numbers_file import Numbers  # noqa: E402
 from vslam import lie  # noqa: E402
 
 # One odometry step: 5 cm forward, slight left turn (twist = (rho, phi)).
@@ -80,8 +85,9 @@ def main() -> None:
     # Check the propagated covariance against the Monte Carlo one,
     # measured in the same right-perturbation coordinates.
     xi_mc = np.array([lie.se3_log(lie.se3_inv(T_bar) @ T) for T in mc])
-    print("std (Lie, propagated):", np.sqrt(np.diag(Sigma)).round(4))
-    print("std (Lie, Monte Carlo):", xi_mc.std(axis=0).round(4))
+    std_lie, std_mc = np.sqrt(np.diag(Sigma)), xi_mc.std(axis=0)
+    print("std (Lie, propagated):", std_lie.round(4))
+    print("std (Lie, Monte Carlo):", std_mc.round(4))
 
     lie_xy = np.array([
         lie.se3_act(T_bar @ lie.se3_exp(xi), np.zeros(3))[:2]
@@ -107,12 +113,26 @@ def main() -> None:
         a.add_patch(Ellipse(mu, 6 * np.sqrt(w[1]), 6 * np.sqrt(w[0]),
                             angle=ang, fill=False, color="tab:orange",
                             lw=1.5, label=r"$(x,y)$ Gaussian, $3\sigma$"))
-        a.legend(loc="upper left", fontsize=8, markerscale=6)
+        a.legend(loc="lower left", fontsize=8, markerscale=6)
     ax[0].set_ylabel("y [m]")
     fig.tight_layout()
     args.outdir.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.outdir / "ch02_banana.pdf")
-    print("figure written to", args.outdir / "ch02_banana.pdf")
+
+    # The numbers quoted in the course.
+    num = Numbers("02", args.outdir)
+    num.put("yawstd", std_lie[5], "{:.2f}")  # rad
+    num.put("fwdlie", std_lie[0], "{:.2f}")  # m
+    num.put("fwdmc", std_mc[0], "{:.2f}")
+    dev = np.abs(std_lie[1:] / std_mc[1:] - 1)  # all but forward
+    num.put("devmax", np.ceil(100 * dev.max()), "{:.0f}")  # per cent
+    # Mass of the (x, y) Gaussian farther from the start than every sample.
+    far = np.linalg.norm(mc_xy, axis=1).max()
+    draws = np.random.default_rng(0).multivariate_normal(mu, C, 10**6)
+    beyond = np.mean(np.linalg.norm(draws, axis=1) > far)
+    num.put("beyond", 100 * beyond, "{:.0f}")  # per cent
+    num.save()
+    print("figure and numbers written to", args.outdir)
 
 
 if __name__ == "__main__":

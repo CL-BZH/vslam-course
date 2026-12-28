@@ -9,6 +9,7 @@ Produces:
   figures/ch01_sparsity.pdf    sparsity of H and fill-in after
                                marginalising all poses
   figures/ch01_trajectory.pdf  estimation error with +-3 sigma bands
+  figures/numbers-ch01.tex     the numbers quoted in the course
 
 Usage:
   python examples/ch01_linear_slam.py [--outdir DIR] [--seed N] [--no-prior]
@@ -25,6 +26,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+
+from numbers_file import Numbers  # noqa: E402
 
 
 @dataclass
@@ -165,7 +168,7 @@ def main() -> None:
     ax[0].axvline(K1 - 0.5, color="tab:green", lw=0.8)
     ax[0].set_title(r"$H=A^\top A$ (poses | landmarks)")
     im = ax[1].imshow(np.log10(np.abs(Lmm) + 1e-12), cmap="Greens",
-                      vmin=-6)
+                      vmin=-7)
     ax[1].set_title("landmark information after\n"
                     "marginalising all poses ($\\log_{10}|\\cdot|$)")
     fig.colorbar(im, ax=ax[1], fraction=0.046)
@@ -190,7 +193,18 @@ def main() -> None:
     ax.legend(loc="lower left", fontsize=8)
     fig.tight_layout()
     fig.savefig(args.outdir / "ch01_trajectory.pdf")
-    print("figures written to", args.outdir)
+
+    # The numbers quoted in the course.
+    sig_s = sigma[:K1]
+    # steps k and K - k are at the same place; without the four steps at
+    # either end their smoothed sigmas are practically equal
+    asym = np.abs(sig_s - sig_s[::-1]) / sig_s
+    num = Numbers("01", args.outdir)
+    num.put("sigmafirst", sig_s[0], "{:.3f}")
+    num.put("sigmalast", sig_s[-1], "{:.3f}")
+    num.put("asym", 100 * asym[4:-4].max(), "{:.2f}")  # per cent
+    num.save()
+    print("figures and numbers written to", args.outdir)
 
 
 if __name__ == "__main__":

@@ -10,8 +10,9 @@ Conventions (same as the course notes, Barfoot and Sophus):
   f(T Exp(xi)) ~= f(T) Exp(J xi) (group-valued f) or
   f(T Exp(xi)) ~= f(T) + J xi (vector-valued f).
 
-Every closed form below is derived in Chapter 2, and every Jacobian is
-checked against finite differences in tests/test_lie.py.
+The closed forms below are derived in Chapter 2 (the Jacobians of SE(3) in
+Chapter 9). tests/test_lie.py checks the Jacobians against finite differences
+or by an identity that ties them to a Jacobian checked in this way.
 """
 
 from __future__ import annotations

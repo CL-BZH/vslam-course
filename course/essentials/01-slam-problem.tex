@@ -275,7 +275,8 @@ errors can be corrected later.
 
 \essfig[0.55\linewidth]{figures/ch01_sparsity.pdf}{The one-dimensional
 problem of Example~\bk{ex:oned} (course, Figure~\bk{fig:ch1sparsity}).
-Left: sparsity of $H=A\T A$, poses first, then landmarks. Right: the
+Left: sparsity of $H=A\T A$, poses first, then landmarks (separated by the green
+lines). Right: the
 information matrix of the landmarks after marginalising every pose,
 which is dense.}
 
@@ -351,14 +352,15 @@ side $z_{kj}/\sigma_z$). The posterior covariance is exactly
 $(A\T A)^{-1}$, the model being linear and Gaussian.
 
 In the course's script the robot drives out along 11 landmarks spaced
-1\,m apart and comes back (40 steps), seeing a landmark only within
-0.75\,m. The \emph{filtered} standard deviation ($x_k$ given the
-data up to time $k$) grows while only new landmarks are met and shrinks,
-apart from small rises, on the way back, a one-dimensional loop closure; the
-\emph{smoothed} one
-($x_k$ given all the data, from $\diag(H^{-1})$) benefits from both
-legs: $\sigma=0.010$\,m at the first pose, which carries the prior,
-and $0.108$\,m at the last.
+1\,m apart and comes back (40 steps of 0.5\,m), seeing a landmark only within
+0.75\,m; $\sigma_0=0.01$\,m, $\sigma_u=\sigma_z=0.1$\,m. The \emph{filtered}
+standard deviation ($x_k$ given the data up to time $k$) grows while only new
+landmarks are met and shrinks, apart from small rises, on the way back, a
+one-dimensional loop closure; the \emph{smoothed} one
+($x_k$ given all the data, the square root of a diagonal entry of $H^{-1}$)
+benefits from both
+legs: $\sigma=\cnum{ch01sigmafirst}$\,m at the first pose, which carries the
+prior, and $\cnum{ch01sigmalast}$\,m at the last.
 \end{essex}
 
 \essfig[0.55\linewidth]{figures/ch01_trajectory.pdf}{Filtered (orange)

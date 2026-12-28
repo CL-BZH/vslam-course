@@ -177,7 +177,7 @@ mower, $\brho=(v,0,0)$ and $\bphi=(0,0,\omega)$ describe a circular arc.}
   \draw[densely dashed,gray] (0,0) -- (0,2.5) -- (2.330,1.594);
   \fill[gray] (0,2.5) circle (1pt);
   \draw[gray,->] (0,1.9) arc[start angle=-90,end angle=-21.25,radius=0.6];
-  \node[gray] at (0.3,2.0) {$\theta$};
+  \node[gray] at (0.2,2.18) {$\theta$};
   \node[gray,left] at (0,1.25) {$\norm{\brho}/\theta$};
   \draw[very thick,defblue] (0,0)
     arc[start angle=-90,end angle=-21.25,radius=2.5];
@@ -405,17 +405,20 @@ compounding with the Gaussian in the Lie algebra propagated by
 Proposition~\bk{prop:liepropag}(iii). Mapped through $\Exp$, that
 Gaussian is curved in the $(x,y)$ plane, like the samples; a
 Gaussian in $(x,y)$ is not. The standard deviations of
-$\Log(\bar T^{-1}T)$ from the two methods agree to a few percent, except
-along the forward direction, where the neglected second-order term
-matters once the heading uncertainty reaches $0.37$\,rad.
+$\Log(\bar T^{-1}T)$ from the two methods agree to within
+$\cnum{ch02devmax}\,\%$, except along the forward direction
+($\cnum{ch02fwdlie}$\,m against $\cnum{ch02fwdmc}$\,m for Monte Carlo), where
+the neglected second-order term matters when the heading uncertainty reaches
+$\cnum{ch02yawstd}$\,rad.
 \end{essex}
 
 \essfig[0.7\linewidth]{figures/ch02_banana.pdf}{Final position of the
 mower after $7.5$\,m of noisy odometry (course, Figure~\bk{fig:banana}).
 Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian propagated
 in closed form. The orange ellipse is the $3\sigma$ contour of the Gaussian in
-$(x,y)$ with the mean and the covariance of the Monte Carlo positions: it puts
-mass where the mower cannot be and misses the tips of the banana.}
+$(x,y)$ with the mean and the covariance of the Monte Carlo positions: it misses
+the tips of the banana, and $\cnum{ch02beyond}\,\%$ of its probability lies
+farther from the start than all the Monte Carlo positions.}
 
 \begin{esspitfall}
 \begin{tight}

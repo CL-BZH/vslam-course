@@ -57,7 +57,8 @@ positive definite.
 \end{definition}
 
 For a camera, $h$ is ``transform the point into the camera frame, then
-project it on the image'' (Chapter~3), and $\z_{kj}\in\R^2$ is a pixel.
+project it on the image'' (Chapter~\ref{ch:cameras}), and $\z_{kj}\in\R^2$ is a
+pixel.
 
 The two models encode conditional-independence assumptions that are
 worth naming, because every factorisation below rests on them.
@@ -94,7 +95,9 @@ $\vect{w}_{1:k-1}$. The noise $\vect{w}_k$ is independent of these
 variables and of $M$; thus, given $\x_{0:k-1}$, $M$ and $U$, the state
 $\x_k=f(\x_{k-1},\uu_k)+\vect{w}_k$ has the density of
 $\Normal(f(\x_{k-1},\uu_k),Q_k)$, which depends on $\x_{k-1}$ and $\uu_k$
-only. This is \ref{A1}, and the second part of \ref{A4}. Finally, the
+only. This density is therefore the same when only a part of the variables
+behind the bar is given, provided that $\x_{k-1}$ and $\uu_k$ are in it: this
+is \ref{A1}, and the second part of \ref{A4}. Finally, the
 noises $\vect{v}_{kj}$ are independent of each other and of $(X,M,U)$; so,
 given $X$, $M$ and $U$, the observations are independent, $\z_{kj}$ with the
 density of $\Normal(h(\x_k,\m_j),R_{kj})$: this is \ref{A2}.
@@ -116,7 +119,7 @@ flat prior). When something is known, the factor of step $k$ is the
 likelihood $p(\uu_k\mid\x_{k-1},\x_k)$, and what is known about the motion
 is a factor of its own. Finally, when the commands are computed during the
 run from the measurements, as on a mower that steers from its estimated
-pose, \ref{A4} fails, but \cref{prop:feedback} below shows that the
+pose, \ref{A4} fails in general, but \cref{prop:feedback} below shows that the
 posterior is the same.
 
 \section{The full posterior and its factorisation}
@@ -160,7 +163,8 @@ pieces gives \eqref{eq:posterior}.
 \begin{proposition}{Commands computed during the run}{feedback}
 Let $Z_k$ be the observations made at time $k$. Suppose that each command is
 computed from the data already received, $\uu_k=\pi_k(\uu_{1:k-1},
-Z_{0:k-1})$ for some rule $\pi_k$. Suppose \ref{A3}, and that for every $k$
+Z_{0:k-1})$ for some rule $\pi_k$. Suppose \ref{A3}, and that, for
+$k=1,\dots,K$ in the first line and $k=0,\dots,K$ in the second,
 \begin{align*}
   p(\x_k\mid\x_{0:k-1},M,\uu_{1:k},Z_{0:k-1})&=p(\x_k\mid\x_{k-1},\uu_k),\\
   p(Z_k\mid\x_{0:k},M,\uu_{1:k},Z_{0:k-1})
@@ -309,7 +313,7 @@ factors and six observation factors.}
 
 \subsection{Sparsity of the normal equations}
 
-All solvers of Chapter~4 iterate on a linear system
+All solvers of Chapter~\ref{ch:nls} iterate on a linear system
 $H\,\delta\btheta=-\vect{g}$, with $H=J\T J$ the Gauss--Newton
 approximation of the Hessian, $J=\partial\vect{r}/\partial\btheta$ and
 $\vect{g}=J\T\vect{r}$. Partition $\btheta$ into blocks $\btheta_i$ (one
@@ -336,7 +340,8 @@ both $\btheta_i$ and $\btheta_j$ belong to $\btheta_a$.
 \begin{inwords}
 In visual SLAM a pose sees a few hundred points, and a point is seen by a
 handful of poses. So $H$ is overwhelmingly zero, with a very characteristic
-``arrowhead'' structure that Chapter~8 exploits with the Schur complement.
+``arrowhead'' structure that Chapter~\ref{ch:ba} exploits with the Schur
+complement.
 \end{inwords}
 
 \section{Filtering versus smoothing}
@@ -350,8 +355,8 @@ filter with the second.
 A Kalman filter keeps only the current state: at each step it
 \emph{marginalises out} the previous one. EKF-SLAM does the same with the
 state $(\x_k,M)$. The following lemma, which is also the heart of
-sliding-window back-ends (Chapter~9), shows what marginalisation does to
-the graph.
+sliding-window back-ends (Chapter~\ref{ch:posegraph}), shows what
+marginalisation does to the graph.
 
 \begin{lemma}{Gaussian marginalisation in information form}{schur}
 Let $(\x_a,\x_b)$ have density proportional to
@@ -458,7 +463,7 @@ behind the conclusion of Strasdat, Montiel and Davison's ``Visual SLAM: why
 filter?'' (2012, in the References): in their simulations, optimising over a
 few keyframes with many points gives more accuracy for the same computing
 time than a filter, which can afford fewer points. Filters are
-not dead, though: the MSCKF of Chapter~13 is a filter that avoids
+not dead, though: the MSCKF of Chapter~\ref{ch:vio} is a filter that avoids
 putting landmarks in its state.
 \end{inwords}
 
@@ -513,11 +518,14 @@ axis.
 
 The hypothesis has to be verified for each kind of residual. What a camera
 sees of a point depends only on the position of the point in the camera frame,
-so its residuals are invariant under every rigid motion of the world. An
+so its residuals are invariant under every rigid motion of the world. A single
+camera sees only the direction of the point: multiplying all the distances by
+the same factor changes none of its residuals either, which adds the scale. An
 odometry residual is invariant too if it compares the measured displacement
 with the displacement written in the frame of the robot, as in
-Chapter~\ref{ch:posegraph}. The additive form $\x_k-f(\x_{k-1},\uu_k)$, whose
-components are along the axes of the world, is not: a rotation of the world
+Chapter~\ref{ch:posegraph}. The additive form $\x_k-f(\x_{k-1},\uu_k)$, with
+$\uu_k$ measured in the frame of the robot but the residual written along the
+axes of the world, is not: a rotation of the world
 turns the residual, and changes its weighted norm unless the weights are the
 same in all directions.
 
@@ -544,16 +552,16 @@ horizontally (\cref{prop:align4}). Chapter~\ref{ch:vio} studies such cases.
 
 The fix is either to add a prior (as in \eqref{eq:nls}), to hold some
 variables constant, or to let the solver's damping handle the null space.
-We return to this in Chapter~8.
+We return to this in Chapter~\ref{ch:ba}.
 
 \begin{mower}
 A lawn is close to the worst case for pure vision. (i) The grass is a
 repetitive texture: feature matching produces many wrong correspondences
-(\emph{perceptual aliasing}), so robust estimation (Chapter~5) is
-mandatory. (ii) The ground is nearly a plane, and points on a plane make
+(\emph{perceptual aliasing}), so robust estimation (Chapter~\ref{ch:features})
+is mandatory. (ii) The ground is nearly a plane, and points on a plane make
 two-view geometry degenerate or ambiguous, depending on the algorithm
-(Chapter~6). (iii) Monocular scale (the 7th gauge dimension) is not only
-unknown, it drifts: each new part of the map takes its scale from the
+(Chapter~\ref{ch:twoview}). (iii) Monocular scale (the 7th gauge dimension) is
+not only unknown, it drifts: each new part of the map takes its scale from the
 previous one, with an error. (iv) Lighting and
 shadows change on the scale of minutes. (v) The grass itself changes
 \emph{because the mower cuts it}. The fusion table above is our way out:
@@ -593,7 +601,8 @@ linear and Gaussian.
 
 \begin{practice}[\code{examples/ch01\_linear\_slam.py}]
 The robot drives out along a row of 11 landmarks spaced 1\,m apart and
-comes back, seeing a landmark only when it is within 0.75\,m. The script
+comes back, in 40 steps of 0.5\,m, seeing a landmark only when it is within
+0.75\,m; $\sigma_0=0.01$\,m and $\sigma_u=\sigma_z=0.1$\,m. The script
 builds $A$ and $\vect{b}$, solves the normal equations, and produces:
 \begin{itemize}[nosep]
 \item the sparsity pattern of $H=A\T A$ (\cref{fig:ch1sparsity}, left);
@@ -603,37 +612,40 @@ builds $A$ and $\vect{b}$, solves the normal equations, and produces:
 \item two uncertainty bands along the trajectory (\cref{fig:ch1traj}):
   the \emph{filtered} one, $\sigma$ of $x_k$ given the data up to time
   $k$ (what a Kalman filter would report), and the \emph{smoothed} one,
-  $\sigma$ of $x_k$ given all the data, read from $\diag(H^{-1})$.
+  $\sigma$ of $x_k$ given all the data, the square root of the entry of $x_k$
+  on the diagonal of $H^{-1}$.
 \end{itemize}
 Run it from \code{code/} with
 \code{python examples/ch01\_linear\_slam.py} (the Roadmap explains how to
 install the package first). Then try:
-remove the prior row and check numerically that $H\vect{1}=\vect{0}$
-(the 1D gauge of \cref{prop:gauge}).
+remove the prior row (option \code{-{}-no-prior}) and check numerically that
+$H\vect{1}=\vect{0}$ (the 1D gauge of \cref{prop:gauge}).
 \end{practice}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/ch01_sparsity.pdf}
+\includegraphics[width=0.76\linewidth]{figures/ch01_sparsity.pdf}
 \caption{Left: sparsity of $H=A\T A$ for the 1D problem (poses first,
-then landmarks). Right: the landmark information matrix after
-marginalising every pose, in a logarithmic scale: every entry is nonzero, as
-predicted, but decreases fast with the distance between the landmarks.}
+then landmarks; the green lines separate them). Right: the landmark information
+matrix after marginalising every pose, in a logarithmic scale: every entry is
+nonzero, as predicted, but decreases fast with the distance between the
+landmarks.}
 \label{fig:ch1sparsity}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.8\linewidth]{figures/ch01_trajectory.pdf}
+\includegraphics[width=0.7\linewidth]{figures/ch01_trajectory.pdf}
 \caption{Filtered (orange) and smoothed (green) $\pm3\sigma$ bands, and
 the smoothed MAP error. The filtered uncertainty grows while the robot
 meets only new landmarks and shrinks, apart from small rises, on the way back
 as it re-observes known ones: a one-dimensional loop closure. Away from the
 two ends the smoothed uncertainty depends practically only on the distance
-from the start (the values at steps $k$ and $40-k$ differ by less than
-$0.5\,\%$ for $4\le k\le36$), since the two poses at one place are tied to the
-same landmarks. The last pose
-($\sigma=0.108$\,m) is less certain than the first ($\sigma=0.010$\,m),
+from the start (the values at steps $k$ and $40-k$ differ by at most
+$\cnum{ch01asym}\,\%$ for $4\le k\le36$), since the two poses at one place are
+tied to the same landmarks. The last pose
+($\sigma=\cnum{ch01sigmalast}$\,m) is less certain than the first
+($\sigma=\cnum{ch01sigmafirst}$\,m),
 which carries the prior.}
 \label{fig:ch1traj}
 \end{figure}
