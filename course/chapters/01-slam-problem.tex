@@ -24,15 +24,39 @@ we consider
   in $X=\x_{0:K}$;
 \item the \emph{landmarks} $\m_j\in\mathcal{M}$, $j=1,\dots,N$, collected
   in $M=\m_{1:N}$;
-\item the \emph{controls} or proprioceptive measurements $\uu_k$,
-  $k=1,\dots,K$ (wheel odometry, IMU), collected in $U$;
+\item the \emph{controls} or proprioceptive measurements (those that the
+  robot makes of its own motion) $\uu_k$, $k=1,\dots,K$ (wheel odometry,
+  IMU), collected in $U$;
 \item the \emph{observations} $\z_{kj}$, defined for the pairs $(k,j)$ in a
   set $\mathcal{O}$ of ``landmark $j$ seen at time $k$'', collected in $Z$.
 \end{itemize}
 The unknowns are $\btheta=(X,M)$. The data are $(U,Z)$.
 \end{definition}
 
-For a ground robot $\mathcal{X}$ is $\SE2$ or $\SE3$; for visual SLAM a
+On a mower with one camera, whose images are numbered $k=0,\dots,K$, the
+letters stand for the following.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& What it is & Numbers in it\\
+\midrule
+$\x_k$ & where the mower is, and how it is turned, at image $k$
+  & 6 ($3+3$)\\
+$\m_j$ & the position of a point that can be recognised: a corner of the shed
+  & 3\\
+$\uu_k$ & what the wheels report between the images $k-1$ and $k$:
+  distance, turn & 2\\
+$\z_{kj}$ & the pixel where the point $j$ appears in image $k$ & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+The numbers are large. One minute at ten images per second makes $600$ poses.
+If each image shows $150$ points, there are $90\,000$ observations; if each
+point is seen in ten images, there are $9000$ points, and the unknowns are
+$600\times6+9000\times3=30\,600$ numbers.
+
+For a ground robot $\mathcal{X}$ is the set of the rigid motions of the plane,
+written $\SE2$, or of space, written $\SE3$; for visual SLAM a
 landmark is typically a 3D point, $\mathcal{M}=\R^3$. Chapter~\ref{ch:rigid}
 treats the geometry of $\SE3$; for now the state space is abstract and,
 where we need to subtract states, we pretend it is a vector space. The
@@ -60,6 +84,53 @@ For a camera, $h$ is ``transform the point into the camera frame, then
 project it on the image'' (Chapter~\ref{ch:cameras}), and $\z_{kj}\in\R^2$ is a
 pixel.
 
+A problem with four unknowns will accompany the whole chapter. Everything in
+it can be computed by hand.
+
+\begin{example}{Three poses and one landmark: the data}{three}
+A robot moves along a line. Its positions $x_0,x_1,x_2\in\R$ and the position
+$m\in\R$ of a post are unknown. All lengths are in metres. The models are
+$f(x,u)=x+u$ and $h(x,m)=m-x$, the signed distance from the robot to the post:
+\[
+  x_1=x_0+u_1+w_1,\quad x_2=x_1+u_2+w_2,\quad
+  z_0=m-x_0+v_0,\quad z_2=m-x_2+v_2 ,
+\]
+with $x_0\sim\Normal(0,0.1^2)$, and each of the four noises of law
+$\Normal(0,0.1^2)$. The post is seen at the times $0$ and $2$ only, so
+$\mathcal{O}=\{0,2\}$ (we drop the index $j$ of the only landmark). The robot
+has received
+\[
+  u_1=2,\qquad u_2=2,\qquad z_0=5,\qquad z_2=1.4 .
+\]
+These numbers disagree. From $x_0=0$, the first view puts the post at $5$. The
+wheels put the robot at $2+2=4$, and from there the second view puts the post
+at $4+1.4=5.4$ (\cref{fig:threedata}). Where are the robot and the post?
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=2.35cm,y=0.75cm,>=Stealth,font=\small]
+  \draw[->,black!70] (-0.3,0) -- (6,0) node[right] {[m]};
+  \foreach \k in {0,...,5} \draw[black!60] (\k,0.1) -- (\k,-0.1)
+    node[below] {$\k$};
+  \draw[densely dotted,black!60] (0,0) -- (0,2);
+  \draw[densely dotted,black!60] (2,0) -- (2,1);
+  \draw[densely dotted,black!60] (4,0) -- (4,1);
+  \draw[densely dotted,black!60] (5,0) -- (5,2);
+  \draw[densely dotted,black!60] (5.4,0) -- (5.4,2);
+  \draw[->,very thick,defblue] (0,1) -- node[above] {$u_1=2$} (2,1);
+  \draw[->,very thick,defblue] (2,1) -- node[above] {$u_2=2$} (4,1);
+  \draw[->,very thick,lawngreen] (0,2) -- node[above] {$z_0=5$} (5,2);
+  \draw[->,very thick,lawngreen] (4,1) -- node[above,pos=0.45]
+    {$z_2=1.4$} (5.4,1);
+  \draw[<->,thick,thmred] (5,2.3) -- node[above] {$0.4$} (5.4,2.3);
+\end{tikzpicture}
+\caption{The four measurements of \cref{ex:three}, laid end to end from
+$x_0=0$: odometry in blue, views of the post in green. The two ways to the post
+end $0.4$\,m apart (red).}
+\label{fig:threedata}
+\end{figure}
+
 The two models encode conditional-independence assumptions that are
 worth naming, because every factorisation below rests on them.
 
@@ -74,7 +145,8 @@ worth naming, because every factorisation below rests on them.
   only on the pose and landmark involved, and on nothing in $U$:
   $p(Z\mid X,M,U)=\prod_{(k,j)\in\mathcal{O}}p(\z_{kj}\mid\x_k,\m_j)$.
 \item\label{A3} \emph{Prior}: $p(\x_0,M)=p(\x_0)\,p(M)$, and the landmark
-  prior $p(M)$ is either flat or itself factorised.
+  prior $p(M)$ is either flat (a constant: nothing is known of the
+  landmarks beforehand) or itself factorised.
 \item\label{A4} \emph{Exogenous controls}: the controls carry no
   information on the initial pose or on the landmarks, and later
   controls carry none on earlier poses:
@@ -89,23 +161,29 @@ Under the models of \cref{def:models}, with $p(M)$ flat or factorised,
 \end{proposition}
 
 \begin{proof}
-\ref{A3} and the first part of \ref{A4} are the independence of $\x_0$,
-$M$ and $U$. Next, $\x_{0:k-1}$ is a function of $\x_0$, $U$ and
+\emph{Prior.} \ref{A3} and the first part of \ref{A4} are the independence of
+$\x_0$, $M$ and $U$.
+
+\emph{Motion.} The vector $\x_{0:k-1}$ is a function of $\x_0$, $U$ and
 $\vect{w}_{1:k-1}$. The noise $\vect{w}_k$ is independent of these
 variables and of $M$; thus, given $\x_{0:k-1}$, $M$ and $U$, the state
 $\x_k=f(\x_{k-1},\uu_k)+\vect{w}_k$ has the density of
 $\Normal(f(\x_{k-1},\uu_k),Q_k)$, which depends on $\x_{k-1}$ and $\uu_k$
 only. This density is therefore the same when only a part of the variables
 behind the bar is given, provided that $\x_{k-1}$ and $\uu_k$ are in it: this
-is \ref{A1}, and the second part of \ref{A4}. Finally, the
-noises $\vect{v}_{kj}$ are independent of each other and of $(X,M,U)$; so,
-given $X$, $M$ and $U$, the observations are independent, $\z_{kj}$ with the
-density of $\Normal(h(\x_k,\m_j),R_{kj})$: this is \ref{A2}.
+is \ref{A1}, and the second part of \ref{A4}.
+
+\emph{Observations.} The noises $\vect{v}_{kj}$ are independent of each other
+and of $(X,M,U)$; so, given $X$, $M$ and $U$, the observations are independent,
+$\z_{kj}$ with the density of $\Normal(h(\x_k,\m_j),R_{kj})$: this is \ref{A2}.
 \end{proof}
 
 Two points about the hypotheses need care.
 
-\emph{The landmark prior.} A flat prior is not a probability density. With
+\emph{The landmark prior.} A flat prior is the limit of a Gaussian prior
+$\Normal(\vect0,s^2I)$ when $s\to\infty$: its logarithm, up to a constant, is
+$-\norm{\m}^2/(2s^2)$, which tends to $0$ for every $\m$. The constant function
+obtained in the limit is not a probability density. With
 it, the posterior below is a density only if the right-hand side of
 \eqref{eq:posterior} has a finite integral. This fails, for instance, when a
 landmark is seen in one image of one camera only: its distance is then free.
@@ -127,7 +205,8 @@ posterior is the same.
 What the data tell about the unknowns is their conditional distribution given
 the data, the \emph{posterior} $p(X,M\mid U,Z)$. The four assumptions turn
 this distribution, on a space of very large dimension, into a product of simple
-factors.
+factors. In the formula below $U$ and $Z$ are the numbers that were received;
+each factor is read as a function of the unknowns only.
 
 \begin{proposition}{Factorisation of the SLAM posterior}{factorisation}
 Under \ref{A1}--\ref{A4},
@@ -160,6 +239,16 @@ $p(\x_k\mid\x_{0:k-1},M,U)=p(\x_k\mid\x_{0:k-1},M,\uu_{1:k})$, and then
 pieces gives \eqref{eq:posterior}.
 \end{proof}
 
+In \cref{ex:three}, with a flat prior on $m$, the formula has five factors,
+the prior and one for each of the four measurements:
+\begin{equation}\label{eq:threepost}
+  p(x_0,x_1,x_2,m\mid U,Z)\;\propto\;p(x_0)\,p(x_1\mid x_0,u_1)\,
+  p(x_2\mid x_1,u_2)\,p(z_0\mid x_0,m)\,p(z_2\mid x_2,m).
+\end{equation}
+
+The next proposition treats the case left open above, a robot that chooses its
+commands from what it has seen. The formula does not change.
+
 \begin{proposition}{Commands computed during the run}{feedback}
 Let $Z_k$ be the observations made at time $k$. Suppose that each command is
 computed from the data already received, $\uu_k=\pi_k(\uu_{1:k-1},
@@ -174,8 +263,10 @@ Then \eqref{eq:posterior} still holds, $\uu_k$ being the computed command.
 \end{proposition}
 
 \begin{proof}
-Apply the chain rule in the order $(\x_0,M)$, $Z_0$, $\x_1$, $Z_1$, \dots,
-$\x_K$, $Z_K$:
+We write the joint density of all the variables in the order of time; the two
+hypotheses simplify each of its factors.
+The chain rule in the order $(\x_0,M)$, $Z_0$, $\x_1$, $Z_1$, \dots,
+$\x_K$, $Z_K$ gives
 \[
   p(X,M,Z)=p(\x_0,M)\,p(Z_0\mid\x_0,M)\prod_{k=1}^K
   p(\x_k\mid\x_{0:k-1},M,Z_{0:k-1})\,p(Z_k\mid\x_{0:k},M,Z_{0:k-1}).
@@ -201,9 +292,13 @@ memory.
 \section{From MAP to nonlinear least squares}
 
 We want a point estimate, the maximum a posteriori (MAP) estimate
-$\btheta^\star=\arg\max_{\btheta}p(\btheta\mid U,Z)$. Write
+$\btheta^\star=\arg\max_{\btheta}p(\btheta\mid U,Z)$. The posterior is a
+product of thousands of factors, most of them exponentials. Its logarithm is a
+sum, and the logarithm of a Gaussian density is a polynomial of degree two in
+the error. We therefore minimise $-\log p$ instead of maximising $p$. Write
 $\norm{\vect{e}}_{\Sigma}^2=\vect{e}\T\Sigma^{-1}\vect{e}$ for the squared
-Mahalanobis norm.
+Mahalanobis norm: in one dimension, with $\Sigma=\sigma^2$, it is
+$(e/\sigma)^2$, the square of the error counted in standard deviations.
 
 \begin{proposition}{MAP is weighted nonlinear least squares}{mapnls}
 Under the Gaussian models of \cref{def:models}, a flat landmark prior and
@@ -240,11 +335,89 @@ weighs little. MAP estimation is just ``find the trajectory and map that
 best explain all the evidence, each piece weighted by its reliability''.
 \end{inwords}
 
-It is convenient to whiten the residuals. If $\Sigma=LL\T$ is a Cholesky
-factorisation, then $\norm{\vect{e}}_\Sigma^2=\norm{L^{-1}\vect{e}}^2$.
+It is convenient to \emph{whiten} the residuals, that is, to count them in
+standard deviations. If $\Sigma=LL\T$ is a Cholesky factorisation, then
+$\Sigma^{-1}=L^{-\mathsf T}L^{-1}$ and
+$\norm{\vect{e}}_\Sigma^2=\norm{L^{-1}\vect{e}}^2$; when $\vect{e}$ has the
+covariance $\Sigma$, the vector $L^{-1}\vect{e}$ has the covariance
+$L^{-1}\Sigma L^{-\mathsf T}=I$. In one dimension $L=\sigma$, and whitening is
+the division by $\sigma$.
 Stacking all whitened residuals into $\vect{r}(\btheta)$ gives the compact
 form $F(\btheta)=\tfrac12\norm{\vect{r}(\btheta)}^2$, on which the solvers of
 Chapter~\ref{ch:nls} work.
+
+\begin{example}{Three poses and one landmark: the solution}{threesol}
+In \cref{ex:three} all the standard deviations are $0.1$. The five whitened
+residuals are
+\[
+  \frac{x_0}{0.1},\quad \frac{x_1-x_0-2}{0.1},\quad
+  \frac{x_2-x_1-2}{0.1},\quad \frac{m-x_0-5}{0.1},\quad
+  \frac{m-x_2-1.4}{0.1}
+\]
+(the sign of a residual does not matter: only its square is used).
+
+\smallskip
+\emph{Two candidates.} The wheels and the first view give
+$\btheta=(x_0,x_1,x_2,m)=(0,2,4,5)$. The first four residuals are then $0$ and
+the last one is $(5-4-1.4)/0.1=-4$: this candidate explains the data by one
+error of four standard deviations, and $F=\tfrac12\cdot4^2=8$. With
+$m=5.2$ in place of $5$, the last two residuals are $2$ and $-2$:
+$F=\tfrac12(2^2+2^2)=4$. It pays to share the disagreement.
+
+\smallskip
+\emph{The matrices.} The residuals are affine: $\vect{r}(\btheta)=A\btheta-
+\vect{b}$, one row for each factor,
+\[
+  A=\frac1{0.1}\begin{pmatrix}1&0&0&0\\-1&1&0&0\\0&-1&1&0\\
+  -1&0&0&1\\0&0&-1&1\end{pmatrix},\qquad
+  \vect{b}=\frac1{0.1}\begin{pmatrix}0\\2\\2\\5\\1.4\end{pmatrix}.
+\]
+The gradient of $F=\tfrac12\norm{A\btheta-\vect{b}}^2$ is
+$A\T(A\btheta-\vect{b})$. It vanishes when $H\btheta=\vect\eta$, with
+\begin{equation}\label{eq:threeH}
+  H=A\T A=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{pmatrix},\qquad
+  \vect\eta=A\T\vect{b}=100\begin{pmatrix}-7\\0\\0.6\\6.4\end{pmatrix}.
+\end{equation}
+
+\smallskip
+\emph{The minimum.} Divide the four equations by $100$. Adding them gives
+$x_0=0$. The second one then gives $x_2=2x_1$, the third one
+$m=2x_2-x_1-0.6=3x_1-0.6$, and the last one $2m-x_2=4x_1-1.2=6.4$; hence
+\[
+  x_0=0,\qquad x_1=1.9,\qquad x_2=3.8,\qquad m=5.1 .
+\]
+The prior is satisfied exactly, and each of the four measurements is wrong by
+$0.1$, one standard deviation (\cref{fig:threesol}): $F=\tfrac12\cdot4=2$. The
+disagreement of $0.4$ has been shared equally among four measurements that are
+equally reliable.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=2.35cm,y=0.7cm,>=Stealth,font=\small]
+  \draw[->,black!70] (-0.3,0) -- (6,0) node[right] {[m]};
+  \foreach \v/\h/\l in {0/3/{x_0=0},1.9/2/{x_1=1.9},3.8/2/{x_2=3.8}}{
+    \draw[densely dotted,black!60] (\v,0) -- (\v,\h);
+    \draw[thick,fill=white] (\v,0) circle (2.6pt);
+    \node[below=3pt] at (\v,0) {$\l$};}
+  \draw[densely dotted,black!60] (5.1,0) -- (5.1,3);
+  \draw[thick,fill=lawngreen!50] (5.1,0) circle (2.6pt);
+  \node[below=3pt] at (5.1,0) {$m=5.1$};
+  \foreach \u/\v/\h in {1.9/2/1,3.8/3.9/2,5/5.1/3,5.1/5.2/1}
+    \draw[line width=6pt,thmred!45] (\u,\h) -- (\v,\h);
+  \draw[->,very thick,defblue] (0,1) -- node[above] {$u_1=2$} (2,1);
+  \draw[->,very thick,defblue] (1.9,2) -- node[above] {$u_2=2$} (3.9,2);
+  \draw[->,very thick,lawngreen] (0,3) -- node[above,pos=0.6] {$z_0=5$} (5,3);
+  \draw[->,very thick,lawngreen] (3.8,1) -- node[above,pos=0.45]
+    {$z_2=1.4$} (5.2,1);
+\end{tikzpicture}
+\caption{The solution of \cref{ex:threesol}: the robot (white circles) and the
+post (green circle). Each arrow has the measured length and starts where the
+measurement was made; its tip misses the estimated position by $0.1$\,m
+(red).}
+\label{fig:threesol}
+\end{figure}
 
 \emph{What the MAP estimate is, and is not.} It is the highest point of the
 posterior. If $f$ and $h$ are affine and the minimiser of $F$ is unique, the
@@ -280,7 +453,7 @@ $-\log\varphi=\sum_a\tfrac12\norm{\vect{e}_a}^2_{\Sigma_a}=F$.
 \end{definition}
 
 \Cref{prop:factorisation} says that the SLAM posterior is represented, up to
-a constant factor, by a factor graph, drawn in \cref{fig:fg}.
+a constant factor, by a factor graph, like the one of \cref{fig:fg}.
 
 \begin{figure}[ht]
 \centering
@@ -311,14 +484,44 @@ factors and six observation factors.}
 \label{fig:fg}
 \end{figure}
 
+\emph{From the formula to the graph.} Draw one circle for each unknown and one
+square for each factor of the product, and join each square to the unknowns that
+appear in its factor. The data $\uu_k$ and $\z_{kj}$ are known numbers: they
+belong to the squares and have no circle of their own.
+
+\emph{From the graph to the formula.} Each square is a factor, a function of the
+variables that its edges reach. The squares of the bottom row of \cref{fig:fg},
+then those of the slanted edges, both from left to right, give the product
+\begin{align*}
+  &p(\x_0)\,p(\x_1\mid\x_0,\uu_1)\,p(\x_2\mid\x_1,\uu_2)\,
+   p(\x_3\mid\x_2,\uu_3)\\
+  &\quad\times p(\z_{01}\mid\x_0,\m_1)\,p(\z_{11}\mid\x_1,\m_1)\,
+   p(\z_{12}\mid\x_1,\m_2)\\
+  &\quad\times p(\z_{22}\mid\x_2,\m_2)\,
+   p(\z_{32}\mid\x_3,\m_2)\,p(\z_{33}\mid\x_3,\m_3).
+\end{align*}
+The graph shows at a glance what the formula hides: $\m_2$ was seen from three
+poses, and no measurement links $\x_0$ and $\m_3$ directly.
+
 \subsection{Sparsity of the normal equations}
 
-All solvers of Chapter~\ref{ch:nls} iterate on a linear system
-$H\,\delta\btheta=-\vect{g}$, with $H=J\T J$ the Gauss--Newton
-approximation of the Hessian, $J=\partial\vect{r}/\partial\btheta$ and
-$\vect{g}=J\T\vect{r}$. Partition $\btheta$ into blocks $\btheta_i$ (one
-per pose, one per landmark) and $\vect{r}$ into blocks $\vect{r}_a$ (one
-per factor).
+In \cref{ex:threesol} the minimum was the solution of one linear system. When
+$f$ and $h$ are nonlinear, the solvers of Chapter~\ref{ch:nls} repeat this
+computation. At the current estimate $\btheta$ they replace the residual by its
+first-order expansion, $\vect{r}(\btheta+\delta\btheta)\approx\vect{r}+
+J\,\delta\btheta$ with $J=\partial\vect{r}/\partial\btheta$, and minimise
+$\tfrac12\norm{\vect{r}+J\,\delta\btheta}^2$. Its gradient
+$J\T(\vect{r}+J\,\delta\btheta)$ vanishes when
+\[
+  H\,\delta\btheta=-\vect{g},\qquad H=J\T J,\quad\vect{g}=J\T\vect{r} .
+\]
+This linear system is called the \emph{normal equations}. The matrix $H$ is the
+\emph{Gauss--Newton approximation} of the Hessian of $F$, which is
+$J\T J+\sum_ir_i\nabla^2r_i$ (the sum runs over the components of $\vect{r}$):
+the second derivatives of the residuals are left out. When the residuals are
+affine, $J=A$ and $H=A\T A$ is the Hessian itself. Partition $\btheta$ into
+blocks $\btheta_i$ (one per pose, one per landmark) and $\vect{r}$ into blocks
+$\vect{r}_a$ (one per factor).
 
 \begin{proposition}{The factor graph is the sparsity pattern}{sparsity}
 The block $H_{ij}$ can be nonzero only if variables $i$ and $j$ are both
@@ -337,12 +540,138 @@ $\btheta_i\notin\btheta_a$. Each term of the sum is therefore zero unless
 both $\btheta_i$ and $\btheta_j$ belong to $\btheta_a$.
 \end{proof}
 
+In \cref{ex:threesol} each factor adds its own small matrix to $H$ (after the
+division by $100$): the prior adds $1$ to the diagonal entry of $x_0$, and a
+measurement between two variables adds $1$ to their two diagonal entries and
+$-1$ to the two entries that couple them. \Cref{fig:threegraph} shows the
+result: the two pairs without a common factor, $(x_0,x_2)$ and $(x_1,m)$, give
+the four zeros of $H$.
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[baseline=(current bounding box.center),
+  var/.style={circle,draw,thick,minimum size=8mm,inner sep=0pt},
+  fac/.style={rectangle,fill=black,minimum size=2.2mm,inner sep=0pt}]
+  \node[var] (x0) at (0,0) {$x_0$};
+  \node[var] (x1) at (2.4,0) {$x_1$};
+  \node[var] (x2) at (4.8,0) {$x_2$};
+  \node[var,fill=lawngreen!15] (m) at (2.4,2.3) {$m$};
+  \node[fac,label=above:{\small prior}] (p) at (-1.1,0) {};
+  \draw[thick] (p)--(x0);
+  \foreach \a/\b/\l/\s in {x0/x1/{u_1}/below,x1/x2/{u_2}/below,
+    x0/m/{z_0}/above left,x2/m/{z_2}/above right}{
+    \draw[thick] (\a)--(\b) node[fac,pos=0.5,label=\s:{\small$\l$}] {};}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[baseline=(current bounding box.center),x=1.15cm,y=0.8cm]
+  \foreach \r/\c/\v/\f in {0/0/3/45,0/1/-1/18,0/3/-1/18,1/0/-1/18,1/1/2/32,
+    1/2/-1/18,2/1/-1/18,2/2/2/32,2/3/-1/18,3/0/-1/18,3/2/-1/18,3/3/2/32}
+    \draw[fill=defblue!\f] (\c,-\r) rectangle ++(1,-1)
+      node[pos=0.5] {$\v$};
+  \foreach \r/\c in {0/2,1/3,2/0,3/1}
+    \draw (\c,-\r) rectangle ++(1,-1) node[pos=0.5] {$0$};
+  \foreach \k/\l in {0/{x_0},1/{x_1},2/{x_2},3/{m}}{
+    \node[above] at (\k+0.5,0) {$\l$};
+    \node[left] at (0,-\k-0.5) {$\l$};}
+  \node at (-1.35,-2) {$\dfrac{H}{100}=$};
+\end{tikzpicture}
+\caption{Left: the factor graph of \cref{ex:three}. Right: its matrix $H$,
+divided by $100$. A coloured cell off the diagonal is a pair of variables that
+share a factor; a white cell is a pair that shares none.}
+\label{fig:threegraph}
+\end{figure}
+
 \begin{inwords}
 In visual SLAM a pose sees a few hundred points, and a point is seen by a
 handful of poses. So $H$ is overwhelmingly zero, with a very characteristic
 ``arrowhead'' structure that Chapter~\ref{ch:ba} exploits with the Schur
 complement.
 \end{inwords}
+
+\subsection{What the entries of the information matrix say}
+
+When the residuals are affine, $F$ is a polynomial of degree two and the
+posterior is Gaussian. Expanding $F=\tfrac12\norm{A\btheta-\vect{b}}^2$ writes
+its density as a constant times
+$\exp(-\tfrac12\btheta\T H\btheta+\vect\eta\T\btheta)$ with $H=A\T A$ and
+$\vect\eta=A\T\vect{b}$. This is called the \emph{information form} of the
+Gaussian, and its matrix the \emph{information matrix}. Kalman filtering uses
+the covariance instead. The two matrices answer different questions.
+
+\begin{proposition}{Reading an information matrix}{information}
+Let $\btheta=(\btheta_1,\dots,\btheta_n)$ have a density proportional to
+$\exp(-\tfrac12\btheta\T\Lambda\btheta+\vect\eta\T\btheta)$ with $\Lambda$
+symmetric and $\Lambda\succ0$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\btheta\sim\Normal(\Lambda^{-1}\vect\eta,\,\Lambda^{-1})$.
+\item Given all the other blocks, $\btheta_i$ is Gaussian with the covariance
+  $\Lambda_{ii}^{-1}$ and the mean
+  $\Lambda_{ii}^{-1}\bigl(\vect\eta_i-\sum_{j\neq i}\Lambda_{ij}
+  \btheta_j\bigr)$.
+\item For $i\neq j$: $\Lambda_{ij}=0$ if and only if $\btheta_i$ and $\btheta_j$
+  are independent given all the other blocks.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) With $\vect\mu=\Lambda^{-1}\vect\eta$,
+$-\tfrac12\btheta\T\Lambda\btheta+\vect\eta\T\btheta=
+-\tfrac12(\btheta-\vect\mu)\T\Lambda(\btheta-\vect\mu)+
+\tfrac12\vect\mu\T\Lambda\vect\mu$, and the last term is a constant.
+
+(ii) The density of $\btheta_i$ given the other blocks is proportional to the
+joint density, in which the other blocks are now fixed. The terms of the
+exponent that contain $\btheta_i$ are
+\[
+  -\tfrac12\btheta_i\T\Lambda_{ii}\btheta_i+
+  \Bigl(\vect\eta_i-\sum_{j\neq i}\Lambda_{ij}\btheta_j\Bigr)\T\btheta_i .
+\]
+This is again an information form, with the matrix $\Lambda_{ii}$, which is
+positive definite as a diagonal block of $\Lambda$; therefore (i) gives the
+covariance and the mean.
+
+(iii) The two blocks are independent given the others if and only if the law
+in (ii) does not depend on $\btheta_j$. Only its mean contains $\btheta_j$, in
+the term $-\Lambda_{ii}^{-1}\Lambda_{ij}\btheta_j$, which is zero for all
+$\btheta_j$ if and only if $\Lambda_{ij}=0$.
+\end{proof}
+
+Thus $\Lambda_{ii}$ is large when $\btheta_i$ would be well known if all the
+rest were known, and a zero off the diagonal says that the two variables have
+nothing to tell each other \emph{directly}: what one says of the other passes
+through the rest. Information is also what adds up. Each factor contributes the
+term $J_a\T J_a$ to $H$, so a new independent measurement is one more term in
+the sum.
+
+\begin{example}{Three poses and one landmark: information and covariance}%
+{threecov}
+The matrix \eqref{eq:threeH} and its inverse are, in the order
+$(x_0,x_1,x_2,m)$,
+\[
+  H=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{pmatrix},\qquad
+  \Sigma=H^{-1}=0.01\begin{pmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
+  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{pmatrix}
+\]
+(to check it, multiply: the first row of $H$ and the second column of $\Sigma$
+give $3-1.75-1.25=0$). Look at the pair $(x_0,x_2)$.
+
+\smallskip
+\emph{Information.} $H_{02}=0$: if $x_1$ and $m$ were known, knowing $x_0$ as
+well would teach nothing about $x_2$, because every measurement of $x_2$ is made
+from $x_1$ or $m$. The variance of $x_2$ would then be $1/200$, a standard
+deviation of $0.07$\,m.
+
+\smallskip
+\emph{Covariance.} $\Sigma_{02}=0.01\neq0$: nothing is known exactly, and $x_0$
+and $x_2$ are correlated through the chain between them. The standard deviation
+of $x_2$, all the other unknowns being uncertain, is $\sqrt{0.02}=0.14$\,m.
+
+\smallskip
+\emph{What the landmark brings.} With the prior and the wheels alone, three
+independent errors would add up in $x_2$, with the variance $3\times0.01$ and
+the standard deviation $0.17$\,m. Seeing the post again has reduced it to
+$0.14$\,m.
+\end{example}
 
 \section{Filtering versus smoothing}
 
@@ -359,7 +688,7 @@ sliding-window back-ends (Chapter~\ref{ch:posegraph}), shows what
 marginalisation does to the graph.
 
 \begin{lemma}{Gaussian marginalisation in information form}{schur}
-Let $(\x_a,\x_b)$ have density proportional to
+Let $\x=(\x_a,\x_b)$ have density proportional to
 $\exp\bigl(-\tfrac12\x\T\Lambda\x+\vect{\eta}\T\x\bigr)$ with
 \[
   \Lambda=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\
@@ -377,7 +706,9 @@ $\Lambda'$ is the Schur complement of $\Lambda_{bb}$ in $\Lambda$.
 \end{lemma}
 
 \begin{proof}
-Since $\Lambda$ is symmetric, $\Lambda_{ba}=\Lambda_{ab}\T$. The exponent is
+We complete the square in $\x_b$, integrate over $\x_b$, and collect what is
+left in $\x_a$. Since $\Lambda$ is symmetric, $\Lambda_{ba}=\Lambda_{ab}\T$. The
+exponent is
 \[
 \Phi=-\tfrac12\x_a\T\Lambda_{aa}\x_a-\x_a\T\Lambda_{ab}\x_b
 -\tfrac12\x_b\T\Lambda_{bb}\x_b+\vect{\eta}_a\T\x_a+\vect{\eta}_b\T\x_b .
@@ -413,7 +744,8 @@ the block $\Sigma_{aa}$ of the covariance $\Sigma=\Lambda^{-1}$ of
 $(\x_a,\x_b)$. The two forms agree, $\Sigma_{aa}=(\Lambda')^{-1}$; but
 $\Sigma$ is in general dense when $\Lambda$ is sparse.
 
-For the next result, call a factor graph \emph{linear Gaussian} when its
+The next result says what \eqref{eq:schur} does to the graph.
+Call a factor graph \emph{linear Gaussian} when its
 factors are Gaussian with affine residuals. The function that it represents
 is then proportional to
 $\exp(-\tfrac12\btheta\T\Lambda\btheta+\vect\eta\T\btheta)$ with $\Lambda=H$,
@@ -443,6 +775,72 @@ product of the three nonzero numbers $\Lambda_{ib}$,
 $\Lambda_{bb}^{-1}$, $\Lambda_{bj}$ is nonzero, and if $\Lambda_{ij}=0$
 the new entry $-\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$ is nonzero.
 \end{proof}
+
+\begin{example}{Three poses and one landmark: forgetting the past}{threemarg}
+A filter that runs on \cref{ex:three} forgets $x_0$, then $x_1$. We follow it on
+the matrix \eqref{eq:threeH}.
+
+\smallskip
+\emph{Forget $x_0$.} Its neighbours are $x_1$ (odometry) and $m$ (first view).
+In \eqref{eq:schur}, $\Lambda_{bb}=300$ and $\Lambda_{ab}=100\,(-1,0,-1)\T$, in
+the order $(x_1,x_2,m)$; hence
+\[
+  \Lambda'=100\begin{pmatrix}2&-1&0\\-1&2&-1\\0&-1&2\end{pmatrix}
+  -\frac{100}3\begin{pmatrix}1&0&1\\0&0&0\\1&0&1\end{pmatrix}
+  =\frac{100}3\begin{pmatrix}5&-3&-1\\-3&6&-3\\-1&-3&5\end{pmatrix}.
+\]
+The entry $(x_1,m)$ was $0$ and is now $-100/3$: the robot never saw the post
+from $x_1$, but both positions were measured from $x_0$. Without $x_0$ they are
+linked directly (\cref{fig:threemarg}).
+
+\smallskip
+\emph{Forget $x_1$.} Now $\Lambda_{bb}=500/3$ and
+$\Lambda_{ab}=-100\,(1,\tfrac13)\T$, in the order $(x_2,m)$; hence
+\[
+  \Lambda''=100\begin{pmatrix}2&-1\\-1&\tfrac53\end{pmatrix}
+  -100\cdot\frac35\begin{pmatrix}1&\tfrac13\\\tfrac13&\tfrac19\end{pmatrix}
+  =100\begin{pmatrix}1.4&-1.2\\-1.2&1.6\end{pmatrix}.
+\]
+Its inverse is $0.01\bigl(\begin{smallmatrix}2&1.5\\1.5&1.75
+\end{smallmatrix}\bigr)$, the block of $(x_2,m)$ in the matrix $\Sigma$ of
+\cref{ex:threecov}.
+
+\smallskip
+\emph{What is lost.} Nothing about $x_2$ and $m$: this problem is linear, and
+forgetting is exact. But the filter has lost the zeros of $H$, and it never
+returns to the past. At time $1$ it reported
+$x_1=2$, with the variance $0.02$ (the prior and one step), a standard deviation
+of $0.141$\,m. The smoother goes back to $x_1$ after the second view of the post
+and finds $1.9$, with $\sqrt{0.0175}=0.132$\,m.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\foreach \n in {0,1,2}{%
+\begin{tikzpicture}[baseline=(current bounding box.south),
+  var/.style={circle,draw,thick,minimum size=7.5mm,inner sep=0pt},
+  gone/.style={circle,draw=black!35,densely dashed,minimum size=7.5mm,
+    inner sep=0pt,text=black!35}]
+  \ifnum\n>0 \node[gone] (x0) at (0,0) {$x_0$};
+    \else \node[var] (x0) at (0,0) {$x_0$};\fi
+  \ifnum\n>1 \node[gone] (x1) at (1.8,0) {$x_1$};
+    \else \node[var] (x1) at (1.8,0) {$x_1$};\fi
+  \node[var] (x2) at (3.6,0) {$x_2$};
+  \node[var,fill=lawngreen!15] (m) at (1.8,1.8) {$m$};
+  \ifnum\n=0 \draw[thick] (x0)--(x1) (x0)--(m);\fi
+  \ifnum\n<2 \draw[thick] (x1)--(x2);\fi
+  \draw[thick] (x2)--(m);
+  \ifnum\n=1 \draw[very thick,thmred] (x1)--(m);\fi
+  \node at (1.8,-0.85) {\small\ifcase\n all the variables\or without
+    $x_0$\or without $x_0$ and $x_1$\fi};
+\end{tikzpicture}\ifnum\n<2 \hfill\fi}
+\caption{The pairs of variables coupled in the information matrix of
+\cref{ex:threemarg}: each line is a nonzero entry off the diagonal. Forgetting
+$x_0$ creates the red line between its two neighbours $x_1$ and $m$; when $x_1$
+is forgotten too, its two neighbours $x_2$ and $m$ were already linked, and
+only the value of their entry changes.}
+\label{fig:threemarg}
+\end{figure}
 
 For matrix blocks the product of nonzero blocks can vanish, and when
 $\Lambda_{ij}\neq0$ the difference can cancel; both are exceptional (they
@@ -476,7 +874,47 @@ where the first metres of a run may be poorly constrained, this matters.
 \section{Gauge freedom}
 
 Visual measurements only see \emph{relative} geometry. Move the whole
-world and the whole trajectory together, and every image stays the same.
+world and the whole trajectory together, and every image stays the same
+(\cref{fig:gauge}). The data cannot tell the two situations apart. The freedom
+to choose one of them is called the \emph{gauge freedom}, a word that comes from
+physics, and the group of these moves the \emph{gauge group}. Its dimension is
+the number of parameters needed to describe a move.
+
+\begin{figure}[ht]
+\noindent
+\newcommand{\gaugeworld}{%
+  \foreach \a/\b in {P/A,P/B,Q/B,Q/C,S/C,S/D}
+    \draw[lawngreen!80!black,densely dashed] (\a)--(\b);
+  \draw[thick,defblue] (P)--(Q)--(S);
+  \foreach \c/\r in {P/10,Q/25,S/60}
+    \draw[thick,defblue,fill=defblue!25,shift={(\c)},rotate=\r]
+      (-0.2,-0.15)--(0.28,0)--(-0.2,0.15)--cycle;
+  \foreach \c in {A,B,C,D} \fill (\c) circle (2.2pt);
+  \coordinate (O) at (0,0);}
+\newcommand{\gaugepoints}{%
+  \coordinate (P) at (0.6,0.5); \coordinate (Q) at (2,0.75);
+  \coordinate (S) at (3.1,1.6); \coordinate (A) at (1.3,2);
+  \coordinate (B) at (2.2,2.1); \coordinate (C) at (3.4,2.9);
+  \coordinate (D) at (4.5,2.5);}
+\begin{tikzpicture}[scale=1.1,>=Stealth,font=\small]
+  \draw[->,black!70] (0,0)--(5.9,0) node[below left] {$x$};
+  \draw[->,black!70] (0,0)--(0,4.4) node[below left] {$y$};
+  \gaugepoints\gaugeworld
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.1,>=Stealth,font=\small]
+  \draw[->,black!70] (0,0)--(5.9,0) node[below left] {$x$};
+  \draw[->,black!70] (0,0)--(0,4.4) node[below left] {$y$};
+  \begin{scope}[shift={(2,0.05)},rotate=32]
+    \gaugepoints\gaugeworld
+  \end{scope}
+\end{tikzpicture}
+\caption{Two worlds that no camera can tell apart: three poses (blue), four
+landmarks (black) and the views between them (green, dashed). On the right,
+poses and landmarks have been turned by $32^\circ$ and shifted together. The
+length of each dashed line, and its angle with the axis of the robot, are the
+same in both.}
+\label{fig:gauge}
+\end{figure}
 
 \begin{proposition}{Gauge invariance and singular Hessian}{gauge}
 Let the unknowns $\btheta$ range over a vector space (the pretence of
@@ -508,6 +946,34 @@ $\vect{r}(\btheta)$. Its derivative at $t=0$ is $J(\btheta)\vect{v}$ by
 the chain rule ($\vect{r}$ is differentiable and $g(0)\cdot\btheta=
 \btheta$), so $J\vect{v}=0$, and then $H\vect{v}=J\T J\vect{v}=0$.
 \end{proof}
+
+\begin{example}{Three poses and one landmark: without the prior}{threegauge}
+Remove the prior from \cref{ex:three}. The four remaining residuals contain only
+the differences $x_1-x_0$, $x_2-x_1$, $m-x_0$ and $m-x_2$: they are invariant
+under the group of the translations of the line, $g_c\cdot\btheta=\btheta+c\,
+(1,1,1,1)\T$ with $c\in\R$. The gauge group has dimension $1$.
+
+\smallskip
+\emph{The minimisers.} All the points $(0,\,1.9,\,3.8,\,5.1)+c\,(1,1,1,1)$ have
+the same cost $F=2$. The measurements determine the shape of the world and not
+its place on the line.
+
+\smallskip
+\emph{The null vector.} With $g(t)=g_t$, the vector $\vect{v}$ of the
+proposition is $(1,1,1,1)\T$. Without the prior the first diagonal entry of $H$
+is $200$ instead of $300$, and
+\[
+  H\vect{v}=100\begin{pmatrix}2&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{pmatrix}\begin{pmatrix}1\\1\\1\\1\end{pmatrix}=\vect0 :
+\]
+each row sums to zero.
+
+\smallskip
+\emph{What the prior does.} It chooses $c=0$, and its own residual is then zero:
+it fixes the place without disturbing the measurements. Its variance $0.01$
+is found in every entry of the matrix $\Sigma$ of \cref{ex:threecov}, because an
+error on the place of $x_0$ moves the whole world with it.
+\end{example}
 
 When the states live in $\SE3$ and not in a vector space, the same
 statement holds with $\vect{v}$ a tangent vector and $J$ the Jacobian
@@ -551,7 +1017,8 @@ scale, and with GNSS positions the yaw is fixed only once the robot has moved
 horizontally (\cref{prop:align4}). Chapter~\ref{ch:vio} studies such cases.
 
 The fix is either to add a prior (as in \eqref{eq:nls}), to hold some
-variables constant, or to let the solver's damping handle the null space.
+variables constant, or to add a small multiple of the identity to $H$ (the
+\emph{damping} of Chapter~\ref{ch:nls}), which makes it invertible.
 We return to this in Chapter~\ref{ch:ba}.
 
 \begin{mower}
@@ -570,10 +1037,12 @@ motion, and RTK-GNSS removes the remaining gauge whenever the sky is
 visible.
 \end{mower}
 
-\section{A linear SLAM problem you can solve by hand}
+\section{Linear SLAM on a line}
 \label{sec:linear}
 
-Before the geometry gets in the way, here is the whole story on a line.
+The problem carried through this chapter is the smallest case of the following
+one, with any number of poses and landmarks. The practical solves it with
+41 poses and 11 landmarks.
 
 \begin{example}{One-dimensional SLAM}{oned}
 A robot moves along a line. Its positions are $x_k\in\R$, landmarks are
@@ -624,7 +1093,7 @@ $H\vect{1}=\vect{0}$ (the 1D gauge of \cref{prop:gauge}).
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.76\linewidth]{figures/ch01_sparsity.pdf}
+\includegraphics[width=\linewidth]{figures/ch01_sparsity.pdf}
 \caption{Left: sparsity of $H=A\T A$ for the 1D problem (poses first,
 then landmarks; the green lines separate them). Right: the landmark information
 matrix after marginalising every pose, in a logarithmic scale: every entry is
@@ -635,7 +1104,7 @@ landmarks.}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.7\linewidth]{figures/ch01_trajectory.pdf}
+\includegraphics[width=\linewidth]{figures/ch01_trajectory.pdf}
 \caption{Filtered (orange) and smoothed (green) $\pm3\sigma$ bands, and
 the smoothed MAP error. The filtered uncertainty grows while the robot
 meets only new landmarks and shrinks, apart from small rises, on the way back
@@ -711,14 +1180,16 @@ of $x_k$ that comes from the factor between $x_{k-1}$ and $x_k$ is
   =\frac{a/P_{k-1}}{1/P_{k-1}+a}=\frac{1}{\sigma_u^2+P_{k-1}}
   =\frac1{P_k},
 \]
-(we multiplied the numerator and the denominator by $P_{k-1}\sigma_u^2$),
-and the corresponding part of the right-hand side is
+(the second equality uses $d_{k-1}-a=1/P_{k-1}$; for the third, we multiplied
+the numerator and the denominator by $P_{k-1}\sigma_u^2$), and the corresponding
+part of the right-hand side is
 \[
   a\,u_k+\frac{a}{d_{k-1}}\Bigl(\frac{\hat x_{k-1}}{P_{k-1}}-a\,u_k\Bigr)
   =\Bigl(a-\frac{a^2}{d_{k-1}}\Bigr)u_k
    +\frac{a/P_{k-1}}{d_{k-1}}\,\hat x_{k-1}
-  =\frac{u_k+\hat x_{k-1}}{P_k}=\frac{\hat x_k}{P_k}.
+  =\frac{u_k+\hat x_{k-1}}{P_k}=\frac{\hat x_k}{P_k},
 \]
+since both coefficients are $1/P_k$ by the previous line.
 Adding the contribution of the factor between $x_k$ and $x_{k+1}$ ($a$
 on the diagonal, $-a\,u_{k+1}$ on the right) proves the claim for $k$.
 For $k=K$ there is no next factor: $d_K=1/P_K$,

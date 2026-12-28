@@ -479,7 +479,7 @@ class SlidingWindowVIO:
     def marginalise(self) -> None:
         """Marginalise the oldest keyframe and every landmark it observes
         (with all their observations) into a prior on the remaining
-        states (Section 13.3, Lemma 1.10 in information form)."""
+        states (Section 13.3, Lemma 1.14 in information form)."""
         N = len(self.kfs)
         gone = set(self.obs[0]) & set(self.points)
         # the factors to marginalise, linearised at the current estimate

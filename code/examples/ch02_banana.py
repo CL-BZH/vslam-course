@@ -36,6 +36,11 @@ from matplotlib.patches import Ellipse  # noqa: E402
 from numbers_file import Numbers  # noqa: E402
 from vslam import lie  # noqa: E402
 
+# Drawn at the width of the text (6.3 in), so that the fonts keep their size.
+plt.rcParams.update({"font.size": 9, "axes.titlesize": 9,
+                     "axes.labelsize": 9, "xtick.labelsize": 8,
+                     "ytick.labelsize": 8, "legend.fontsize": 8})
+
 # One odometry step: 5 cm forward, slight left turn (twist = (rho, phi)).
 STEP = np.array([0.05, 0.0, 0.0, 0.0, 0.0, 0.002])
 # Per-step noise: forward, lateral, vertical, roll, pitch, yaw (std).
@@ -94,7 +99,7 @@ def main() -> None:
         for xi in rng.multivariate_normal(np.zeros(6), Sigma, N_SAMPLES)])
     mc_xy = mc[:, :2, 3]
 
-    fig, ax = plt.subplots(1, 2, figsize=(10.5, 4.4), sharex=True,
+    fig, ax = plt.subplots(1, 2, figsize=(6.3, 3.6), sharex=True,
                            sharey=True)
     for a, pts, col, name in [(ax[0], mc_xy, "0.35", "Monte Carlo"),
                               (ax[1], lie_xy, "tab:green",

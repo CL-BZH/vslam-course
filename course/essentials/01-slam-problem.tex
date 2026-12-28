@@ -204,6 +204,48 @@ $\btheta_i\notin\btheta_a$: a term of the sum is zero unless both
 $\btheta_i$ and $\btheta_j$ belong to $\btheta_a$.
 \end{essproof}
 
+\begin{essthm}[2]{Reading an information matrix}{prop:information}
+Let $\btheta=(\btheta_1,\dots,\btheta_n)$ have a density proportional to
+$\exp(-\tfrac12\btheta\T\Lambda\btheta+\vect\eta\T\btheta)$ with $\Lambda$
+symmetric positive definite (the \emph{information form}; for affine residuals
+$\vect{r}=A\btheta-\vect{b}$, $\Lambda=H=A\T A$ and $\vect\eta=A\T\vect{b}$).
+\begin{tight}
+  \item $\btheta\sim\Normal(\Lambda^{-1}\vect\eta,\,\Lambda^{-1})$.
+  \item Given all the other blocks, $\btheta_i$ is Gaussian with the covariance
+        $\Lambda_{ii}^{-1}$ and the mean $\Lambda_{ii}^{-1}\bigl(\vect\eta_i-
+        \sum_{j\neq i}\Lambda_{ij}\btheta_j\bigr)$.
+  \item For $i\neq j$, $\Lambda_{ij}=0$ if and only if $\btheta_i$ and
+        $\btheta_j$ are independent given all the other blocks.
+\end{tight}
+\esswords{a zero in the information matrix: no direct link. A zero in the
+covariance matrix: no correlation at all.}
+\end{essthm}
+
+\begin{essex}[3]{Three poses and one landmark}{ex:threesol}
+A robot on a line has the positions $x_0,x_1,x_2$ and sees a post at $m$ from
+$x_0$ and $x_2$. In metres, all with the standard deviation $0.1$: prior
+$x_0\approx0$, odometry $x_1-x_0\approx2$ and $x_2-x_1\approx2$, views
+$m-x_0\approx5$ and $m-x_2\approx1.4$. The two ways to the post end at $5$ and
+at $5.4$. In the order $(x_0,x_1,x_2,m)$,
+\[
+  H=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{pmatrix},\quad
+  \vect\eta=100\begin{pmatrix}-7\\0\\0.6\\6.4\end{pmatrix},\quad
+  H^{-1}=0.01\begin{pmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
+  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{pmatrix}.
+\]
+\begin{tight}
+  \item \emph{Solution} of $H\btheta=\vect\eta$: $(0,\,1.9,\,3.8,\,5.1)$. Each
+        measurement is wrong by $0.1$, one standard deviation.
+  \item \emph{Zeros of $H$}: $(x_0,x_2)$ and $(x_1,m)$ share no factor.
+  \item \emph{Marginalising $x_0$} puts $-\frac{(-100)(-100)}{300}=-\frac{100}3$
+        in the empty entry $(x_1,m)$: its two neighbours are now linked.
+  \item \emph{Without the prior} (first entry $200$), every row of $H$ sums to
+        zero: $H(1,1,1,1)\T=\vect0$, and $(0,1.9,3.8,5.1)+c\,(1,1,1,1)$
+        is a minimiser for every $c$: the gauge of the line.
+\end{tight}
+\end{essex}
+
 \esssection{Filtering versus smoothing}
 
 \begin{essthm}[3]{Gaussian marginalisation in information form}{lem:schur}
@@ -273,7 +315,7 @@ smoother re-linearises all the poses it keeps at each iteration, so early
 errors can be corrected later.
 \end{essdef}
 
-\essfig[0.55\linewidth]{figures/ch01_sparsity.pdf}{The one-dimensional
+\essfig[\linewidth]{figures/ch01_sparsity.pdf}{The one-dimensional
 problem of Example~\bk{ex:oned} (course, Figure~\bk{fig:ch1sparsity}).
 Left: sparsity of $H=A\T A$, poses first, then landmarks (separated by the green
 lines). Right: the
@@ -304,7 +346,8 @@ With states in $\SE3$ the same holds with $\vect{v}$ a tangent vector
 and $J$ the Jacobian with respect to a perturbation
 (Chapter~\bk{ch:rigid}).
 \esswords{move the whole world and the whole trajectory together and
-every image stays the same; the cost is flat along those directions.
+every image stays the same (the \emph{gauge freedom}, $G$ being the
+\emph{gauge group}); the cost is flat along those directions.
 The proof of the second point: $t\mapsto\vect{r}(g(t)\cdot\btheta)$ is
 constant, and its derivative at $0$ is $J\vect{v}$.}
 \end{essthm}
@@ -327,11 +370,11 @@ These are the numbers for a scene with enough points and a rich enough motion;
 in special cases more directions are lost (along a straight line at constant
 speed, camera and IMU do not fix the scale).
 The remedies: add a prior (as in Proposition~\bk{prop:mapnls}), hold
-some variables constant, or let the damping of the solver handle the
-null space.
+some variables constant, or add a small multiple of the identity to $H$
+(damping).
 \end{essex}
 
-\esssection{A linear SLAM problem solved by hand}
+\esssection{Linear SLAM on a line}
 
 \begin{essex}[2]{One-dimensional SLAM}{ex:oned}
 A robot moves along a line, with positions $x_k\in\R$ and landmarks
@@ -363,7 +406,7 @@ legs: $\sigma=\cnum{ch01sigmafirst}$\,m at the first pose, which carries the
 prior, and $\cnum{ch01sigmalast}$\,m at the last.
 \end{essex}
 
-\essfig[0.55\linewidth]{figures/ch01_trajectory.pdf}{Filtered (orange)
+\essfig[\linewidth]{figures/ch01_trajectory.pdf}{Filtered (orange)
 and smoothed (green) $\pm3\sigma$ bands along the trajectory of the
 one-dimensional problem, and the error of the smoothed MAP estimate
 (course, Figure~\bk{fig:ch1traj}).}

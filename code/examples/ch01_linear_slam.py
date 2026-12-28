@@ -30,6 +30,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 from numbers_file import Numbers  # noqa: E402
 
 
+# Drawn at the width of the text (6.3 in), so that the fonts keep their size.
+plt.rcParams.update({"font.size": 9, "axes.titlesize": 9,
+                     "axes.labelsize": 9, "xtick.labelsize": 8,
+                     "ytick.labelsize": 8, "legend.fontsize": 8})
+
+
 @dataclass
 class Problem:
     """Ground truth and measurements of the 1D SLAM problem."""
@@ -162,24 +168,30 @@ def main() -> None:
 
     # Figure 1: sparsity of H and fill-in after marginalising the poses.
     Lmm = marginalise(H, np.arange(K1, K1 + N))
-    fig, ax = plt.subplots(1, 2, figsize=(10, 4.6))
-    ax[0].spy(np.abs(H) > 1e-12, markersize=2.5, color="0.15")
+    fig = plt.figure(figsize=(6.3, 3.05))
+    # (left, bottom, width, height): one panel at each margin of the text
+    ax = [fig.add_axes((0.045, 0.02, 0.39, 0.39 * 6.3 / 3.05)),
+          fig.add_axes((0.515, 0.02, 0.39, 0.39 * 6.3 / 3.05))]
+    ax[0].spy(np.abs(H) > 1e-12, markersize=1.6, color="0.15")
     ax[0].axhline(K1 - 0.5, color="tab:green", lw=0.8)
     ax[0].axvline(K1 - 0.5, color="tab:green", lw=0.8)
     ax[0].set_title(r"$H=A^\top A$ (poses | landmarks)")
     im = ax[1].imshow(np.log10(np.abs(Lmm) + 1e-12), cmap="Greens",
                       vmin=-7)
-    ax[1].set_title("landmark information after\n"
-                    "marginalising all poses ($\\log_{10}|\\cdot|$)")
-    fig.colorbar(im, ax=ax[1], fraction=0.046)
-    fig.tight_layout()
+    ax[1].xaxis.tick_top()
+    ax[1].set_xticks(range(0, N, 2), range(1, N + 1, 2))
+    ax[1].set_yticks(range(0, N, 2), range(1, N + 1, 2))
+    ax[1].set_title("landmarks, all poses marginalised: "
+                    r"$\log_{10}|\cdot|$")
+    cax = fig.add_axes((0.922, 0.02, 0.02, 0.39 * 6.3 / 3.05))
+    fig.colorbar(im, cax=cax)
     fig.savefig(args.outdir / "ch01_sparsity.pdf")
 
     # Figure 2: filtered versus smoothed 3-sigma bands, and the error.
     k = np.arange(K1)
     err = x_hat - pb.x_true
     sig_f = filtered_sigmas(pb)
-    fig, ax = plt.subplots(figsize=(9, 3.6))
+    fig, ax = plt.subplots(figsize=(6.3, 2.9))
     ax.fill_between(k, -3 * sig_f, 3 * sig_f, color="tab:orange",
                     alpha=0.18, label=r"filtered $\pm3\sigma$ (data up to $k$)")
     ax.fill_between(k, -3 * sigma[:K1], 3 * sigma[:K1], color="tab:green",
@@ -190,8 +202,9 @@ def main() -> None:
             color="0.4")
     ax.set_xlabel("time step $k$")
     ax.set_ylabel(r"$\hat x_k - x_k$ [m]")
-    ax.legend(loc="lower left", fontsize=8)
-    fig.tight_layout()
+    ax.set_xlim(0, K1 - 1)
+    ax.legend(loc="lower left")
+    fig.tight_layout(pad=0.2)
     fig.savefig(args.outdir / "ch01_trajectory.pdf")
 
     # The numbers quoted in the course.
