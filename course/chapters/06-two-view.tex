@@ -19,6 +19,101 @@ In terms of poses, $(R,\vect{t})=T_{c_2c_1}=T_{wc_2}^{-1}T_{wc_1}$.
 
 \section{The epipolar constraint}
 
+The flower of Chapter~\ref{ch:cameras} is in image~1, at the pixel $(320,440)$.
+The mower moves, by a known motion, and takes image~2. Where in image~2 can the
+flower be? If we knew its depth, we would know its position, and could compute
+the second pixel. But one image does not give the depth. We begin with one
+motion and real numbers.
+
+\begin{example}{One pixel, looked for from another place}{secondview}
+Camera~1 is the camera of \cref{ex:flowerpix}: it stands at $(3,1.5,1)$ and
+looks along $y_w$. The mower then goes round to the left and makes a quarter
+turn to the right: camera~2 stands at $(1,2.5,1)$ and looks along $x_w$
+(\cref{fig:secondview}, left). In the frame of camera~1, the centre of camera~2
+is $\vect{c}_2=(-2,0,1)$: two metres to the left, one metre forward. Its axis
+$z$ is the axis $x$ of camera~1, its axis $x$ is the opposite of the axis $z$ of
+camera~1, and the axes $y$ are parallel. A point $\vect{q}_1=(X,Y,Z)$ has
+therefore in camera~2 the coordinates
+\[
+  \vect{q}_2=\begin{pmatrix}-(Z-1)\\Y\\X+2\end{pmatrix}
+  =\underbrace{\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}}_{R}
+  \begin{pmatrix}X\\Y\\Z\end{pmatrix}
+  +\underbrace{\begin{pmatrix}1\\0\\2\end{pmatrix}}_{\vect{t}} .
+\]
+The vector $\vect{t}$ is the image of $\vect{q}_1=\vect0$: camera~2 has the
+first centre one metre to its right and two metres ahead.
+
+\smallskip
+\emph{The candidates.} The pixel $(320,440)$ of image~1 shows the points
+$\vect{q}_1=Z\,(0,\frac23,1)$, with an unknown depth $Z>0$. Camera~2 sees them
+at $\vect{q}_2=(1-Z,\,\frac23Z,\,2)$, that is, at the pixel
+\[
+  (u,v)=\Bigl(320+300\,\frac{1-Z}2,\ 240+300\,\frac{Z}{3}\Bigr)
+  =(470-150Z,\ 240+100Z).
+\]
+When $Z$ varies, this pixel moves on a straight line. As
+$2(470-150Z)+3(240+100Z)=1660$ for every $Z$, the line is $2u+3v=1660$. It
+starts at $(470,240)$ for $Z\to0$ and leaves the image at $(110,480)$ for
+$Z=2.4$ (\cref{fig:secondview}, right).
+
+\smallskip
+\emph{What this gives.} The flower is to be looked for on a line, not in the
+whole image. The line is graduated by the depth, like a ruler: if the flower is
+found at $(245,390)$, then $Z=1.5$, and $\vect{q}_1=(0,1,1.5)$ as in
+Chapter~\ref{ch:rigid}.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=1.55,>=Stealth,font=\small]
+  \draw[thick,thmred] (0,0) -- (0,3.1);
+  \foreach \Z in {1,1.5,2} \draw[black!35] (-2,1) -- (0,\Z);
+  \draw[densely dashed] (0,0) -- node[below left=-2pt] {$\vect{t}$} (-2,1);
+  \foreach \Z/\l in {0.5/{0.5},1/1,1.5/{1.5},2/2,2.4/{2.4}}{
+    \draw[thmred,thick] (-0.05,\Z) -- (0.05,\Z);
+    \node[right,font=\footnotesize] at (0.05,\Z) {$\l$};}
+  \draw[->,thick] (0,0) -- (0,0.42);
+  \draw[->,thick] (-2,1) -- (-1.5,1);
+  \fill (0,0) circle (1.6pt) node[below] {camera 1};
+  \fill (-2,1) circle (1.6pt) node[below=2pt,xshift=-14pt] {camera 2};
+  \fill[thmred] (0,1.5) circle (2pt);
+  \fill[propamber] (-0.5,1.75) circle (2pt) node[above left=-1pt] {dandelion};
+  \fill[defblue] (1,3) circle (2pt) node[below] {post};
+  \node[thmred,right] at (0.36,1.5) {flower};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=0.0132cm,y=-0.0132cm,>=Stealth,font=\small]
+  \fill[lawngreen!12] (0,240) rectangle (640,480);
+  \draw[densely dotted,black!70] (0,240) -- (640,240);
+  \draw[thick,defblue] (470,240) -- (0,105.7);
+  \draw[thick,thmred] (470,240) -- (110,480);
+  \draw[thick] (0,0) rectangle (640,480);
+  \foreach \Z/\l in {0.5/{0.5},1/1,1.5/{1.5},2/2}{
+    \draw[thmred,thick] ({470-150*\Z-8},{240+100*\Z-12})
+      -- ({470-150*\Z+8},{240+100*\Z+12});
+    \node[font=\footnotesize] at ({470-150*\Z+21},{240+100*\Z+27}) {$\l$};}
+  \fill[thmred] (245,390) circle (2.4pt);
+  \node[thmred] at (184,374) {$(245,390)$};
+  \fill[propamber] (170,440) circle (2.4pt);
+  \node[propamber] at (98,425) {$(170,440)$};
+  \fill[defblue] (120,140) circle (2.4pt) node[above=2pt] {$(120,140)$};
+  \fill[wordsgreen] (470,240) circle (2.4pt)
+    node[above right=1pt,align=left] {$\vect{e}_2$\\$(470,240)$};
+\end{tikzpicture}
+\caption{\Cref{ex:secondview}. Left: seen from above, with the ray of
+the pixel $(320,440)$ of camera~1 (red), graduated by the depth in metres, and
+the lines of sight of camera~2 to three graduations (grey). Right: image~2. The
+red line is the image of the red ray, with the same graduations; the blue line
+is that of the top of the post (\cref{ex:epiline}). Both start at the image
+$\vect{e}_2$ of camera~1 (green). The dandelion (amber), another flower of the
+lawn, is on the red line too.}
+\label{fig:secondview}
+\end{figure}
+
+The same reasoning works for any two cameras (\cref{fig:epipolar}): the points
+that image~1 cannot tell apart form a ray, and image~2 shows this ray as a line.
+We now write this as an equation between $\vect{x}_1$ and $\vect{x}_2$, in which
+the unknown depth does not appear.
+
 \begin{figure}[ht]
 \centering
 \begin{tikzpicture}[scale=1.1,>=Stealth]
@@ -56,7 +151,7 @@ them.}
 \label{fig:epipolar}
 \end{figure}
 
-\begin{proposition}{The epipolar constraint}{epipolar}
+\begin{proposition}[unbreakable]{The epipolar constraint}{epipolar}
 If $\vect{q}_1$ and $\vect{q}_2=R\vect{q}_1+\vect{t}$ are the coordinates
 of one point in the two camera frames, with images $\vect{x}_1,
 \vect{x}_2$, then
@@ -64,7 +159,8 @@ of one point in the two camera frames, with images $\vect{x}_1,
 \tilde{\vect{x}}_2\T E\,\tilde{\vect{x}}_1=0,\qquad E=\hatop{\vect{t}}R .
 \end{equation}
 In pixels, $\tilde{\vect{u}}_2\T F\tilde{\vect{u}}_1=0$ with the
-\emph{fundamental matrix} $F=K_2^{-\mathsf T}EK_1^{-1}$.
+\emph{fundamental matrix} $F=K_2^{-\mathsf T}EK_1^{-1}$, where $K_1$ and $K_2$
+are the intrinsic matrices of the two cameras.
 \end{proposition}
 
 \begin{proof}
@@ -75,6 +171,42 @@ vanishes: $\vect{q}_2\T(\vect{t}\times R\vect{q}_1)=\vect{q}_2\T
 $\vect{q}_i=Z_i\tilde{\vect{x}}_i$. For pixels, substitute
 $\tilde{\vect{x}}_i=K_i^{-1}\tilde{\vect{u}}_i$.
 \end{proof}
+
+The proof has a picture: $\vect{t}$ and the two rays, all drawn from the centre
+of camera~2, lie in one plane, the epipolar plane of \cref{fig:epipolar}. The
+vector $\vect{t}\times R\vect{q}_1$ is perpendicular to this plane, and the
+constraint says that the second ray is perpendicular to it as well.
+
+\begin{example}{The matrix $E$ of the two cameras}{essnum}
+For \cref{ex:secondview},
+\[
+  E=\hatop{\vect{t}}R=
+  \begin{pmatrix}0&-2&0\\2&0&-1\\0&1&0\end{pmatrix}
+  \begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}
+  =\begin{pmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{pmatrix} .
+\]
+
+\smallskip
+\emph{The flower.} $\tilde{\vect{x}}_1=(0,\frac23,1)$ and
+$\tilde{\vect{x}}_2=(-\frac14,\frac12,1)$. Then
+$E\tilde{\vect{x}}_1=(-\frac43,-2,\frac23)$ and
+\[
+  \tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=\tfrac13-1+\tfrac23=0 .
+\]
+
+\smallskip
+\emph{A post.} The top of a post, $2$\,m high, is at $(4,4.5,2)$ in the world.
+Hence $\vect{q}_1=(1,-1,3)$ and $\vect{q}_2=(-2,-1,3)$, with the pixels
+$(420,140)$ and $(120,140)$. The constraint does not depend on the lengths of
+the vectors, so we may use $\vect{q}_1$ and $\vect{q}_2$:
+$E\vect{q}_1=(2,-7,-1)$ and $\vect{q}_2\T E\vect{q}_1=-4+7-3=0$.
+
+\smallskip
+\emph{A wrong pair.} Pair the flower of image~1 with the pixel $(200,390)$ of
+image~2. Now $\tilde{\vect{x}}_2=(-0.4,0.5,1)$ and
+$\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=0.533-1+0.667=0.2\neq0$: this pixel
+cannot show the flower.
+\end{example}
 
 If $\vect{t}=\vect0$, then $E=0$ and the constraint is empty; this case has its
 own section (\cref{sec:purerot}). Until then $\vect{t}\neq\vect0$. Conversely,
@@ -109,7 +241,8 @@ the second one; in (iii) they are equal.
 The numbers $Z_1$ and $Z_2$ can be negative. A pair that satisfies the
 constraint can therefore be impossible, with a point behind a camera. It can
 also be a wrong match: another point on the same
-epipolar line satisfies the constraint as well as the right one.
+line satisfies the constraint as well as the right one (\cref{ex:epiline}
+below shows one).
 
 \begin{definition}{Epipoles and epipolar lines}{epipoles}
 Let $\vect{t}\neq\vect0$. The \emph{epipole} $\vect{e}_2$ is the image in
@@ -156,6 +289,29 @@ $\vect{l}_2=\vect0$ only for $\tilde{\vect{x}}_1\sim\vect{e}_1$: the epipole
 $\vect{e}_1$ is the only point of image~1 without an epipolar line. Its
 ray is the baseline, which camera~2 sees as one point.
 
+\begin{example}{Epipolar lines in pixels, and a wrong match}{epiline}
+\emph{Lines.} For the flower, $\vect{l}_2=E\tilde{\vect{x}}_1\sim(2,3,-1)$, the
+line $2x+3y=1$. With $x=(u-320)/300$ and $y=(v-240)/300$ it is $2u+3v=1660$: the
+line of \cref{ex:secondview}, found this time without any depth. For the post,
+$\vect{l}_2\sim(2,-7,-1)$, and $2x-7y=1$ is $2u-7v=-740$.
+
+\smallskip
+\emph{Epipoles.} The two lines meet at $\vect{e}_2\sim\vect{t}=(1,0,2)$, the
+pixel $(320+150,\,240)=(470,240)$, where camera~2 sees camera~1
+(\cref{fig:secondview}). In image~1, $\vect{e}_1\sim-R\T\vect{t}=(-2,0,1)$ would
+be the pixel $(-280,240)$, outside the image: camera~1 does not see camera~2.
+
+\smallskip
+\emph{A wrong match that passes.} A dandelion grows on the lawn at
+$(2.5,3.25,0)$. Then $\vect{q}_1=(-0.5,1,1.75)$, $\vect{q}_2=(-0.75,1,1.5)$, and
+its pixel in image~2 is $(170,440)$. Now $2\cdot170+3\cdot440=1660$: it is on
+the epipolar line of the flower. If the matcher takes the dandelion
+of image~2 for the flower of image~1, the constraint does not object. The
+graduation says $Z=2$, and the point obtained, $\vect{q}_1=(0,1.33,2)$, is
+$33$\,cm below the lawn. Another piece of knowledge is needed to reject it: the
+place of the ground, or a third image.
+\end{example}
+
 \begin{inwords}
 Matching becomes a one-dimensional search: given $\vect{x}_1$, look for
 its partner along a line, not over the whole image. And every
@@ -176,6 +332,11 @@ $(s,s,0)$ with $s>0$.
 \end{theorem}
 
 \begin{proof}
+\emph{The path.} For ($\Rightarrow$) we compute $EE\T$, from which the rotation
+disappears. For ($\Leftarrow$) we must split $\diag(s,s,0)$ into a
+skew-symmetric matrix times a rotation. One such splitting is written down, and
+$U$ and $V$ carry it over to $E$.
+
 ($\Rightarrow$) $EE\T=\hatop{\vect{t}}RR\T(\hatop{\vect{t}})\T=
 -(\hatop{\vect{t}})^2=\norm{\vect{t}}^2I-\vect{t}\vect{t}\T$ by
 \cref{lem:hatid}(ii). Its eigenvalues are $\norm{\vect{t}}^2$ (twice, on
@@ -198,10 +359,19 @@ $\vect{u}_3=U\hat{\vect{z}}$ is the third column of $U$. Hence
 $E=\hatop{\vect{t}}R$ with $\vect{t}=-s\vect{u}_3$ and $R=UWV\T$.
 \end{proof}
 
+In \cref{ex:essnum}, $\norm{\vect{t}}=\sqrt5$, and the singular values of $E$
+are $\sqrt5,\sqrt5,0$. A $3\times3$ matrix drawn from a law with a density has,
+with probability one, three different singular values: it is not essential, and
+no motion corresponds to it.
+
 Up to its scale, an essential matrix therefore has five degrees of freedom:
 three for the rotation and two for the direction of translation. (No degree of
 freedom is lost on the way, because only finitely many pairs of a rotation and a
 direction give the same matrix up to scale, as we now see.)
+
+The estimation of the next section gives $E$ up to a factor. How do we get back
+the motion? The proof of \cref{thm:essential} gives one pair $(R,\vect{t})$; are
+there others?
 
 \begin{proposition}{The four decompositions}{decompose}
 Let $E=U\diag(1,1,0)V\T$ with $U,V\in\SO3$. The pairs $(R,\vect{t})$
@@ -213,7 +383,13 @@ For a correspondence in general position, exactly one of the four
 places the triangulated point in front of both cameras.
 \end{proposition}
 
+
+
 \begin{proof}
+\emph{The path.} We first find the four pairs, then compute the depths of the
+same correspondence in each of them.
+
+\emph{The four pairs.}
 $E\T\vect{t}=R\T(\hatop{\vect{t}})\T\vect{t}=-R\T(\vect{t}\times\vect{t})
 =\vect0$, so $\vect{t}$ spans the left null space of $E$, which is
 spanned by $\vect{u}_3$: $\vect{t}=\pm\vect{u}_3$. Take $\vect{t}=
@@ -230,7 +406,9 @@ and $\det X=1$ forces $X=W\T$.
 Changing the sign of $\vect{t}$ exchanges $E$ and $-E$, which yields the
 four pairs.
 
-\emph{Cheirality.} For a candidate $(R,\vect{t})$, call \emph{depths} of
+\emph{The depths.} (The choice of a candidate by the signs of the depths is
+called the \emph{cheirality} test.) For a candidate $(R,\vect{t})$, call
+\emph{depths} of
 the correspondence two numbers $(Z_1,Z_2)$ with
 \begin{equation}\label{eq:depths}
 Z_2\tilde{\vect{x}}_2=Z_1R\tilde{\vect{x}}_1+\vect{t},
@@ -324,6 +502,57 @@ both gives (d). Only (a) has the point in front of both cameras.}
 \label{fig:fourfold}
 \end{figure}
 
+\begin{example}{The motion found back from $E$}{fourcand}
+Forget the motion of \cref{ex:secondview}, and keep only the matrix $E$ of
+\cref{ex:essnum} and the two images of the flower.
+
+\smallskip
+\emph{Translation.} $\vect{t}\T E=\vect0\T$ is, column by column, $-t_2=0$,
+$-2t_1+t_3=0$ and $-2t_2=0$. Hence $\vect{t}$ is a multiple of $(1,0,2)$. Its
+length is unknown, and so is its sign. To recognise the depths in metres we keep
+the true length $\sqrt5$, instead of the length $1$ of \cref{prop:decompose}.
+
+\smallskip
+\emph{Rotations.} $E=\sqrt5\,U\diag(1,1,0)V\T$ with
+\[
+  U=\frac1{\sqrt5}\begin{pmatrix}0&-2&1\\\sqrt5&0&0\\0&1&2\end{pmatrix},\qquad
+  V=\frac1{\sqrt5}\begin{pmatrix}-1&0&2\\0&\sqrt5&0\\-2&0&-1\end{pmatrix},
+\]
+both in $\SO3$, and the two rotations are
+\[
+  UW\T V\T=\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}=R,\qquad
+  UWV\T=\begin{pmatrix}0.8&0&0.6\\0&-1&0\\0.6&0&-0.8\end{pmatrix}=R' .
+\]
+The first one is the quarter turn. In the second one the axis $y$ is reversed:
+camera~2 is upside down.
+
+\smallskip
+\emph{Depths of the flower.} Take for instance $(R',\vect{t})$. With
+$R'\tilde{\vect{x}}_1=(0.6,-\frac23,-0.8)$, \eqref{eq:depths} is
+\[
+  -\tfrac14Z_2=0.6\,Z_1+1,\qquad\tfrac12Z_2=-\tfrac23Z_1,\qquad
+  Z_2=-0.8\,Z_1+2 .
+\]
+The second equation gives $Z_2=-\frac43Z_1$; the third one then gives
+$Z_1=-3.75$, $Z_2=5$; and these values satisfy the first one. The four
+candidates are
+\begin{center}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+candidate & $Z_1$ & $Z_2$ & the point is\\
+\midrule
+$(R,\ \vect{t})$ & $1.5$ & $2$ & in front of both cameras\\
+$(R,-\vect{t})$ & $-1.5$ & $-2$ & behind both\\
+$(R',\ \vect{t})$ & $-3.75$ & $5$ & behind camera 1\\
+$(R',-\vect{t})$ & $3.75$ & $-5$ & behind camera 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first line is the truth. With $\norm{\vect{t}}=1$, as a program
+returns it, the depths would be $1.5/\sqrt5=0.67$ and $2/\sqrt5=0.89$: they are
+measured in units of the baseline.
+\end{example}
+
 \emph{With noise.} The proposition is about exact data, where one correspondence
 is enough. The test is fragile for a point far away: its true depths, in units
 of the baseline, are large, its two rays are nearly parallel, and an error of
@@ -336,9 +565,19 @@ both cameras. They do not require all of them.
 \paragraph{The eight-point algorithm.} Equation \eqref{eq:epipolar} is
 linear in the nine entries of $E$: $\tilde{\vect{x}}_2\T E\tilde{
 \vect{x}}_1=(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{\eta}$
-with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. $N$ correspondences
-give a homogeneous system $A\vect{\eta}=\vect0$ with $A\in\R^{N\times9}$. When
-does it determine $E$ up to a factor?
+with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. The symbol $\otimes$ stands
+here for the list of the nine products of a coordinate of $\tilde{\vect{x}}_2$
+with one of $\tilde{\vect{x}}_1$, in the order of the entries of $E$. For the
+flower of \cref{ex:essnum}, with $\tilde{\vect{x}}_1\sim(0,2,3)$ and
+$\tilde{\vect{x}}_2\sim(-1,2,4)$,
+\[
+  \text{row: }(0,-2,-3\mid0,\,4,\,6\mid0,\,8,\,12),\qquad
+  \vect{\eta}=(0,-2,\,0\mid-1,\,0,-2\mid0,\,1,\,0),
+\]
+and their scalar product is $4-12+8=0$. $N$ correspondences
+give a homogeneous system $A\vect{\eta}=\vect0$ with $A\in\R^{N\times9}$. The
+matrix $A$ is known, $\vect{\eta}$ is unknown. When does the system determine
+$E$ up to a factor?
 
 \begin{proposition}{When the linear system determines $E$}{quadric}
 Let $\vect{t}\neq\vect0$, and let the $N$ correspondences be the exact images of
@@ -351,9 +590,16 @@ and both centres (a pair of planes, or one plane, counts as a quadric).
 \end{proposition}
 
 \begin{proof}
-We translate a solution $E'$ of the system into a polynomial that vanishes at
-the points, and count dimensions.
-For any $3\times3$ matrix $E'$ put
+\emph{The path.} Let $E'$ be any matrix, and let a point of space, with the
+coordinates $\vect{q}$ in camera~1, be seen by both cameras. The product
+$\vect{q}_2\T E'\vect{q}$ says how badly $E'$ explains the two images of this
+point. As a function of $\vect{q}$ it is a polynomial of degree at most two. It
+is zero for the true $E$. For another matrix, the images that $E'$ explains are
+those of the points of a quadric, and this quadric always contains the two
+centres. We count the solutions of the linear system by counting the quadrics
+through the $N$ points and the centres.
+
+\emph{The polynomial of a matrix.} For any $3\times3$ matrix $E'$ put
 \[
 Q_{E'}(\vect{q})=(R\vect{q}+\vect{t})\T E'\vect{q}
 =\vect{q}\T R\T E'\vect{q}+\vect{t}\T E'\vect{q} .
@@ -392,7 +638,7 @@ proof. With seven points or fewer there is always a quadric left, so
 \emph{eight} correspondences are necessary; eight points in general position
 leave none, and are sufficient. More points do not help if they are all on one
 quadric with the two centres. The case that matters for us is a planar scene
-(\cref{sec:degenerate}).
+(\cref{sec:degenerate}), where the quadric is written down in \cref{ex:lawntwo}.
 
 The null space can be reduced with what the linear system ignores. If it is
 spanned by two matrices $E_1,E_2$, the equation $\det(E_1+\beta E_2)=0$ is of
@@ -425,6 +671,11 @@ minimiser if and only if $s_2>s_3$.
 \end{lemma}
 
 \begin{proof}
+\emph{The path.} In $\norm{\hat E-M}_F^2=\norm{\hat E}_F^2-2\tr(\hat E\T M)+
+\norm{M}_F^2$ only the trace depends on the singular vectors of $M$. We bound it
+from above; what remains is a polynomial of degree two in one number, the
+singular value $\tau$ of $M$.
+
 Let $M$ be an essential matrix; by \cref{thm:essential}, $M=\tau\,
 A\,D\,B\T$ with $\tau>0$, $A,B$ orthogonal and $D=\diag(1,1,0)$. Put
 $Q=U\T ADB\T V$. Then
@@ -466,6 +717,9 @@ $M=\tau\,ADB\T=\bar s\,UQV\T=E^\star$. If $s_2=s_3$, the second and
 the third columns of $U$ and of $V$ can be exchanged in the decomposition of
 $\hat E$; this gives another minimiser, with the same $\bar s$.
 \end{proof}
+
+For example, singular values $(2.3,\,2.1,\,0.1)$ become $(2.2,\,2.2,\,0)$, and
+the singular vectors stay.
 
 \begin{proposition}{The cubic constraints}{demazure}
 A nonzero real $3\times3$ matrix $E$ is an essential matrix if and only if it
@@ -537,6 +791,24 @@ $\vect\delta=-\epsilon\vect{j}/\norm{\vect{j}}^2$, of norm $|\epsilon|/
 \norm{\vect{j}}$.
 \end{proof}
 
+\begin{example}{One pixel too low}{sampsonnum}
+In \cref{ex:secondview} let the flower be measured in image~2 at $(245,391)$
+instead of $(245,390)$: $\tilde{\vect{x}}_2=(-0.25,\,0.5033,\,1)$. Then
+$\epsilon=-0.00667$, a number without a meaning of its own.
+
+\smallskip
+\emph{Distance to the line.} With $E\tilde{\vect{x}}_1=(-1.333,\,-2,\,0.667)$
+it is $0.00667/\sqrt{1.333^2+2^2}=0.00277$, that is, $300\times0.00277=0.83$
+pixel. This is how far the point of image~2 must move if the one of image~1
+stays in place.
+
+\smallskip
+\emph{Sampson distance.} The first two coordinates of $E\T\tilde{\vect{x}}_2$
+are $(-0.503,\,1.5)$, so $\norm{\vect{j}}=\sqrt{1.333^2+2^2+0.503^2+1.5^2}=
+2.878$ and $d_S=0.00667/2.878=0.00232$, that is, $0.70$ pixel. It is
+smaller, because both points may move, each a little.
+\end{example}
+
 \emph{How good is the linearisation?} With $\vect\delta=(\vect\delta_1,
 \vect\delta_2)$, the exact change is $\vect{j}\T\vect\delta+
 \vect\delta_2\T G\vect\delta_1$, where $G$ is the upper left $2\times2$ block of
@@ -553,10 +825,12 @@ of standard deviation $\sigma$, then to first order $\epsilon=
 $\sigma\norm{\vect{j}}$, and $\epsilon/\norm{\vect{j}}$ has the standard
 deviation $\sigma$. By \cref{prop:threshold}(i), $d_S<1.96\,\sigma$ for $95\,\%$
 of the inliers. In normalised coordinates $\sigma$ is the pixel noise divided by
-the focal length.
+the focal length. With a noise of $0.5$ pixel the threshold is $0.98$ pixel, and
+the match of \cref{ex:sampsonnum} is accepted.
 
 \section{Triangulation}
 
+The motion is now known, and the depths are looked for.
 Given $(R,\vect{t})$, a correspondence defines two rays; with noise they
 do not meet in general. The \emph{linear} (DLT) triangulation stacks the
 constraints $\tilde{\vect{x}}_i\times P_i\tilde{\p}=\vect0$ with
@@ -580,6 +854,36 @@ move the point farther away from the camera than towards it. A second simple
 method, the midpoint of the shortest segment between the two rays, measures the
 error in metres in space and not in pixels; it gives the same weight to a near
 and to a far camera, and we do not use it.
+
+\begin{example}{The flower triangulated by hand}{triflower}
+We continue \cref{ex:secondview}. The point at the depth $Z$ on the ray of the
+pixel $(320,440)$ has in image~2 the pixel $(470-150Z,\,240+100Z)$.
+
+\smallskip
+\emph{Exact pixels.} From $(245,390)$, the column gives $470-150Z=245$, so
+$Z=1.5$; the row gives $240+100Z=390$, so $Z=1.5$ too. There are two equations
+for one unknown, and they agree because the two rays meet.
+
+\smallskip
+\emph{One pixel of error.} From $(245,391)$ the column still gives $1.5$, but
+the row gives $1.51$: the rays do not meet. To keep the computation short,
+suppose that the pixel of image~1 is exact. The least-squares depth minimises
+$(470-150Z-245)^2+(240+100Z-391)^2$; the derivative is zero for
+\[
+  Z=\frac{150\times225+100\times151}{150^2+100^2}=\frac{48\,850}{32\,500}=1.5031
+  .
+\]
+The predicted pixel is $(244.54,\,390.31)$, and a residual of length $0.83$
+pixel remains.
+
+\smallskip
+\emph{Along and across.} Split the error $(0,1)$ into a part along the epipolar
+line, $0.55$ pixel, and a part across it, $0.83$ pixel. The part along the line
+looks exactly like a change of depth. It moves the point by $3$\,mm on its ray,
+and nothing in the two images reveals it. The part across is explained by no
+depth. It stays as a residual, and warns that something is not exact: the
+pixel, the match or the motion.
+\end{example}
 
 \begin{proposition}{Depth accuracy and parallax}{parallax}
 Let a point at depth $Z$ be seen from two centres a distance $b$ apart,
@@ -607,7 +911,9 @@ with pixel noise $\sigma$ in each image and focal length $f$.
 (i) This is the stereo configuration of \cref{prop:disparity}, with a
 disparity that combines two independent pixel errors, hence
 $\sigma_\delta=\sqrt2\sigma$: $\sigma_Z=Z^2\sqrt2\sigma/(fb)=Z\sqrt2
-\sigma/(f\theta)$. (ii) In the triangle formed by the two centres and the
+\sigma/(f\theta)$.
+
+(ii) In the triangle formed by the two centres and the
 point, the angle at the point is $\theta$ and the side opposite to it is
 $b$; the angle at the first centre is $\alpha$ and the side opposite to
 it has length $\rho'$, the distance of the point from the second centre.
@@ -615,6 +921,7 @@ By the law of sines, $\sin\theta/b=\sin\alpha/\rho'$. By the triangle
 inequality $|\rho'-\rho|\le b$, so $\rho'=\rho\,(1+O(b/\rho))$ and
 $\sin\theta=(b/\rho)\sin\alpha\,(1+O(b/\rho))$; for $b\ll\rho$,
 $\theta\approx\sin\theta\approx(b/\rho)\sin\alpha$.
+
 (iii) Let $\alpha'=\pi-\alpha-\theta$ be the angle of the triangle at the second
 centre, opposite to the side $\rho$. The law of sines gives
 $\rho=b\sin\alpha'/\sin\theta$ with $\theta=\pi-\alpha-\alpha'$, hence
@@ -631,6 +938,17 @@ $\mathrm d\psi=\cos^2\psi\,\mathrm dx$, and $x$ has the standard deviation
 $\sigma/f$.
 \end{proof}
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/ch06_triangulation.pdf}
+\caption{Left: median relative depth error of DLT triangulation versus
+parallax angle; dots: Monte Carlo, line: \cref{prop:parallax}(i) with
+$0.67$, the median of $|\Normal(0,1)|$. Right: parallax of each pixel
+after a 30\,cm forward motion, for a wall 5\,m ahead; contours at 0.5,
+1 and 1.5 degrees.}
+\label{fig:triangulation}
+\end{figure}
+
 \begin{inwords}
 The relative depth error is inversely proportional to the angle between the two
 rays (\cref{fig:triangulation}, left). The error is nearly all \emph{along} the
@@ -646,16 +964,41 @@ therefore keep a new point only when its parallax is large enough; about one
 degree is a usual limit.
 \end{inwords}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{figures/ch06_triangulation.pdf}
-\caption{Left: median relative depth error of DLT triangulation versus
-parallax angle; dots: Monte Carlo, line: \cref{prop:parallax}(i) with
-$0.67$, the median of $|\Normal(0,1)|$. Right: parallax of each pixel
-after a 30\,cm forward motion, for a wall 5\,m ahead; contours at 0.5,
-1 and 1.5 degrees.}
-\label{fig:triangulation}
-\end{figure}
+\begin{example}{The same flower, five centimetres later}{twoparallax}
+In \cref{ex:triflower} one pixel along the line moves the point by
+$1/\sqrt{150^2+100^2}\,\text{m}=5.5$\,mm. The two rays of the flower make an
+angle of $65^\circ$. Replace camera~2 by a camera $\delta=5$\,cm in front of
+camera~1, with the same orientation: the next image of a video.
+
+\smallskip
+\emph{Depth from two rows.} The flower has $y_1=Y/Z$ in the first image and
+$y_2=Y/(Z-\delta)$ in the second one. Eliminating $Y$ gives
+\[
+  Z=\frac{\delta\,y_2}{y_2-y_1} .
+\]
+The exact rows are $v_1=440$ and $v_2=240+300/1.45=446.90$. The image has moved
+by $6.9$ pixels, and the formula gives $Z=1.50$.
+
+\smallskip
+\emph{One pixel of error in $v_2$.}
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$v_2$ & $445.90$ & $446.90$ & $447.90$\\
+\midrule
+$Z$ [m] & $1.75$ & $1.50$ & $1.32$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The same pixel costs now about $20$\,cm. By \cref{prop:parallax}(ii) the
+parallax is $\theta\approx(0.05/1.80)\times0.555=0.0154$\,rad $=0.9^\circ$: the
+flower is at $\rho=1.80$\,m from the camera, and
+$\sin\alpha=1/1.80=0.555$. With an error in one image only and
+$\cos^2\psi=0.692$, the point (iii) announces a relative error of
+$0.692/(300\times0.0154)=15\,\%$. The table shows $+16\,\%$ and $-12\,\%$. The
+two differ: an error that makes the parallax smaller moves the point farther
+than the opposite error brings it near. This is the bias mentioned above.
+\end{example}
 
 \section{Degenerate configurations}
 \label{sec:degenerate}
@@ -682,7 +1025,9 @@ camera~1. Then
 \begin{proof}
 (i) For a point of the plane, $\vect{n}\T\vect{q}_1/d=1$, so
 $\vect{q}_2=R\vect{q}_1+\vect{t}=(R+\vect{t}\vect{n}\T/d)\vect{q}_1$;
-divide by the depths. (ii) $\tilde{\vect{x}}_2\T\hatop{\vect{a}}H
+divide by the depths.
+
+(ii) $\tilde{\vect{x}}_2\T\hatop{\vect{a}}H
 \tilde{\vect{x}}_1=\lambda\,\tilde{\vect{x}}_2\T(\vect{a}\times
 \tilde{\vect{x}}_2)=0$, where $H\tilde{\vect{x}}_1=\lambda\tilde{
 \vect{x}}_2$ with $\lambda=Z_2/Z_1\neq0$ by (i). The centre of camera~2
@@ -717,6 +1062,33 @@ dimension $2$.
 In the words of \cref{prop:quadric}, the lawn together with any plane that
 contains the path of the camera is a quadric through the points and the two
 centres.
+
+\begin{example}{The lawn between two cameras}{lawntwo}
+In \cref{ex:secondview} the lawn is the plane $Y=1$ of camera~1, one metre below
+it: $\vect{n}=(0,1,0)$ and $d=1$. Hence
+\[
+  H=R+\vect{t}\vect{n}\T=
+  \begin{pmatrix}0&1&-1\\0&1&0\\1&2&0\end{pmatrix}.
+\]
+
+\smallskip
+\emph{Points of the lawn, and others.} For the flower, $H(0,2,3)\T=
+(-1,2,4)\T\sim\tilde{\vect{x}}_2$. For the top of the post,
+$H(1,-1,3)\T=(-4,-1,-1)\T\sim(4,1,1)\T$, whereas its image is
+$(-\frac23,-\frac13,1)$: $H$ is wrong for a point above the lawn.
+
+\smallskip
+\emph{A wrong matrix that explains the lawn.} Take $\vect{a}=(1,0,0)$. Then
+\[
+  E'=\hatop{\vect{a}}H=\begin{pmatrix}0&0&0\\-1&-2&0\\0&1&0\end{pmatrix},\qquad
+  \vect{q}_2\T E'\vect{q}_1=Y(-X-2Y)+(X+2)\,Y=2Y(1-Y)
+\]
+for the point $\vect{q}_1=(X,Y,Z)$, with $\vect{q}_2=(1-Z,Y,X+2)$. This is zero
+in two planes: $Y=1$, the lawn, and $Y=0$, the horizontal plane that contains
+the two centres. They are the quadric of \cref{prop:quadric}. Whatever the
+number of points taken on the lawn, no equation excludes $E'$. The top of the
+post does: $Y=-1$ gives $-4$.
+\end{example}
 
 \emph{Calibration helps, but not enough.} The true $E$ is of the form
 $\hatop{\vect{a}}H$ (with $\vect{a}=\vect{t}$: $\hatop{\vect{t}}H=
@@ -753,10 +1125,15 @@ $\vect{a}=\vect{w}+\frac12\norm{\vect{w}}^2\vect{n}$.
 \end{proposition}
 
 \begin{proof}
+\emph{The path.}
 The rotation disappears from the product $H\T H$, which leaves a problem on
 $\vect{n}$ and $\vect{w}$. This product determines a pair of planes, one
 perpendicular to $\vect{n}$ and one to $\vect{a}$, but not which one is the
-scene. That is the ambiguity.
+scene. That is the ambiguity. For (ii) we first show that a normal can only be
+one of these two directions, then that each direction leaves one vector
+$\vect{w}'$, and then that the triples so found are solutions. For (iii) we
+compute the sign of a depth in the second reading, and for (iv) the image of one
+vector by the rotation $R'^{\mathsf T}R$.
 
 \emph{Preparation.} Let $(R',\vect{u}',\vect{n}')$ be any triple with
 $R'+\vect{u}'\vect{n}'^{\mathsf T}=H$, and $\vect{w}'=R'^{\mathsf T}\vect{u}'$.
@@ -857,21 +1234,34 @@ to the second centre.
 
 \begin{example}{The twin of a lawn}{twin}
 The camera is $d=0.8$\,m above the lawn and moves $0.3$\,m forward, without
-turning. Then $\kappa=0.3/0.8=0.375$. In the twin, camera~2 is turned by
-$2\arctan(0.1875)=21.2^\circ$ with respect to the true one. For the true motion
-the vector $\vect{w}=-\vect{c}_2/d$ points backwards and $\vect{n}$
-downwards. All the points are nearer to the second centre, so the normal of the
-twin is $-\vect{n}'$, the direction of $-\vect{e}-\frac12\kappa\vect{n}$:
-forward, and $\arctan(0.1875)=10.6^\circ$ upwards. The translation of the twin
+turning. Let $\kappa=\norm{\vect{t}}/d=0.3/0.8=0.375$. By (iv), camera~2 of the
+twin is turned by $2\arctan(0.1875)=21.2^\circ$ with respect to the true one.
+
+\smallskip
+\emph{Which wall?} The vector $\vect{w}=-\vect{c}_2/d$ points backwards; let
+$\vect{e}$ be the unit vector in its direction, so that
+$\vect{w}=\kappa\vect{e}$. The normal $\vect{n}$ points downwards. By (ii),
+$\vect{n}'$ has the direction of $\vect{a}=\kappa(\vect{e}+\frac12\kappa
+\vect{n})$. All the points are nearer to the second centre, so, by the proof of
+(iii), the triple to keep has the normal $-\vect{n}'$, the direction of
+$-\vect{e}-\frac12\kappa\vect{n}$: forward, and
+$\arctan(0.1875)=10.6^\circ$ upwards. The translation of the twin
 is nearly parallel to $\vect{n}$. The two vectors have exchanged their
 roles: the twin is a camera that sinks in front of a wall (\cref{fig:twin}).
 The angle between the two normals is $90^\circ+10.6^\circ=100.6^\circ$, so a
 rough knowledge of the ground direction is enough to choose.
+
+\smallskip
+\emph{When the twin is excluded.} In \cref{ex:secondview} the mower goes round
+the flowers. The flower is nearer to camera~1 ($1.80$\,m against $2.29$\,m), the
+dandelion of \cref{ex:epiline} is nearer to camera~2 ($1.95$\,m against
+$2.08$\,m). By (iii), the twin puts one of the two behind the cameras, and the
+two flowers together exclude it.
 \end{example}
 
 \begin{figure}[!ht]
 \noindent
-\begin{tikzpicture}[scale=1.5,>=Stealth,font=\small]
+\begin{tikzpicture}[scale=2.2,>=Stealth,font=\small]
   \fill[lawngreen!18] (-0.3,-0.95) rectangle (3.5,-0.8);
   \draw[thick,lawngreen!80!black] (-0.3,-0.8) -- (3.5,-0.8);
   \foreach \X in {0.85,1.2,1.8,3.2}{
@@ -884,7 +1274,7 @@ rough knowledge of the ground direction is enough to choose.
   \draw[->,thick,propamber] (0.3,0) -- (0.85,0);
   \fill[propamber] (0.3,0) circle (1.3pt) node[above=2pt] {2};
 \end{tikzpicture}\hfill
-\begin{tikzpicture}[scale=1.5,>=Stealth,font=\small]
+\begin{tikzpicture}[scale=2.2,>=Stealth,font=\small]
   \fill[black!12] (1.609,0.1) -- (2.012,-2.05) -- (2.162,-2.05) -- (1.759,0.1)
     -- cycle;
   \draw[thick,black!70] (1.609,0.1) -- (2.012,-2.05);
@@ -948,6 +1338,10 @@ direction of translation.}
 \subsection{Turning on the spot}
 \label{sec:purerot}
 
+A mower that turns on the spot at the end of a strip, with the camera above the
+centre of rotation, does not displace the camera. What can two such images
+teach?
+
 \begin{proposition}{Pure rotation}{purerot}
 If $\vect{t}=\vect0$, then $E=0$ and every correspondence satisfies
 $\tilde{\vect{x}}_2\sim R\tilde{\vect{x}}_1$, whatever the depth of the
@@ -973,6 +1367,16 @@ $\tilde{\vect{x}}_2\T\hatop{\vect{a}}R\tilde{\vect{x}}_1=
 \lambda\,\tilde{\vect{x}}_2\T(\vect{a}\times\tilde{\vect{x}}_2)=0$ with
 $R\tilde{\vect{x}}_1=\lambda\tilde{\vect{x}}_2$.
 \end{proof}
+
+\begin{example}{The flower during a turn}{turnspot}
+Camera~1 turns by $10^\circ$ to the left without moving. The flower
+$(0,1,1.5)$ goes to $(1.5\sin10^\circ,\,1,\,1.5\cos10^\circ)=(0.260,\,1,\,
+1.477)$, that is, to the pixel $(372.9,\,443.1)$. The point $(0,2,3)$, twice as
+far on the same ray, goes to $(0.521,\,2,\,2.954)$: the same pixel. No
+measurement in image~2 can tell the two depths apart. In \cref{ex:secondview},
+where the camera moves, the two points had the pixels $(245,390)$ and
+$(20,540)$.
+\end{example}
 
 An algorithm that estimates $E$ therefore finds $\hatop{\vect{a}}R$ with an
 arbitrary direction $\vect{a}$: the right rotation with a translation that is

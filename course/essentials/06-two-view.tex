@@ -100,6 +100,34 @@ image $\vect{x}_2$ lies where that plane cuts image~2: on the epipolar
 line (green), which passes through the epipole $\vect{e}_2$, the image
 of $\vect{c}_1$.}
 
+\begin{essex}[3]{The flower, seen from two places}{ex:secondview}
+Two cameras with $f=300$\,px and the principal point $(320,240)$; the second one
+stands $2$\,m to the left of the first one and $1$\,m farther forward, turned to
+the right by a quarter turn:
+\[
+  R=\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix},\qquad
+  \vect{t}=\begin{pmatrix}1\\0\\2\end{pmatrix},\qquad
+  E=\hatop{\vect{t}}R=\begin{pmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{pmatrix}.
+\]
+The flower $\vect{q}_1=(0,1,1.5)$, $\vect{q}_2=(-0.5,1,2)$ has the pixels
+$(320,440)$ and $(245,390)$.
+\begin{tight}
+  \item \emph{Epipolar line} (Example~\bk{ex:epiline}):
+        $E\tilde{\vect{x}}_1\sim(2,3,-1)$, in pixels $2u+3v=1660$. It passes
+        through the epipole $\vect{e}_2\sim\vect{t}$, the pixel $(470,240)$.
+  \item \emph{The line is a ruler}: the point of the ray at the depth $Z$ has
+        the pixel $(470-150Z,\,240+100Z)$; $Z=1.5$ gives the flower. Another
+        flower of the lawn, at $(170,440)$, is on the same line: the
+        constraint accepts it, with a point $33$\,cm below the lawn.
+  \item \emph{Back from $E$ to the motion}
+        (Proposition~\bk{prop:decompose} below, Example~\bk{ex:fourcand}): $E$
+        leaves the sign of $\vect{t}$ and a second rotation $R'$ possible. The
+        depths $(Z_1,Z_2)$ of the flower are $(1.5,2)$ for $(R,\vect{t})$,
+        $(-1.5,-2)$ for $(R,-\vect{t})$, $(-3.75,5)$ for $(R',\vect{t})$ and
+        $(3.75,-5)$ for $(R',-\vect{t})$: only the first motion is possible.
+\end{tight}
+\end{essex}
+
 \esssection{The essential matrix}
 
 \begin{essthm}[3]{Characterisation of essential matrices}{thm:essential}
@@ -338,6 +366,11 @@ $\sigma_\rho/\rho\approx\sqrt2\times10^{-3}\times\cos^210^\circ/(8.7\times
 $=2.0^\circ$, and $\sqrt2\times10^{-3}\times0.5/0.035\approx2\,\%$, 12\,cm: the
 same tree is eight times
 better triangulated when it is to the side.
+
+\emph{The flower again} (Example~\bk{ex:twoparallax}): one pixel of error along
+the epipolar line costs $5.5$\,mm of depth from the two places of
+Example~\bk{ex:secondview} (parallax $65^\circ$), and about $20$\,cm from two
+images taken $5$\,cm apart while driving straight ($0.9^\circ$).
 \end{essex}
 
 \essfig[\linewidth]{figures/ch06_triangulation.pdf}{Left: median
