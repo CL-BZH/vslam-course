@@ -53,13 +53,12 @@ turns that alternate, the heading of the dead reckoning is off by
 \]
 For the simulated mower, $\epsilon_l=1\,\%$, $\epsilon_r=-0.8\,\%$ and
 $b=1$\,m: over the 65\,m of the garden drive $\delta\psi=-0.018\times65=
--1.17$\,rad, or $-67^\circ$ (the simulation gives $-68^\circ$), and the
-position is off by 8.9\,m at the end. With the heading from the
-gyroscope and the speed from the wheels, the final error falls to
-0.37\,m.
-\esswords{white errors are the harmless part of wheel odometry; the
-harmful ones are systematic. Take the heading from the gyroscope and
-only the speed from the wheels.}
+-1.17$\,rad, or $-67^\circ$ (the simulation gives $-\cnum{ch14odoyaw}^\circ$),
+and the position is off by \cnum{ch14odo}\,m at the end. With the heading from
+the gyroscope and the speed from the wheels, the final error falls to
+\cnum{ch14odogyro}\,m. \esswords{white errors are the harmless part of wheel
+odometry; the harmful ones are systematic. Take the heading from the gyroscope
+and only the speed from the wheels.}
 \end{essthm}
 
 \begin{essthm}[3]{The wheel factor}{prop:wheelfactor}
@@ -94,17 +93,19 @@ With the camera blind for 4\,s in the first turn, the VIO alone drifts
 to \cnum{ch13blindone}\,cm on its unresolved accelerometer bias; with the
 wheel factor
 the error of the velocity stays bounded and the position error peaks at about
-10\,cm. But 8 to 10\,cm then remain until the end, whereas the VIO alone is back
-at \cnum{ch13backone}\,cm one second after the images return. With the
+\cnum{ch14blindwheels}\,cm. But \cnum{ch14blindleftmin} to
+\cnum{ch14blindleftmax}\,cm then remain until the end, whereas the VIO alone is
+back at \cnum{ch13backone}\,cm one second after the images return. With the
 camera working, the wheel factor makes the VIO slightly \emph{worse}:
-3.0\,cm RMS instead of \cnum{ch13rms}\,cm. The slip of the wheels in the turns
-(6\,\% in the simulation, 6\,cm/s at 1\,m/s, three times $\sigma_s$) is
-a bias, not noise, and the factor passes it on. The radius errors matter
-much less: they nearly cancel in the mean speed, too large by
+\cnum{ch14wheelsrms}\,cm RMS instead of \cnum{ch13rms}\,cm. The slip of the
+wheels in the turns (6\,\% in the simulation while the yaw rate exceeds
+0.8\,rad/s, 6\,cm/s at 1\,m/s, three times $\sigma_s$) is a bias, not noise,
+and the factor passes it on. The radius errors matter much less: they nearly
+cancel in the mean speed, too large by
 $\frac12(\epsilon_l+\epsilon_r)=0.1\,\%$.
 \end{essex}
 
-\essfig[0.66\linewidth]{figures/ch14_wheels}{Left: dead reckoning with
+\essfig[\linewidth]{figures/ch14_wheels}{Left: dead reckoning with
 the wheels alone (orange; a 1.8\,\% radius mismatch between the wheels)
 and with
 the wheel speed and the gyroscope's heading (green), against the truth
@@ -213,8 +214,10 @@ the simulation places at the level of the ground. The horizontal part rotates
 with the heading; the vertical part turns a tilt of the mower into a horizontal
 displacement of the antenna (amber; drawn for $10^\circ$; 2.4\,cm for
 $1^\circ$). Leaving the lever arm out of the factor puts the position off by
-the lever arm itself, 33\,cm RMS horizontally and 1.45\,m in height, with least
-squares; a Cauchy kernel hides it by discarding the fixes (5.5\,cm RMS).}
+about the lever arm itself, \cnum{ch14noleverlshor}\,cm RMS horizontally and
+\cnum{ch14noleverlsheight}\,m in height, with least
+squares; a Cauchy kernel hides it by discarding the fixes
+(\cnum{ch14noleverrms}\,cm RMS).}
 
 \esssection{From the VIO frame to the Earth}
 
@@ -274,19 +277,20 @@ decreases like $L^{-3/2}$.}
 
 \begin{essex}[2]{Aligning the VIO, in numbers}{fig:align}
 With fixes at 4\,Hz, 1.5\,cm of noise and 1\,m/s, a 10\,m drive
-determines the heading to $0.05^\circ$, and 6.0\,m to $0.1^\circ$
+determines the heading to $0.05^\circ$, and 6\,m to $0.1^\circ$
 (\exr{ex:14line}). In the full experiment the VIO starts $30^\circ$ and
-3.6\,m off; it is aligned after 8\,s on the 16 fixes taken before the
-tree's canopy, with an error of $0.35^\circ$. With the GNSS factors it takes
-some 35\,s to become as good as a VIO started in the
-right frame, because its prior claims a heading that is known exactly: the RMS
-error after 10\,s is 2.5\,cm. With the uncertainty of the alignment added to the
-prior, it is 1.1\,cm.
+3.6\,m off; it is aligned after 8\,s on the \cnum{ch14alfixes} fixes taken
+before the tree's canopy, with an error of $\cnum{ch14alyawerr}^\circ$
+($\sigma_\psi=\cnum{ch14alsigma}^\circ$). With the GNSS factors it takes
+\cnum{ch14allag}\,s to become as good (to 5\,mm) as a VIO started in the right
+frame, because its prior claims a heading that is known exactly: the RMS error
+from 10\,s on is \cnum{ch14alrms}\,cm. With the uncertainty of the alignment
+added to the prior, it is \cnum{ch14alcovrms}\,cm.
 \end{essex}
 
 \esssection{Results}
 
-\essfig[0.66\linewidth]{figures/ch14_gnss}{Left: the RTK measurements of
+\essfig[\linewidth]{figures/ch14_gnss}{Left: the RTK measurements of
 the drive: fixes in the open (green), float solutions under the tree
 (dotted circle) and near the house (dotted line) (orange), and multipath
 outliers (red). Right: position errors of the VIO alone (blue), with
@@ -295,25 +299,30 @@ GNSS factors but the lever arm left out (purple); grey bands: degraded
 GNSS (course, Figure~\bk{fig:gnss}).}
 
 \begin{essex}[3]{The garden drive with RTK}{fig:gnss}
-The simulated receiver delivers fixes with 1.5\,cm of error in the open.
+The simulated receiver delivers fixes in the open, with 1.5\,cm of error in
+each horizontal coordinate and 3\,cm in height.
 Under the canopy of the young tree (2.5\,m around its trunk) and near
-the house it delivers float solutions, with a wandering error of about
-25\,cm that it under-reports as 10\,cm, and multipath outliers of 1 to
-3\,m on 15\,\% of the epochs. Of the 272 epochs of the drive, 72\,\% are
-fixed, 24\,\% float, and 11 are multipath outliers with a median error
-of 2.3\,m. Position errors with the GNSS factors in the window:
+the house it delivers float solutions, whose error wanders as a random walk
+(\cnum{ch14floatrms}\,cm RMS in a horizontal coordinate, reported as 10\,cm;
+the errors of successive epochs are nearly the same), and multipath outliers of
+1 to 3\,m, with probability 15\,\% at each epoch. Of the \cnum{ch14epochs}
+epochs of the drive, \cnum{ch14fix}\,\% are
+fixed, \cnum{ch14float}\,\% float, and \cnum{ch14out} are multipath outliers
+with a median error of \cnum{ch14outmed}\,m. Position errors with the GNSS
+factors in the window:
 \begin{center}
 \begin{tabular}{@{}lrr@{}}
 \toprule
 system & RMS & worst\\
 \midrule
 VIO alone & \cnum{ch13rms}\,cm & (growing)\\
-+ GNSS, least squares on the reported uncertainties & 1.0\,cm &
-  2.6\,cm\\
-+ GNSS, Cauchy kernel on the whitened residual ($k=2$) & 0.8\,cm &
-  1.9\,cm\\
-+ GNSS and wheels & 0.9\,cm & 1.7\,cm\\
-+ GNSS (Cauchy kernel), lever arm left out & 5.5\,cm & 24\,cm\\
++ GNSS, least squares on the reported uncertainties &
+  \cnum{ch14lsrms}\,cm & \cnum{ch14lsmax}\,cm\\
++ GNSS, Cauchy kernel on the whitened residual ($k=2$) &
+  \cnum{ch14cauchyrms}\,cm & \cnum{ch14cauchymax}\,cm\\
++ GNSS and wheels & \cnum{ch14allrms}\,cm & \cnum{ch14allmax}\,cm\\
++ GNSS (Cauchy kernel), lever arm left out & \cnum{ch14noleverrms}\,cm &
+  \cnum{ch14nolevermax}\,cm\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -338,8 +347,9 @@ open.
         sideways at $\omega d$ in a turn of yaw rate $\omega$: the
         non-holonomic constraint applies to the axle, and the origin is
         that of the IMU (\exr{ex:14offset}).
-  \item A float or multipath solution reports a smaller uncertainty than
-        its error: use a robust kernel, and never let a GNSS position
+  \item A multipath solution reports a much smaller uncertainty than its
+        error, and the errors of successive float solutions are not
+        independent: use a robust kernel, and never let a GNSS position
         alone decide a boundary near the house or a flower bed.
   \item Forgetting the lever arm of the antenna costs the length of the
         lever arm, and a robust kernel can hide it. Measure it to a centimetre.

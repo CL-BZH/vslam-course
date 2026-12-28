@@ -195,12 +195,13 @@ class RTKReceiver:
 
     Open sky: RTK fix, white errors (sigma_fix horizontal, twice that
     vertically). Under the canopy of a tree (within `canopy_r` of a trunk)
-    or near the house: float solution, a slowly wandering error of a few
-    decimetres (random walk) and a reported sigma that is too small; and
-    multipath outliers of one to three metres with probability
-    `p_outlier` per sample in those zones."""
+    or near the house: float solution, whose error is a random walk of
+    density `walk` in each coordinate, clipped at 2 `sigma_float`, with a
+    reported sigma that does not grow with it; and multipath outliers of
+    one to three metres with probability `p_outlier` per sample in those
+    zones."""
     sigma_fix: float = 0.015
-    sigma_float: float = 0.25
+    sigma_float: float = 0.25          # half the largest float error
     walk: float = 0.08                 # m / sqrt(s), float error
     reported_float: float = 0.10       # what the receiver claims
     p_outlier: float = 0.15

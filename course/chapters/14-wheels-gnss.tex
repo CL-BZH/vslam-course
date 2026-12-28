@@ -121,17 +121,17 @@ off by
 For our simulated mower, $\epsilon_l=1\,\%$, $\epsilon_r=-0.8\,\%$ and
 $b=1$\,m, so over the 65\,m of the drive $\delta\psi=-1.17$\,rad, or
 $-67^\circ$: the odometry believes that the mower turns to the right. The
-simulation gives $-68^\circ$ and an error of 8.9\,m at
-the end (\cref{fig:wheels}, left). Grass makes it worse: in tight turns
-on wet grass the wheels \emph{slip} (they turn faster than the mower
-moves), and on a slope they slide sideways.
+simulation gives $-\cnum{ch14odoyaw}^\circ$ and an error of
+\cnum{ch14odo}\,m at the end (\cref{fig:wheels}, left). Grass makes it worse:
+in tight turns on wet grass the wheels \emph{slip} (they turn faster than the
+mower moves), and on a slope they slide sideways.
 
 The fix is to take the heading from the gyroscope and only the speed
 from the wheels. The gyroscope bias is averaged during the still phase; an
 error of $0.01^\circ$/s that is left costs $0.7^\circ$ over the 68\,s of the
-drive, and the final position
-error falls to 0.37\,m. In the VIO, the gyroscope is already there; what
-the wheels add is the velocity.
+drive. In the simulation the heading is off by $\cnum{ch14odogyroyaw}^\circ$
+at the end, and the final position error falls to \cnum{ch14odogyro}\,m. In the
+VIO, the gyroscope is already there; what the wheels add is the velocity.
 
 \begin{proposition}{The wheel factor}{wheelfactor}
 Let the body origin be at the axle centre, and let the wheels measure
@@ -191,17 +191,19 @@ With the camera blind for 4\,s in the first turn, the VIO of
 Chapter~\ref{ch:vio} drifted to \cnum{ch13blindone}\,cm on its
 unresolved accelerometer
 bias. With the wheel factor the error of the velocity stays bounded, and the
-position error peaks at about 10\,cm (\cref{fig:wheels}, right). There is a
-price, though. The wheels' slip in the
-turns (6\,\% in our simulation, that is 6\,cm/s at 1\,m/s, three times
+position error peaks at about \cnum{ch14blindwheels}\,cm (\cref{fig:wheels},
+right). There is a price, though. The wheels' slip in the
+turns (6\,\% in our simulation wherever the yaw rate exceeds 0.8\,rad/s, that
+is 6\,cm/s at 1\,m/s, three times
 $\sigma_s$) is a bias, not noise, and the factor passes it on. In the blind
-turn it leaves an error that the rest of the drive does not remove, 8 to
-10\,cm, where the VIO without wheels is back at \cnum{ch13backone}\,cm one
-second after the images return: it explains the blackout afterwards, once the
-turn has shown the accelerometer bias (Chapter~\ref{ch:vio}). And with the
-camera working, the wheel factor makes the VIO slightly \emph{worse}: 3.0\,cm
-RMS instead of \cnum{ch13rms}\,cm. The radius errors matter much less here:
-they nearly cancel in the mean speed $\frac12(v_l+v_r)$, which is too large by
+turn it leaves an error that the rest of the drive does not remove,
+\cnum{ch14blindleftmin} to \cnum{ch14blindleftmax}\,cm, where the VIO without
+wheels is back at \cnum{ch13backone}\,cm one second after the images return: it
+explains the blackout afterwards, once the turn has shown the accelerometer
+bias (Chapter~\ref{ch:vio}). And with the camera working, the wheel factor
+makes the VIO slightly \emph{worse}: \cnum{ch14wheelsrms}\,cm RMS instead of
+\cnum{ch13rms}\,cm. The radius errors matter much less here: they nearly cancel
+in the mean speed $\frac12(v_l+v_r)$, which is too large by
 $\frac12(\epsilon_l+ \epsilon_r)=0.1\,\%$ on a straight row.
 
 The remedy depends on the cause. A wrong radius is constant: the two radii, or
@@ -243,10 +245,15 @@ position can then be off by metres while the receiver still reports a small
 uncertainty. The
 simulated receiver in \code{fusion.RTKReceiver} reproduces both. Under
 the canopy of the young tree in the lawn (2.5\,m around its trunk) and
-near the house, it delivers float solutions, a wandering error of about
-25\,cm that it under-reports as 10\,cm, and multipath outliers of 1 to
-3\,m on 15\,\% of the epochs. Elsewhere it delivers fixes with 1.5\,cm
-of error.
+near the house, it delivers float solutions and, with probability 15\,\% at
+each epoch, multipath outliers of 1 to 3\,m. The error of a float solution is
+mainly a random walk in each coordinate, of standard deviation $8\sqrt t$\,cm
+after $t$ seconds in the zone. On our drive this makes \cnum{ch14floatrms}\,cm
+RMS in a horizontal coordinate. The receiver reports 10\,cm there from the
+first second to the last, and 20\,cm for the height. The size is thus not far
+from the truth; what the report hides is that the errors of successive epochs
+are nearly the same. Elsewhere the receiver delivers fixes with independent
+errors of 1.5\,cm in each horizontal coordinate and 3\,cm in height.
 
 \subsection*{Coordinates}
 
@@ -525,19 +532,23 @@ started in the right frame (grey).}
 
 With fixes at 4\,Hz, 1.5\,cm of noise and 1\,m/s, a 10\,m drive
 determines the heading to $0.05^\circ$. The left of \cref{fig:align}
-compares the prediction with one run: from 1.5\,m on, the measured error
-is at most three times the prediction, and equal to it
-($0.05^\circ$) after 9.5\,m; for the shortest drives it happens to be
+compares the prediction with one run: from \cnum{ch14ratiofrom}\,m on, the
+measured error is at most \cnum{ch14ratiomax} times the prediction, and close to
+it after \cnum{ch14figlen}\,m ($\cnum{ch14figerr}^\circ$ against
+$\cnum{ch14figpred}^\circ$); for the shortest drives it happens to be
 well below. No closer agreement can be expected. The prediction is a standard
 deviation, the measured error one draw; and the proposition takes the
 aligned trajectory as exact, whereas the VIO's own error is part of what is
 measured here.
 
 In the full experiment, the VIO starts $30^\circ$ and 3.6\,m off. It is aligned
-after 8\,s on the 16 fixes taken before the tree's canopy, by a rotation of
-$30.35^\circ$. The $0.35^\circ$ too much are the error of this
-alignment. The GNSS factors remove it, but slowly (green curve): the position
-error first grows to 7\,cm, and it takes some 35\,s to come down to that of a
+after 8\,s on the \cnum{ch14alfixes} fixes taken before the tree's canopy, by a
+rotation of $\cnum{ch14alyaw}^\circ$. The $\cnum{ch14alyawerr}^\circ$ too much
+are the error of this alignment; \eqref{eq:aligncov} predicts a standard
+deviation of $\cnum{ch14alsigma}^\circ$. The GNSS factors remove the error, but
+slowly (green curve): the heading error first grows to
+$\cnum{ch14alyawmax}^\circ$ and the position error to \cnum{ch14almax}\,cm, and
+the position error needs \cnum{ch14allag}\,s to come within 5\,mm of that of a
 VIO started in the right frame. Why so slowly?
 
 The reason is the prior of the window. In the frame of the VIO, the starting
@@ -558,10 +569,29 @@ moved prior must have the covariance
 \begin{equation}\label{eq:alignprior}
 P+U\Sigma_aU\T ,
 \end{equation}
-with the same mean. With this prior (orange curve), the heading error falls from
-$0.4^\circ$ to below $0.05^\circ$ in 7\,s, and the RMS error after 10\,s is
-1.1\,cm instead of 2.5\,cm. The fixes used for the alignment are not
-used a second time as factors: they would be counted twice.
+with the same mean. The window keeps its prior in information form, a matrix
+$H=P^{-1}$ and a vector $\vect{g}$ with the mean $-H^{-1}\vect{g}$
+(Chapter~\ref{ch:vio}). In this form the new prior is
+\begin{equation}\label{eq:aligninfo}
+H'=MH,\qquad\vect{g}'=M\vect{g},\qquad
+M=I-HUW^{-1}U\T,\qquad W=\Sigma_a^{-1}+U\T HU .
+\end{equation}
+Indeed $HP=I$ and $U\T+U\T HU\Sigma_aU\T=W\Sigma_aU\T$ give
+\[
+MH\bigl(P+U\Sigma_aU\T\bigr)=M+MHU\Sigma_aU\T
+=I+HU\Sigma_aU\T-HUW^{-1}\bigl(U\T+U\T HU\Sigma_aU\T\bigr)=I ,
+\]
+and $H'\x=-\vect{g}'$ is solved by $\x=-H^{-1}\vect{g}$, the old mean. The
+formula \eqref{eq:aligninfo} contains no inverse of $H$, and it is also used
+when $H$ is singular, as a limit of very vague priors. This is the case here:
+the prior says nothing about the velocities and the biases of the later
+keyframes of the window. With this prior (orange curve), the heading
+error is after \cnum{ch14alcovlag}\,s within $0.05^\circ$ of that of the VIO
+started in the right frame. The RMS error from 10\,s on is
+\cnum{ch14alcovrms}\,cm instead of \cnum{ch14alrms}\,cm
+(\cnum{ch14alrefrms}\,cm for the VIO started in the right frame). The fixes
+used for the alignment are not used a second time as factors: they would be
+counted twice.
 
 \section{Results}
 
@@ -577,17 +607,20 @@ kernel in green), and with GNSS factors but the lever arm left out
 \label{fig:gnss}
 \end{figure}
 
-Of the 272 epochs of the drive, 72\,\% are fixed, 24\,\% float and 11
-are multipath outliers with a median error of 2.3\,m (\cref{fig:gnss}).
-With the GNSS factors in the window:
+Of the \cnum{ch14epochs} epochs of the drive, \cnum{ch14fix}\,\% are fixed,
+\cnum{ch14float}\,\% float and \cnum{ch14out} are multipath outliers with a
+median error of \cnum{ch14outmed}\,m (\cref{fig:gnss}). With the GNSS factors
+in the window:
 \begin{itemize}[nosep]
-\item least squares on the reported uncertainties: 1.0\,cm RMS, 2.6\,cm
+\item least squares on the reported uncertainties: \cnum{ch14lsrms}\,cm RMS,
+  \cnum{ch14lsmax}\,cm at worst;
+\item a Cauchy kernel on the whitened residual ($k=2$):
+  \cnum{ch14cauchyrms}\,cm RMS, \cnum{ch14cauchymax}\,cm at worst, the outliers
+  being down-weighted;
+\item with the wheels as well: \cnum{ch14allrms}\,cm RMS, \cnum{ch14allmax}\,cm
   at worst;
-\item a Cauchy kernel on the whitened residual ($k=2$): 0.8\,cm RMS,
-  1.9\,cm at worst, the outliers being down-weighted;
-\item with the wheels as well: 0.9\,cm RMS, 1.7\,cm at worst;
-\item with the Cauchy kernel but without the lever arm: 5.5\,cm RMS and 24\,cm
-  at worst;
+\item with the Cauchy kernel but without the lever arm:
+  \cnum{ch14noleverrms}\,cm RMS and \cnum{ch14nolevermax}\,cm at worst;
 \item the VIO alone: \cnum{ch13rms}\,cm RMS, and growing.
 \end{itemize}
 The difference between least squares and the Cauchy kernel is small
@@ -602,11 +635,12 @@ The run without the lever arm deserves a closer look, because its error is not
 where one expects it. The factor compares the position of the body with that of
 the antenna, 1.4\,m above it. The Cauchy kernel takes these large residuals for
 outliers and gives the fixes almost no weight, so that the horizontal error
-remains small, 1.9\,cm RMS. The height is dragged: 24\,cm at the beginning of
+remains small, \cnum{ch14noleverhor}\,cm RMS. The height is dragged:
+\cnum{ch14noleverheight}\,cm at \cnum{ch14nolevertime}\,s, at the beginning of
 the first turn. With plain least squares the fixes win, and the position is off
-by the lever arm itself: 33\,cm RMS horizontally and 1.45\,m in height. A
-robust kernel hides an error of the model by discarding the data that reveal
-it.
+by about the lever arm itself: \cnum{ch14noleverlshor}\,cm RMS horizontally and
+\cnum{ch14noleverlsheight}\,m in height. A robust kernel hides an error of the
+model by discarding the data that reveal it.
 
 Over a 68\,s drive, the VIO alone is already good. The point of the GNSS
 is the long run: a mowing session lasts an hour and covers kilometres,
@@ -649,7 +683,7 @@ Code & Formula\\
 \code{fusion.align\_4dof} & \cref{prop:align4}\\
 \code{SlidingWindowVIO.transform} & \cref{thm:vionull}\\
 \code{add\_alignment\_covariance} (in the example) & \cref{prop:aligncov},
-  \eqref{eq:alignprior}\\
+  \eqref{eq:aligninfo}\\
 \code{fusion.Encoders}, \code{RTKReceiver} & simulated sensors\\
 \bottomrule
 \end{tabular}
@@ -720,8 +754,8 @@ IMU, that is the body origin, is at the axle centre and $\vect{t}_w=\vect{0}$.
 
 \textbf{14.3.} With $n=4L$ fixes (one every 25\,cm),
 $\sigma_\psi=\sigma\sqrt{12}/(L\sqrt{4L})=\sigma\sqrt3/L^{3/2}$. Setting
-it to $0.1^\circ=1.75\times10^{-3}$\,rad gives
-$L^{3/2}=0.015\sqrt3/1.75\times10^{-3}=14.8$, so $L=6.0$\,m.
+it to $0.1^\circ=1.745\times10^{-3}$\,rad gives
+$L^{3/2}=0.015\sqrt3/(1.745\times10^{-3})=14.9$, so $L=6.05$\,m: about 6\,m.
 
 \textbf{14.4.} The antenna is at $\p+R\vect{t}_{\mathrm{ant}}$. Without a part
 of the lever arm, $\p$ is wrong by this part.

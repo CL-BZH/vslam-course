@@ -14,6 +14,7 @@ course/figures:
                    heading error against the length of the alignment, and
                    the VIO after it, with and without the uncertainty of
                    the alignment in the prior
+  numbers-ch14.tex the numbers quoted in the chapter
 
 Usage:
   python examples/ch14_fusion.py [--outdir DIR]
@@ -32,6 +33,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import fusion, lie, robust, vio  # noqa: E402
 from ch13_vio import setup, errors, CAM_RATE, KF_EVERY  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 LEVER = np.array([-0.4, 0.0, 1.4])      # antenna: behind and above
 ENC_RATE = 50.0
@@ -153,7 +155,7 @@ def run(m, P, data, S, Tbc, ts, frames, sens, wheels=False, gnss=None,
                     sf = sens["rx"].sigma_fix
                     add_alignment_covariance(V, src, dst, sf, 2 * sf)
                 aligned = True
-                V.align = (t, a, tr, len(pairs))
+                V.align = (t, a, tr, src)
         out.append((t, V.kfs[-1].copy()))
     return V, out
 
@@ -169,6 +171,7 @@ def main() -> None:
                     / "course" / "figures")
     out = ap.parse_args().outdir
     out.mkdir(parents=True, exist_ok=True)
+    num = Numbers("14", out)            # the numbers quoted in the course
 
     m, P, data, S, Tbc, ts, frames = setup()
     sens = sensors(m)
@@ -197,6 +200,11 @@ def main() -> None:
           f"{np.degrees(odo[-2, 2] - psi_t[-1]):.1f} deg; wheels + gyro: "
           f"final {e_odg[-1]:.2f} m, heading "
           f"{np.degrees(odo_g[-2, 2] - psi_t[-1]):.1f} deg")
+    num.put("odo", e_odo[-1], "{:.1f}")
+    num.put("odoyaw", abs(np.degrees(odo[-2, 2] - psi_t[-1])), "{:.0f}")
+    num.put("odogyro", e_odg[-1], "{:.2f}")
+    num.put("odogyroyaw", abs(np.degrees(odo_g[-2, 2] - psi_t[-1])),
+            "{:.1f}")
 
     # ---------------------------------------------------- VIO blind turn
     runs = {}
@@ -211,6 +219,15 @@ def main() -> None:
         print(f"{name:22s} RMS {rms(e):5.1f} cm, final {100 * e[-1]:5.1f}, "
               f"max {100 * e.max():5.1f}, max in blackout window "
               f"{100 * e[kb].max():5.1f} cm")
+    t, e, _ = runs["VIO + wheels, blind"]
+    num.put("blindwheels", 100 * e[(t >= BLIND[0])
+                                   & (t < BLIND[1] + 0.3)].max(), "{:.0f}")
+    after = 100 * e[t > BLIND[1] + 1]
+    print(f"VIO + wheels, blind: {after.min():.1f} to {after.max():.1f} cm "
+          "from one second after the blackout to the end")
+    num.put("blindleftmin", after.min(), "{:.0f}")
+    num.put("blindleftmax", after.max(), "{:.0f}")
+    num.put("wheelsrms", rms(runs["VIO + wheels"][1]), "{:.1f}")
 
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.6),
                            layout="constrained",
@@ -244,6 +261,19 @@ def main() -> None:
           f" error fix {100 * np.median(e_g[st == 0]):.1f} cm (median), "
           f"float {100 * np.median(e_g[st == 1]):.0f} cm, outliers "
           f"{np.median(e_g[st == 2]):.1f} m")
+    num.put("epochs", len(st))
+    num.put("fix", 100 * np.mean(st == 0), "{:.0f}")
+    num.put("float", 100 * np.mean(st == 1), "{:.0f}")
+    num.put("out", np.sum(st == 2))
+    num.put("outmed", np.median(e_g[st == 2]), "{:.1f}")
+    # RMS error of a horizontal coordinate of the float solutions
+    f_h = (z - sens["ant"])[st == 1][:, :2]
+    num.put("floatrms", 100 * np.sqrt(np.mean(f_h ** 2)), "{:.0f}")
+    print(f"float: RMS of a horizontal coordinate "
+          f"{100 * np.sqrt(np.mean(f_h ** 2)):.1f} cm, reported 10 cm")
+    key = {"VIO + GNSS, least squares": "ls", "VIO + GNSS, Cauchy": "cauchy",
+           "VIO + GNSS, Cauchy, no lever arm": "nolever",
+           "VIO + wheels + GNSS, Cauchy": "all"}
     for name, kw in [("VIO + GNSS, least squares", dict(gnss="ls")),
                      ("VIO + GNSS, Cauchy", dict(gnss="cauchy")),
                      ("VIO + GNSS, Cauchy, no lever arm",
@@ -258,6 +288,10 @@ def main() -> None:
         print(f"{name:34s} RMS {rms(e):5.1f} cm, final {100 * e[-1]:5.1f}, "
               f"max {100 * e.max():5.1f}; |yaw| final "
               f"{abs(yaw[-1]):.3f} deg")
+        if name in key:
+            fmt = "{:.0f}" if "lever" in kw else "{:.1f}"
+            num.put(key[name] + "rms", rms(e), "{:.1f}")
+            num.put(key[name] + "max", 100 * e.max(), fmt)
         if "lever" in kw:
             d = 100 * np.array([s.p - m.p(t) for t, s in est])
             h = np.linalg.norm(d[:, :2], axis=1)
@@ -266,6 +300,14 @@ def main() -> None:
                   f"{np.sqrt(np.mean(d[:, 2] ** 2)):.1f}, max "
                   f"{abs(d[:, 2]).max():.1f} cm; largest error at "
                   f"{est[int(np.argmax(e))][0]:.2f} s")
+            if kw["gnss"] == "cauchy":
+                num.put("noleverhor", np.sqrt(np.mean(h ** 2)), "{:.1f}")
+                num.put("noleverheight", abs(d[:, 2]).max(), "{:.0f}")
+                num.put("nolevertime", est[int(np.argmax(e))][0], "{:.2f}")
+            else:
+                num.put("noleverlshor", np.sqrt(np.mean(h ** 2)), "{:.0f}")
+                num.put("noleverlsheight",
+                        np.sqrt(np.mean(d[:, 2] ** 2)) / 100, "{:.2f}")
 
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.6),
                            layout="constrained",
@@ -281,7 +323,11 @@ def main() -> None:
     for cx, cy in sens["rx"].canopy:
         r = sens["rx"].canopy_r
         ax[0].plot(cx + r * np.cos(th), cy + r * np.sin(th), "k:", lw=0.8)
-    ax[0].axhline(sens["rx"].house_y, xmax=0.33, color="k", ls=":", lw=0.8)
+    # near the house: y > house_y and x < 4
+    xl, yl = ax[0].get_xlim(), ax[0].get_ylim()
+    ax[0].plot([xl[0], 4, 4], [sens["rx"].house_y] * 2 + [yl[1]], "k:",
+               lw=0.8)
+    ax[0].set(xlim=xl, ylim=yl)
     ax[0].set_aspect("equal")
     ax[0].set_xlabel("x [m]")
     ax[0].set_ylabel("y [m]")
@@ -309,7 +355,8 @@ def main() -> None:
                     yaw_err=yaw_err, p_err=p_err, align_at=8.0)
     ta = np.array([t for t, _ in est_a])
     ea, _, ya = errors(m, [(t, s.R, s.p) for t, s in est_a])
-    t_al, a, tr, npairs = Va.align
+    t_al, a, tr, src = Va.align
+    npairs = len(src)
     print(f"aligned at {t_al:.2f} s on {npairs} fixes: yaw correction "
           f"{np.degrees(a):.2f} deg (true {-30:.0f}); after: final error "
           f"{100 * ea[-1]:.1f} cm, RMS after 10 s "
@@ -327,6 +374,30 @@ def main() -> None:
               f"40 s {rms(e[ta > 40]):.1f}, max after 8 s "
               f"{100 * e[ta > 8].max():.1f} cm; yaw error at 8.25, 15, 20, "
               f"30 s {np.round(y[at], 2)} deg")
+    # from when on the aligned VIO is as good as the one started in the
+    # right frame: position error within 5 mm, heading error within 0.05 deg
+    lag_p = [ta[np.abs(e - e0) > 5e-3][-1] + 1 / sens["rx"].rate - t_al
+             for e in (ea, eu)]
+    lag_y = [ta[np.abs(y - y0) > 0.05][-1] + 1 / sens["rx"].rate - t_al
+             for y in (ya, yu)]
+    print(f"  after the alignment, without and with its covariance: as good "
+          f"as the VIO started in the right frame after {lag_p[0]:.2f} and "
+          f"{lag_p[1]:.2f} s (position), {lag_y[0]:.2f} and {lag_y[1]:.2f} s "
+          "(heading)")
+    num.put("alfixes", npairs)
+    # Proposition 14.8: standard deviation of the heading
+    c = src[:, :2] - src[:, :2].mean(axis=0)
+    num.put("alsigma", np.degrees(sens["rx"].sigma_fix
+                                  / np.sqrt(np.sum(c ** 2))), "{:.2f}")
+    num.put("alyaw", abs(np.degrees(a)), "{:.2f}")
+    num.put("alyawerr", abs(np.degrees(a)) - 30, "{:.2f}")
+    num.put("almax", 100 * ea[ta > 8].max(), "{:.0f}")
+    num.put("alyawmax", np.abs(ya[ta > 8]).max(), "{:.1f}")
+    num.put("alrms", rms(ea[ta > 10]), "{:.1f}")
+    num.put("alcovrms", rms(eu[ta > 10]), "{:.1f}")
+    num.put("alrefrms", rms(e0[ta > 10]), "{:.1f}")
+    num.put("allag", lag_p[0], "{:.0f}")
+    num.put("alcovlag", lag_y[1], "{:.0f}")
     # heading error of the alignment against its length, from a VIO run
     # in the wrong frame (no GNSS factors)
     Vw, est_w = run(m, P, data, S, Tbc, ts, frames, sens, yaw_err=yaw_err,
@@ -357,6 +428,15 @@ def main() -> None:
         print(f"  alignment on {lengths[-1]:4.1f} m of driving: heading "
               f"error {yerr[-1]:.3f} deg, prediction {theory[-1]:.3f} deg "
               f"(ratio {yerr[-1] / theory[-1]:.2f})")
+    ratio = np.array(yerr) / np.array(theory)
+    sel = np.round(lengths, 1) >= 1.5
+    num.put("ratiofrom", np.array(lengths)[sel][0], "{:.1f}")
+    num.put("ratiomax", ratio[sel].max(), "{:.1f}")
+    # after 9.5 m the measured error and the prediction agree
+    k = list(np.round(lengths, 1)).index(9.5)
+    num.put("figlen", lengths[k], "{:.1f}")
+    num.put("figerr", yerr[k], "{:.3f}")
+    num.put("figpred", theory[k], "{:.3f}")
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
                            layout="constrained")
     ax[0].loglog(lengths, yerr, "o-", ms=4, label="alignment of the VIO")
@@ -377,6 +457,7 @@ def main() -> None:
     ax[1].set_ylabel("position error [cm]")
     ax[1].legend(loc="upper right")
     fig.savefig(out / "ch14_align.pdf")
+    num.save()
     print("figures written to", out)
 
 
