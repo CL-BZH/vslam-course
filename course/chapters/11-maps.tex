@@ -119,14 +119,13 @@ For the point of \cref{ex:stereocov}, $\sigma_h=\frac{0.8\cdot4}{55}\cdot0.3=
 $\sigma_\parallel=8.73\sqrt{1.29-0.04}=9.8$\,cm, the other two together:
 $\sqrt{4.36^2+8.73^2}=9.8$.
 
-{\tcbset{breakable/.style={}}% keep this small box on one page
-\begin{inwords}
+\begin{inwords}[unbreakable]
 Seen from 80\,cm above, the ground is viewed at a grazing angle: the
 ray to a point 4\,m away descends only $h_c/Z=0.2$ per metre of depth. A
 depth error slides the point along that ray, so it moves mostly
 \emph{horizontally} (\cref{fig:grounderr}). The height error grows like $Z$ and
 stays small; the horizontal error grows like $Z^2$ and is what limits the map.
-\end{inwords}}
+\end{inwords}
 
 \begin{figure}[ht]
 \noindent
@@ -720,8 +719,7 @@ that the conservative planner grid leaves uncut is the job of a second,
 finer pass along the boundary, the way a person mows the edge after the
 rows.
 
-{\tcbset{breakable/.style={}}% keep this small box on one page
-\begin{mower}
+\begin{mower}[unbreakable]
 Three consequences for the mower. First, the obstacle threshold of
 15\,cm should come from the machine, not from this chapter: the deck's
 ground clearance and the height of anything the blade must not touch
@@ -733,7 +731,7 @@ map, with a bumper and an emergency stop below that. Third, the map is
 anchored to keyframes, so a loop closure or the RTK-GNSS correction of
 Chapter~\ref{ch:wheels} improves the map without a new observation, by
 re-fusion.
-\end{mower}}
+\end{mower}
 
 \begin{practice}[\code{vslam/scene.py}, \code{vslam/maps.py},
   \code{examples/ch11\_maps.py}, \code{notebooks/ch11\_maps.ipynb}]
