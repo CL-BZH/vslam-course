@@ -633,7 +633,7 @@ def align_gravity_velocity(Rs: list[np.ndarray], ps: list[np.ndarray],
                            ) -> tuple[np.ndarray, np.ndarray]:
     """Gravity (in the frame of the poses) and keyframe velocities from
     known poses and preintegrated measurements, by linear least squares
-    on Theorem 12.7 (Proposition 13.8). Returns (g, v (n, 3))."""
+    on Theorem 12.12 (Proposition 13.8). Returns (g, v (n, 3))."""
     n = len(Rs)
     rows, rhs = [], []
     nv = 3 * n

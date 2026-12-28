@@ -247,8 +247,8 @@ class Preintegration:
 
     def integrate(self, w_meas: np.ndarray, a_meas: np.ndarray,
                   dt: float) -> None:
-        """Add one sample (Theorem 12.7 for the measurements,
-        Proposition 12.8 for the covariance, Proposition 12.9 for the
+        """Add one sample (Theorem 12.12 for the measurements,
+        Proposition 12.13 for the covariance, Proposition 12.15 for the
         bias Jacobians). Order matters: everything uses the values at k
         before they are updated to k + 1."""
         w = w_meas - self.bg
@@ -306,7 +306,7 @@ class Preintegration:
     # ------------------------------------------------------------ predict
     def predict(self, s: NavState, bg=None, ba=None,
                 g: np.ndarray = GRAVITY) -> NavState:
-        """State at j from the state at i (Theorem 12.7)."""
+        """State at j from the state at i (Theorem 12.12)."""
         bg = self.bg if bg is None else bg
         ba = self.ba if ba is None else ba
         dR, dv, dp = self.corrected(bg, ba)
@@ -317,7 +317,7 @@ class Preintegration:
     # ------------------------------------------------------------ factor
     def residual(self, si: NavState, sj: NavState, bg: np.ndarray,
                  ba: np.ndarray, g: np.ndarray = GRAVITY) -> np.ndarray:
-        """r = (r_R, r_v, r_p) of the IMU factor (Definition 12.10)."""
+        """r = (r_R, r_v, r_p) of the IMU factor (Definition 12.17)."""
         dR, dv, dp = self.corrected(bg, ba)
         T = self.dt
         Ri = si.R
@@ -331,7 +331,7 @@ class Preintegration:
                   ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Jacobians of the residual (9) with respect to the perturbations
         of state i (dphi, dv, dp: 9), state j (9) and the biases at i
-        (dbg, dba: 6) (Proposition 12.11)."""
+        (dbg, dba: 6) (Proposition 12.19)."""
         T = self.dt
         Ri, Rj = si.R, sj.R
         r = self.residual(si, sj, bg, ba, g)

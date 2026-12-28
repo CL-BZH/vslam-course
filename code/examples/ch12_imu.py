@@ -59,7 +59,7 @@ def allan(rng, hours: float = 2.0):
 
 def drift_theory(t, sigma_a, sigma_g, dba=0.0, dbg=0.0):
     """Per horizontal axis: accel white noise, gyro white noise through
-    tilt, and constant bias errors (Proposition 12.6)."""
+    tilt, and constant bias errors (Proposition 12.10)."""
     var = sigma_a ** 2 * t ** 3 / 3 + G ** 2 * sigma_g ** 2 * t ** 5 / 20
     return np.sqrt(var), 0.5 * dba * t ** 2, G * dbg * t ** 3 / 6
 

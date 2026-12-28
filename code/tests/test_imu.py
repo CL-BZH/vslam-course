@@ -146,7 +146,7 @@ def test_allan_deviation_slopes(kind):
 
 def test_samples_are_taken_at_the_middle_of_each_step():
     """imu.simulate stamps sample k at t_k and takes the rate and the
-    specific force at t_k + dt / 2 (Chapter 12, after Lemma 12.5)."""
+    specific force at t_k + dt / 2 (Chapter 12, after Lemma 12.8)."""
     traj = imu.wavy_trajectory()
     data = imu.simulate(traj, 0.1, P, None, t0=2.0, noise=False)
     for k in (0, 7, 19):
@@ -160,7 +160,7 @@ def test_samples_are_taken_at_the_middle_of_each_step():
 def test_discretisation_error_of_the_velocity():
     """With mid-step samples, the velocity error of the first-order
     scheme over [t_i, t_j] is (1/2) dt int R_i^T R w^ f dt (Chapter 12,
-    after Lemma 12.5): the specific force is rotated with the orientation
+    after Lemma 12.8): the specific force is rotated with the orientation
     at the start of each step."""
     from vslam.lie import hat
     traj = imu.lawn_trajectory()

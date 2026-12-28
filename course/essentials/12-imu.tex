@@ -32,9 +32,11 @@ varying biases, and $\vect{\eta}_g,\vect{\eta}_a$ white noise. The
 quantity $R\T(\vect{a}-\vect{g})$ is the \emph{specific force}. The
 biases follow random walks, $\dot{\vect{b}}_g=\vect{\eta}_{bg}$,
 $\dot{\vect{b}}_a=\vect{\eta}_{ba}$, driven by white noise.
-\esswords{an accelerometer measures acceleration \emph{minus gravity}:
-resting on a table it reads $+9.81$\,m/s$^2$ upwards, and in free fall
-it reads zero.}
+\esswords{an accelerometer measures the force per unit mass that holds its
+proof mass, which is acceleration \emph{minus gravity}: resting on a table it
+reads $+9.81$\,m/s$^2$ upwards, and in free fall it reads zero. Tilted by
+$1^\circ$ it reads $0.17$\,m/s$^2$ along its horizontal axis, as if it
+accelerated.}
 \end{essdef}
 
 \esssection{Noise, and how to measure it}
@@ -61,7 +63,9 @@ density $\sigma_a=2.0\times10^{-3}$\,m/s$^2$/$\sqrt{\text{Hz}}$,
 bias random walks $\sigma_{bg}=1.9\times10^{-5}$ and
 $\sigma_{ba}=3.0\times10^{-3}$ (SI units). At 200\,Hz
 the gyroscope's noise per sample is $\sigma_g\sqrt{200}=
-2.4\times10^{-3}$\,rad/s, that is $0.14^\circ$/s.
+2.4\times10^{-3}$\,rad/s, that is $0.14^\circ$/s. The angle integrated over
+one minute has the error $\sigma_g\sqrt{60}=1.3\times10^{-3}$\,rad
+$=0.075^\circ$, at any rate; a bias of $0.05^\circ$/s turns it by $3^\circ$.
 \end{essex}
 
 \begin{essdef}[2]{Allan variance}{def:allan}
@@ -264,6 +268,16 @@ $\frac12\vect{g}\Delta t_{i,j+1}^2$. Gravity is constant in the world
 frame, so pulling it out is exact (\exr{ex:12grav}).
 \end{essproof}
 
+\begin{essex}[2]{Three samples on a line}{ex:preinthand}
+A mower drives straight on level ground; three samples, $0.1$\,s apart, give
+the forward accelerations $1,2,0$\,m/s$^2$. Integrated as if it had started
+from rest at the origin: $\Delta v=0.3$\,m/s and $\Delta p=0.055$\,m. From
+$p_i=0$, $v_i=1$ follows $v_j=1.3$, $p_j=1\times0.3+0.055=0.355$; if the
+optimiser moves $v_i$ to $1.1$, $v_j=1.4$, $p_j=0.385$, without the samples. If
+it subtracts $0.1$\,m/s$^2$ more of bias, $\Delta v$ changes by $-0.1\times0.3$
+and $\Delta p$ by $-\frac12\times0.1\times0.3^2$.
+\end{essex}
+
 \esssection{Noise of the preintegrated measurements, and bias changes}
 
 \begin{essthm}[2]{Three first-order identities on
@@ -393,18 +407,14 @@ $\partial\vect{r}_R/\partial\delta\bphi_j=J_r(\vect{r}_R)^{-1}$. The
 velocity block depends on $\delta\bphi_i$, $\delta\vect{v}_i$,
 $\delta\vect{v}_j$ and the biases of keyframe $i$; the position block on
 $\delta\bphi_i$, $\delta\vect{v}_i$, $\delta\p_i$, $\delta\p_j$ and the
-biases of keyframe $i$. The factor does not depend on $R_j$ through
-$\vect{r}_v$ or $\vect{r}_p$, nor on the biases of keyframe $j$: these
-are linked to the rest only through the next IMU factor and the bias
-factor.
+biases of keyframe $i$. Nothing depends on the biases of keyframe $j$.
 \end{essthm}
 
 \begin{esspitfall}
 \begin{tight}
   \item Gravity is subtracted with the estimated orientation: a tilt
-        error of a fraction of a degree leaves a fraction of
-        $9.81$\,m/s$^2$ in the horizontal acceleration. Through it the
-        gyroscope dominates the drift.
+        error leaves a part of $9.81$\,m/s$^2$ in the horizontal
+        acceleration. Through it the gyroscope dominates the drift.
   \item Reading the white-noise density off the Allan plot at
         $\tau=1$\,s is wrong when the two lines cross near there: for
         the EuRoC accelerometer it gives
@@ -424,19 +434,17 @@ factor.
 
 \begin{essexercises}
 \begin{tight}
-  \item \exr{ex:12units}: convert noise densities between units
-        ($\sigma_g=0.58^\circ/\sqrt{\text{h}}$, $\sigma_a=204\,\mu g/
-        \sqrt{\text{Hz}}$ for the EuRoC IMU), and find the minimum of the
-        Allan deviation, at $\tau^*=15.2$\,s, about $13^\circ$/h for its
-        gyroscope (trains:
+  \item \exr{ex:12units}: convert noise densities between units, and find
+        the minimum of the Allan deviation, at $\tau^*=15.2$\,s, about
+        $13^\circ$/h for the EuRoC gyroscope (trains:
         Proposition~\bk{prop:allanforms}).
   \item \exr{ex:12ramp}: Allan variance of a constant and of a ramp,
         $K^2\tau^2/2$, a line of slope $+1$ (trains:
         Definition~\bk{def:allan}).
   \item \exr{ex:12tilt}: a resting accelerometer gives roll and pitch
         but not yaw, and a horizontal bias $b$ tilts the estimate by
-        about $b/g$, $0.12^\circ$ for $0.02$\,m/s$^2$ (trains: the
-        measurement model; used again in Chapter~\bk{ch:vio}).
+        about $b/g$, $0.12^\circ$ for $0.02$\,m/s$^2$ (trains:
+        Definition~\bk{def:imumodel}).
   \item \exr{ex:12grav}: why gravity is kept out of the preintegrated
         measurements, and why pulling it out is exact (trains:
         Theorem~\bk{thm:preint}).

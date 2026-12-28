@@ -35,12 +35,73 @@ Notation for the whole of Part~IV:
 
 \section{What an IMU measures}
 
-A MEMS IMU contains a three-axis gyroscope and a three-axis
-accelerometer. The accelerometer does not measure acceleration: it
-measures the force per unit mass needed to keep its proof mass in
-place, that is acceleration \emph{minus gravity}. An accelerometer
-resting on a table therefore reads $+9.81$\,m/s$^2$ upwards, and one in
-free fall reads zero.
+A MEMS IMU (micro-electro-mechanical system: the moving parts are etched in
+silicon) contains a three-axis gyroscope, which measures the angular rate of
+the body about its own axes, and a three-axis accelerometer.
+
+The accelerometer does not measure acceleration. Inside its case a small
+\emph{proof mass} is held by springs, and the sensor measures the force per
+unit mass that the springs exert on it. This mass moves with the case, with
+the acceleration $\vect{a}$; the forces on it are that of the springs and its
+weight, which is $\vect{g}$ per unit mass. Newton's law says that they add up
+to $\vect{a}$; therefore the springs exert $\vect{a}-\vect{g}$, acceleration
+\emph{minus gravity}. On a table nothing moves, but the springs must carry the
+mass: the reading is $+9.81$\,m/s$^2$ upwards. In free fall the case falls as
+fast as the mass, the springs carry nothing, and the reading is zero
+(\cref{fig:proofmass}).
+
+\begin{figure}[ht]
+\newcommand{\imucase}{% the case, the springs and the mass
+  \draw[thick,black!70] (-0.85,-0.85) rectangle (0.85,0.85);
+  \foreach \r in {0,90,180,270} \draw[black!45,rotate=\r] (0.2,0) -- (0.3,0)
+    -- (0.35,0.09) -- (0.45,-0.09) -- (0.55,0.09) -- (0.65,-0.09)
+    -- (0.7,0) -- (0.85,0);
+  \draw[fill=black!15] (-0.2,-0.2) rectangle (0.2,0.2);}
+\newcommand{\imuweight}{\draw[->,very thick,defblue] (0,0) -- (0,-1.35)
+  node[right] {$\vect{g}$};}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \begin{scope}
+    \imucase\imuweight
+    \draw[->,very thick,thmred] (0,0) -- (0,1.35);
+    \node at (0,2.3) {at rest};
+    \node[thmred] at (0,1.75) {$(0,0,9.81)$};
+  \end{scope}
+  \begin{scope}[xshift=4.35cm]
+    \imucase\imuweight
+    \node at (0,2.3) {free fall};
+    \node[thmred] at (0,1.75) {$(0,0,0)$};
+  \end{scope}
+  \begin{scope}[xshift=8.7cm]
+    \imucase\imuweight
+    \draw[->,very thick,thmred] (0,0) -- (0.275,1.35);
+    \draw[->,thick] (0.95,0) -- (1.35,0) node[above] {$\vect{a}$};
+    \node at (0,2.3) {speeding up at 2\,m/s$^2$};
+    \node[thmred] at (0,1.75) {$(2,0,9.81)$};
+  \end{scope}
+  \begin{scope}[xshift=13.15cm]
+    \begin{scope}[rotate=10]
+      \imucase
+      \draw[->,black!60] (0.85,0) -- (1.4,0) node[above] {$x_B$};
+    \end{scope}
+    \imuweight
+    \draw[->,very thick,thmred] (0,0) -- (0,1.35);
+    \node at (0,2.3) {at rest, nose up by $10^\circ$};
+    \node[thmred] at (0,1.75) {$(1.70,0,9.66)$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Inside an accelerometer, seen from the side: the proof mass (grey),
+its springs, its weight per unit mass $\vect{g}$ (blue) and the force per unit
+mass of the springs (red), which is what the sensor measures. In red above each
+case: the reading in m/s$^2$ along the axes $(x,y,z)$ of the body. The arrows
+are to scale, except the acceleration $\vect{a}$.}
+\label{fig:proofmass}
+\end{figure}
+
+The sensor turns with the body, so the three numbers that it returns are the
+components of $\vect{a}-\vect{g}$ along the axes of the body, $R\T(\vect{a}-
+\vect{g})$. Two errors are added: a \emph{bias}, the value that the sensor
+shows when it should show zero, and noise.
 
 \begin{definition}{IMU measurement model}{imumodel}
 At time $t$ the IMU returns
@@ -56,6 +117,30 @@ biases follow random walks, $\dot{\vect{b}}_g=\vect{\eta}_{bg}$,
 $\dot{\vect{b}}_a=\vect{\eta}_{ba}$.
 \end{definition}
 
+\begin{example}{What the IMU of a mower reads}{imureads}
+Leave out biases and noise.
+
+\smallskip
+\emph{A steady turn to the left} at $1$\,m/s with the radius $2$\,m, on level
+ground. The gyroscope reads $\bomega=(0,0,0.5)$\,rad/s, since $1/2=0.5$. The
+acceleration points to the centre of the circle, to the left of the mower:
+$1^2/2=0.5$\,m/s$^2$. The accelerometer reads $(0,0.5,9.81)$\,m/s$^2$.
+
+\smallskip
+\emph{Standing on a slope}, nose up by $10^\circ$. The vertical $\vect{e}_z$
+has the components $(\sin10^\circ,0,\cos10^\circ)$ in the body frame, so the
+reading is $9.81\,R\T\vect{e}_z=(1.70,0,9.66)$\,m/s$^2$.
+
+\smallskip
+\emph{What can be confused.} On level ground, a mower that speeds up at
+$1.70$\,m/s$^2$ has the same first component, and only $0.15$\,m/s$^2$ of
+difference in the third. For small angles even this difference disappears: a
+tilt of $1^\circ$ gives $9.81\sin1^\circ=0.17$\,m/s$^2$ along $x$, and changes
+the $z$ component by $0.0015$\,m/s$^2$ only. An accelerometer alone cannot
+tell a tilt from an acceleration, nor from a bias of $0.17$\,m/s$^2$. This
+will come back in all of Part~IV.
+\end{example}
+
 The model leaves out the rotation of the Earth. The gyroscope measures it
 too, but its rate $\Omega=7.3\times10^{-5}$\,rad/s ($15^\circ$/h) is far
 below the bias of a consumer MEMS gyroscope at switch-on, which is of the
@@ -67,8 +152,10 @@ norm of $\vect{g}$ itself goes from 9.78\,m/s$^2$ at the equator to
 9.83\,m/s$^2$ at the poles; the difference with the value used would pass
 for a bias of the accelerometer.
 
-The model also leaves out scale factors, misalignment between axes,
-sensitivity of the gyroscope to acceleration, and the dependence of
+The model also leaves out scale factors (a sensor that returns $1.01$ times
+the true value), misalignment between axes (axes that are not exactly
+perpendicular, or not those of the body), sensitivity of the gyroscope to
+acceleration, and the dependence of
 everything on temperature. The first two are measured by a calibration,
 in the factory or on the bench, in which the sensor is turned into known
 orientations and at known rates; a recording at rest, such as the one of
@@ -79,12 +166,21 @@ Chapter~13's business.
 
 \section{Noise, and how to measure it}
 
-White noise in continuous time has infinite variance. What is specified
-is its \emph{density} $\sigma$, such that its integral over an interval
-of length $\Delta t$ has variance $\sigma^2\Delta t$. Gyroscope densities
-are given in rad/s/$\sqrt{\text{Hz}}$ (or as an \emph{angle random walk}
-in $^\circ/\sqrt{\text{h}}$), accelerometer densities in
-m/s$^2$/$\sqrt{\text{Hz}}$ (or $\mu g/\sqrt{\text{Hz}}$).
+The readings of a gyroscope are summed to give an angle. What matters is
+therefore not the error of one reading but the error of the sum after a given
+time. When the errors are independent, the \emph{variance} of the sum is
+proportional to the number of terms, that is, to the time. This is what the
+\emph{density} $\sigma$ of a white noise specifies: the integral of the noise
+over an interval of length $\Delta t$ has variance $\sigma^2\Delta t$. (The
+noise at one instant is not specified: white noise in continuous time has
+infinite variance.)
+
+The unit follows. For a gyroscope the integral is an angle, $\sigma^2\Delta t$
+is in rad$^2$, and $\sigma$ in rad/$\sqrt{\text{s}}$. Datasheets write the
+same unit rad/s/$\sqrt{\text{Hz}}$, since $1\,\text{Hz}=1/\text{s}$; or they
+give $\sigma$ in $^\circ/\sqrt{\text{h}}$ and call it \emph{angle random walk}.
+Accelerometer densities are in m/s$^2$/$\sqrt{\text{Hz}}$ (or $\mu g/
+\sqrt{\text{Hz}}$).
 
 \begin{proposition}{Discrete-time noise}{discnoise}
 A sensor whose output is white noise of density $\sigma$, averaged over a
@@ -110,14 +206,34 @@ random walk $\sigma_bW$ changes by $\sigma_b(W(t+\Delta t)-W(t))$, of
 variance $\sigma_b^2\Delta t$.
 \end{proof}
 
-At 200\,Hz, the gyroscope of the EuRoC dataset (an ADIS16448, density
-$1.7\times10^{-4}$\,rad/s/$\sqrt{\text{Hz}}$) has per-sample noise of
-$2.4\times10^{-3}$\,rad/s, $0.14^\circ$/s. The noise of a sample
-depends on the rate; the density does not, which is why datasheets give
-the density.
+\begin{example}{From the datasheet to the angle after one minute}{density}
+The gyroscope of the EuRoC dataset (an ADIS16448) has the density $\sigma=
+1.7\times10^{-4}$\,rad/s/$\sqrt{\text{Hz}}$. We read it at 200\,Hz, $\Delta t=
+0.005$\,s, and integrate for one minute, $12000$ samples.
+\begin{itemize}[nosep]
+\item One sample has the error $\sigma/\sqrt{\Delta t}=\sigma\sqrt{200}=
+  2.4\times10^{-3}$\,rad/s, that is $0.14^\circ$/s.
+\item It adds to the angle the error $2.4\times10^{-3}\times0.005=1.2\times
+  10^{-5}$\,rad.
+\item The $12000$ errors are independent, so the angle has the error
+  $\sqrt{12000}\times1.2\times10^{-5}=1.3\times10^{-3}$\,rad $=0.075^\circ$.
+\end{itemize}
+The definition of the density gives this in one step: $\sigma\sqrt{60}=1.3
+\times10^{-3}$\,rad. At 100\,Hz each sample has less noise, $\sigma\sqrt{100}=
+1.7\times10^{-3}$\,rad/s, but the angle after one minute has the same error.
+The noise of a sample depends on the rate; the density does not, which is why
+datasheets give the density.
 
-How are $\sigma$ and $\sigma_b$ measured? Leave the IMU still for a few
-hours and compute its \emph{Allan variance}.
+A bias does not average out. A gyroscope bias of $0.05^\circ$/s that nobody
+subtracts turns the estimate by $0.05\times60=3^\circ$ in the same minute,
+forty times the effect of the noise.
+\end{example}
+
+How are $\sigma$ and $\sigma_b$ measured? Leave the IMU still for a few hours.
+The mean of the readings over a time $\tau$ estimates the bias, and the longer
+$\tau$, the smaller the effect of the white noise on it; but a bias that walks
+has time to change. The question is thus: by how much does the mean over
+$\tau$ change from one interval to the next?
 
 \begin{definition}{Allan variance}{allan}
 Let $y(t)$ be a sensor output and $\bar y_k(\tau)=\frac1\tau
@@ -130,9 +246,65 @@ intervals of length $\tau$. The Allan variance is
 and $\sigma_A(\tau)$ the Allan deviation.
 \end{definition}
 
-Differencing successive averages removes any constant value, so a
-constant bias does not contribute. Each noise process leaves its own
-signature as a function of $\tau$.
+Differencing successive averages removes any constant value, so a constant bias
+does not contribute. The factor $\frac12$ is there because the difference of
+two independent averages has twice the variance of one of them. In practice the
+expectation is replaced by the mean over all the pairs of successive intervals
+of the recording.
+
+\begin{example}{Allan variance of eight readings}{allanhand}
+A sensor at rest gives one reading per second (\cref{fig:allanhand}, left):
+\[
+2,\ 4,\ 3,\ 5,\ 3,\ 1,\ 4,\ 2.
+\]
+For $\tau=1$\,s the averages are the readings, and the seven differences are
+$2,-1,2,-2,-2,3,-2$. For $\tau=2$\,s the averages of the pairs are
+$3,4,2,3$, and for $\tau=4$\,s those of the two halves are $3.5$ and $2.5$:
+\[
+\sigma_A^2(1)=\tfrac12\cdot\tfrac{4+1+4+4+4+9+4}7=2.1,\qquad
+\sigma_A^2(2)=\tfrac12\cdot\tfrac{1+4+1}3=1,\qquad
+\sigma_A^2(4)=\tfrac12\cdot1=0.5 .
+\]
+Twice the averaging time, half the variance: these readings fluctuate about a
+constant. Now let the sensor drift and give $1,2,\dots,8$ (right). The
+successive averages differ by $1$ for $\tau=1$, by $2$ for $\tau=2$ and by $4$
+for $\tau=4$, so $\sigma_A^2=0.5$, $2$ and $8$: averaging longer makes it
+worse.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\allanaxes}{%
+  \draw[->,black!60] (0,0) -- (6.9,0);
+  \node[black!60] at (6.9,-0.3) {time [s]};
+  \draw[->,black!60] (0,0) -- (0,3.4) node[right] {reading};
+  \foreach \k in {0,2,...,8} \draw[black!60] (0.75*\k,0) -- ++(0,-0.08)
+    node[below=-1pt,font=\footnotesize] {$\k$};}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,y=0.36cm]
+  \begin{scope}[y=1cm]\allanaxes\end{scope}
+  \foreach \a/\b in {0/3.5,4/2.5} \draw[line width=5pt,propamber!40]
+    (0.75*\a,\b) -- ++(3,0);
+  \foreach \a/\b in {0/3,2/4,4/2,6/3} \draw[very thick,defblue]
+    (0.75*\a,\b) -- ++(1.5,0);
+  \foreach \v [count=\k] in {2,4,3,5,3,1,4,2}
+    \fill (0.75*\k-0.375,\v) circle (1.8pt);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,y=0.36cm]
+  \begin{scope}[y=1cm]\allanaxes\end{scope}
+  \foreach \a/\b in {0/2.5,4/6.5} \draw[line width=5pt,propamber!40]
+    (0.75*\a,\b) -- ++(3,0);
+  \foreach \a/\b in {0/1.5,2/3.5,4/5.5,6/7.5} \draw[very thick,defblue]
+    (0.75*\a,\b) -- ++(1.5,0);
+  \foreach \k in {1,...,8} \fill (0.75*\k-0.375,\k) circle (1.8pt);
+\end{tikzpicture}
+\caption{The readings of \cref{ex:allanhand} (dots), with their averages over
+$\tau=2$\,s (blue) and $\tau=4$\,s (amber, wide). Left: a sensor that
+fluctuates; the averages come closer together when $\tau$ grows. Right: a
+sensor that drifts; they move apart.}
+\label{fig:allanhand}
+\end{figure}
+
+Each noise process thus leaves its own signature as a function of $\tau$.
 
 \begin{proposition}{Allan variance of white noise and of a random
 walk}{allanforms}
@@ -180,7 +352,8 @@ On a log--log plot of $\sigma_A$, white noise is a line of slope
 $-\frac12$ that passes through $\sigma$ at $\tau=1$\,s, and a bias random
 walk is a line of slope $+\frac12$ that passes through $\sigma_b$ at
 $\tau=3$\,s. Real sensors also show a flat region between the two, the
-\emph{bias instability}, caused by flicker noise that no finite set of
+\emph{bias instability}, caused by flicker noise (a noise whose power per
+hertz is inversely proportional to the frequency), which no finite set of
 white and random-walk terms reproduces exactly. Our model has no such
 term, and filters and optimisers usually do not model it either; it is
 absorbed by inflating $\sigma_b$.
@@ -247,26 +420,64 @@ being a rotation and so invertible, and $\frac{d}{ds}R_1^{-1}=-R_1^{-1}
 \]
 so $R_2R_1^{-1}$ keeps its initial value $I$. For the velocity,
 $\vect{a}(s)=R(s)\vect{f}+\vect{g}$ and $R(s)=R(t)+O(s-t)$, so
-$\int_t^{t+\Delta t}\vect{a}=\vect{a}(t)\Delta t+O(\Delta t^2)$; the
-position is the same with one more integration.
+$\int_t^{t+\Delta t}\vect{a}(s)\,ds=\vect{a}(t)\Delta t+O(\Delta t^2)$. Hence
+$\vect{v}(s)=\vect{v}+\vect{a}(t)(s-t)+O(\Delta t^2)$ on the interval, and one
+more integration gives $\p(t+\Delta t)=\p+\vect{v}\Delta t+\frac12\vect{a}(t)
+\Delta t^2+O(\Delta t^3)$.
 \end{proof}
 
+\begin{example}{Two steps in a turn}{stephand}
+The mower of \cref{ex:imureads} turns to the left at $1$\,m/s: at every step
+$\bomega=(0,0,0.5)$\,rad/s and $\vect{f}=(0,0.5,9.81)$\,m/s$^2$. It starts at
+the origin, with $R=I$ and $\vect{v}=(1,0,0)$. We take $\Delta t=0.1$\,s, much
+too long in practice, to see what happens.
+
+\smallskip
+\emph{First step.} $\vect{a}=\vect{f}+\vect{g}=(0,0.5,0)$: gravity removes the
+$9.81$. Hence
+\[
+\p=(0.1,\,\tfrac12\times0.5\times0.01,\,0)=(0.1,\,0.0025,\,0),\qquad
+\vect{v}=(1,\,0.05,\,0),
+\]
+and $R$ becomes the rotation $R_z(0.05)$ by $0.05$\,rad about $z$.
+
+\smallskip
+\emph{Second step.} The specific force is the same in the body, but the body
+has turned: $\vect{a}=R_z(0.05)\vect{f}+\vect{g}=(-0.5\sin0.05,\,0.5\cos0.05,
+\,0)=(-0.0250,\,0.4994,\,0)$. Hence
+\[
+\p=(0.19988,\,0.01000,\,0),\qquad\vect{v}=(0.9975,\,0.0999,\,0),
+\]
+and $R=R_z(0.1)$.
+
+\smallskip
+\emph{Compare with the circle}, of radius $2$\,m. After $0.2$\,s the true
+state is $\p=(2\sin0.1,\,2-2\cos0.1,\,0)=(0.19967,\,0.00999,\,0)$ and
+$\vect{v}=(\cos0.1,\,\sin0.1,\,0)=(0.9950,\,0.0998,\,0)$. The rotation is
+exact. The velocity is wrong by $0.0025$\,m/s along $x$: during each step the
+force turns with the body, and the scheme keeps the direction that it had at
+the beginning.
+\end{example}
+
 Over $n=T/\Delta t$ steps the errors of order $\Delta t^2$ add up to an
-error of order $\Delta t$: the scheme is first order. How large the
-error is depends on when the samples are taken. In our simulator
-(\code{imu.simulate}) each sample is the value at the middle of its
+error of order $\Delta t$: the scheme is first order. The error of the
+velocity can be predicted. It depends on when the samples are taken. In our
+simulator (\code{imu.simulate}) each sample is the value at the middle of its
 step, which differs from the mean value over the step by $O(\Delta t^2)$
 only. The scheme nevertheless
 rotates the specific force with the orientation at the start of the
 step, and $R(t+\frac12\Delta t)\approx R(t)(I+\frac12\Delta t\,\hatop{
 \bomega})$, so each step leaves out $\frac12\Delta t\,R\,\hatop{\bomega}
 \vect{f}\,\Delta t$. Over an interval $[t_i,t_j]$ the velocity error, in
-the frame of the body at $t_i$, is therefore about
+the frame of the body at $t_i$, is therefore about (true minus integrated)
 \[
 \tfrac12\Delta t\int_{t_i}^{t_j}R(t_i)\T R(t)\,\hatop{\bomega(t)}\,
-\vect{f}(t)\,dt ,
+\vect{f}(t)\,dt .
 \]
-which at 200\,Hz on a mower is
+In \cref{ex:stephand}, $\hatop{\bomega}\vect{f}=(-0.25,0,0)$ and the interval
+lasts $0.2$\,s, too short for $R(t)$ to matter: the formula gives $\frac12
+\times0.1\times0.2\times(-0.25)=-0.0025$\,m/s, the error found there. At
+200\,Hz on a mower this error is
 comparable to the noise (\cref{fig:imubias}, right). Higher-order
 schemes exist (midpoint integration, which the code of VINS-Mono uses, or
 closed-form preintegration); this one is the scheme of Forster
@@ -294,7 +505,11 @@ $x$ (integrated minus true) is
 \end{proposition}
 
 \begin{proof}
-Let $\delta\theta$ be the error of the integrated rotation about $y$:
+We first write the differential equations of the errors, then integrate them
+twice, and finally compute what the biases and the two noises contribute.
+
+\emph{The equations.} Let $\delta\theta$ be the error of the integrated
+rotation about $y$:
 with $\vect{e}_y=(0,1,0)$, the integration holds $\Exp(\delta\theta\,
 \vect{e}_y)$ where the truth is $I$. The rate it integrates about $y$
 is the measured one minus the
@@ -311,7 +526,9 @@ order the $x$ component of the result is
 where the true acceleration is zero: a tilt error projects gravity onto
 the horizontal. The errors therefore obey $\delta\dot\theta=\delta b_g+
 \eta_g$ and $\delta\ddot p=g\,\delta\theta+\delta b_a+\eta_a$, all
-starting at zero. Write the noises as $\eta_g=\sigma_g\dot W_g$ and
+starting at zero.
+
+\emph{Integration.} Write the noises as $\eta_g=\sigma_g\dot W_g$ and
 $\eta_a=\sigma_a\dot W_a$ with independent standard Wiener processes
 $W_g$, $W_a$, as in the proof of \cref{prop:discnoise}. Then $\delta
 \theta(s)=\delta b_g\,s+\sigma_gW_g(s)$ and the velocity error is
@@ -322,9 +539,11 @@ Integrating once more, and using $\int_0^t\!\int_0^sh(u)\,du\,ds=
 \delta p(t)=\int_0^t(t-s)\,g\,\delta\theta(s)\,ds+\tfrac12\delta b_a
 t^2+\sigma_a\int_0^tW_a(s)\,ds .
 \]
-The deterministic part of the first term is $g\,\delta b_g\int_0^t(t-s)
-s\,ds=g\,\delta b_g\bigl(\frac{t^3}2-\frac{t^3}3\bigr)=g\,\delta b_g
-t^3/6$. The accelerometer noise gives $\sigma_a\int_0^tW_a(s)\,ds$, of
+
+\emph{Contributions.} The deterministic part of the first term is
+$g\,\delta b_g\int_0^t(t-s)s\,ds=g\,\delta b_g\bigl(\frac{t^3}2-
+\frac{t^3}3\bigr)=g\,\delta b_gt^3/6$.
+The accelerometer noise gives $\sigma_a\int_0^tW_a(s)\,ds$, of
 mean zero and variance $\sigma_a^2\int_0^t\!\int_0^t\min(s,u)\,du\,ds=
 2\sigma_a^2\int_0^t\!\int_0^su\,du\,ds=\sigma_a^2t^3/3$. The gyroscope
 noise gives $g\,\sigma_g\int_0^t(t-s)W_g(s)\,ds$, of mean zero and
@@ -363,8 +582,11 @@ noise alone costs \cnum{ch12noiseten}\,cm after 10\,s and
 \cnum{ch12noisethirty}\,m after 30\,s; a gyro bias error of
 $0.05^\circ$/s, small next to the turn-on bias of a consumer gyroscope,
 costs \cnum{ch12gyroten}\,m after 10\,s and \cnum{ch12gyrothirty}\,m after
-30\,s. An IMU alone cannot localise a mower. Over the 0.1--0.5\,s between two
-keyframes, though, it is excellent, and that is how it will be used.
+30\,s. (After 10\,s it has tilted the estimate by $0.5^\circ=0.0087$\,rad,
+which lets $9.81\times0.0087=0.086$\,m/s$^2$ of gravity into the horizontal
+acceleration.) An IMU alone cannot localise a mower. Over the
+0.1--0.5\,s between two keyframes, though, it is excellent, and that is how it
+will be used.
 \end{inwords}
 
 \section{Preintegration}
@@ -376,7 +598,47 @@ become one factor linking the two states. Integrating them in the world
 frame would need $R_i$ and $\vect{v}_i$, so every iteration that moves
 $R_i$ would require integrating them again. Preintegration removes this
 dependence by integrating in the frame of keyframe $i$ and pulling
-gravity out.
+gravity out. The idea is already complete in one dimension.
+
+\begin{example}{Three samples on a line}{preinthand}
+A mower drives straight on level ground, without rotation. Three samples,
+$0.1$\,s apart, give the forward accelerations $1$, $2$ and $0$\,m/s$^2$. We
+integrate them \emph{as if the mower had started at rest at the origin}:
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+after sample & 0 & 1 & 2 & 3\\
+\midrule
+$\Delta v$ [m/s] & $0$ & $0.1$ & $0.3$ & $0.3$\\
+$\Delta p$ [m] & $0$ & $0.005$ & $0.005+0.010+0.010=0.025$ &
+  $0.025+0.030+0=0.055$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(each position adds $\Delta v\,\Delta t+\frac12a\Delta t^2$, with the $\Delta
+v$ of the column before). Now let the true start be $p_i=0$, $v_i=1$\,m/s.
+Then
+\[
+v_j=v_i+\Delta v=1.3\text{\,m/s},\qquad
+p_j=p_i+v_i\times0.3+\Delta p=0.3+0.055=0.355\text{\,m}.
+\]
+
+\smallskip
+\emph{The optimiser changes $v_i$} to $1.1$\,m/s: $v_j=1.4$ and $p_j=0.33+
+0.055=0.385$. The samples are not needed again; the two numbers $0.3$ and
+$0.055$ carry all that they said.
+
+\smallskip
+\emph{The optimiser changes the bias} and subtracts $0.1$\,m/s$^2$ more from
+every sample. Now the two numbers change, but in a known way: $\Delta v$ by
+$-0.1\times0.3=-0.03$ and $\Delta p$ by $-\frac12\times0.1\times0.3^2=
+-0.0045$. They become $0.27$ and $0.0505$, again without the samples.
+\end{example}
+
+In three dimensions two things are added. The samples are vectors of a body
+that turns, so each one is first turned into the axes of keyframe $i$; and
+they contain $-\vect{g}$, whose direction in these axes depends on the state
+$R_i$ and must be left aside.
 
 \begin{theorem}{Preintegrated measurements}{preint}
 Let samples $k=i,\dots,j-1$ have period $\Delta t$, let $\Delta t_{ij}=
@@ -440,10 +702,56 @@ the measurements should be for given states:
 \Delta\p_{ij}=R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t_{ij}-\tfrac12
 \vect{g}\Delta t_{ij}^2\bigr).
 \end{equation}
-This is the measurement model of the IMU factor. What remains is its
-uncertainty, and what happens when the biases change.
+This is the measurement model of the IMU factor.
+
+\Cref{eq:preintrel} has a simple picture (\cref{fig:freefall}). A body
+released at keyframe $i$ with the velocity $\vect{v}_i$, on which no spring
+and no wheel acts, falls freely and is at $\p_i+\vect{v}_i\Delta t_{ij}+
+\frac12\vect{g}\Delta t_{ij}^2$ at the time of keyframe $j$. The vector
+$R_i\Delta\p_{ij}$ goes from there to the true position: it is what all the
+forces other than gravity have done, and these are exactly the forces that the
+accelerometer feels. In particular $\Delta\p_{ij}$ is \emph{not} the
+displacement of the body, and $\Delta\vect{v}_{ij}$ is not its change of
+velocity. For a mower at rest, after $0.3$\,s, $\Delta\vect{v}_{ij}=(0,0,9.81
+\times0.3)=(0,0,2.94)$\,m/s and $\Delta\p_{ij}=(0,0,0.44)$\,m, which gravity
+brings back to zero in \eqref{eq:preintrel}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,x=3.7cm,y=3.7cm]
+  % dt = 0.5 s, v = 1.6 m/s, a = 1 m/s^2: 0.8, -1.226, (0.125, 1.226)
+  \draw[black!45] (-0.3,0) -- (1.6,0);
+  \draw[densely dashed,black!60] plot[domain=0:0.5,samples=30]
+    ({1.6*\x},{-4.905*\x*\x});
+  \draw[->,very thick,defblue] (0,0) -- node[above] {$\vect{v}_i\Delta t_{ij}$}
+    (0.79,0);
+  \draw[->,very thick,propamber] (0.8,-0.01) --
+    node[left,pos=0.25] {$\tfrac12\vect{g}\Delta t_{ij}^2$} (0.8,-1.21);
+  \draw[->,very thick,thmred] (0.8,-1.226) -- node[right]
+    {$R_i\,\Delta\p_{ij}$} (0.922,-0.03);
+  \fill (0,0) circle (1.8pt) node[above] {$\p_i$};
+  \fill (0.925,0) circle (1.8pt) node[above right] {$\p_j$};
+  \node[black!70,align=left] at (0.12,-0.75) {free fall from\\ keyframe $i$};
+\end{tikzpicture}
+\caption{The position in \eqref{eq:preintrel}, seen from the side, for a mower
+that drives on level ground at $1.6$\,m/s and speeds up at $1$\,m/s$^2$ during
+$\Delta t_{ij}=0.5$\,s. The first two terms after $\p_i$ (blue, amber) follow
+from the state and from gravity: $0.80$\,m forward and $1.23$\,m down. The
+third one (red), $0.125$\,m forward and $1.23$\,m up, comes from the samples.}
+\label{fig:freefall}
+\end{figure}
+
+What remains is the uncertainty of this measurement, and what happens when the
+biases change.
 
 \section{The noise of preintegrated measurements}
+
+The samples are noisy, so the preintegrated quantities have an error, and the
+factor needs its covariance. The error of the sum is not a simple sum of
+errors: an early error of the gyroscope turns all the later accelerations, and
+an early error of the velocity grows into the position. We therefore follow the
+error from one sample to the next, as the prediction step of a Kalman filter
+does.
 
 Three first-order identities on $\SO3$ do all the work. For small
 $\vect{x}$, $\vect{y}$:
@@ -512,19 +820,27 @@ noise-free factor $\Exp(\mathring\bomega_k\Delta t)$ is
 \[
 \Exp(\tilde{\vect{w}}_k-\vect\eta_{g,k}\Delta t)\approx
 \Exp(\tilde{\vect{w}}_k)\Exp(-J_r^k\vect\eta_{g,k}\Delta t).
-\] Write
-$\vect{x}_k=J_r^k\vect\eta_{g,k}\Delta t$. Then
+\]
+Write $\vect{x}_k=J_r^k\vect\eta_{g,k}\Delta t$. Then
 \[
 \Delta R_{i,j+1}=\Delta R_{ij}\Exp(\tilde{\vect{w}}_j)\Exp(-\vect{x}_j)
 =\Delta\tilde R_{ij}\Exp(-\delta\bphi_{ij})\Delta\tilde R_{j,j+1}
 \Exp(-\vect{x}_j),
 \]
-using \eqref{eq:preinterr} for $j$. Moving $\Delta\tilde R_{j,j+1}$ to
-the left with the second identity and merging with the third,
-$\Delta R_{i,j+1}\approx\Delta\tilde R_{i,j+1}\Exp\bigl(-(\Delta\tilde
-R_{j,j+1}\T\delta\bphi_{ij}+\vect{x}_j)\bigr)$, so
-$\delta\bphi_{i,j+1}=\Delta\tilde R_{j,j+1}\T\delta\bphi_{ij}+J_r^j
-\vect\eta_{g,j}\Delta t$.
+using \eqref{eq:preinterr} for $j$. Move $\Delta\tilde R_{j,j+1}$ to
+the left with the second identity, then merge the two small rotations with the
+third:
+\[
+\begin{aligned}
+\Delta R_{i,j+1}&=\Delta\tilde R_{ij}\,\Delta\tilde R_{j,j+1}\,\Exp\bigl(
+-\Delta\tilde R_{j,j+1}\T\delta\bphi_{ij}\bigr)\Exp(-\vect{x}_j)\\
+&\approx\Delta\tilde R_{i,j+1}\Exp\bigl(-(\Delta\tilde
+R_{j,j+1}\T\delta\bphi_{ij}+\vect{x}_j)\bigr).
+\end{aligned}
+\]
+By \eqref{eq:preinterr} for $j+1$, $\Delta R_{i,j+1}=\Delta\tilde R_{i,j+1}
+\Exp(-\delta\bphi_{i,j+1})$; therefore $\delta\bphi_{i,j+1}=\Delta\tilde
+R_{j,j+1}\T\delta\bphi_{ij}+J_r^j\vect\eta_{g,j}\Delta t$.
 
 \emph{Velocity.} The noise-free increment is
 \[
@@ -563,6 +879,53 @@ These three lines are $A_j\vect{e}_{ij}+B_j\vect{n}_j$. The noise
 $\vect{n}_j$ is independent of $\vect{e}_{ij}$, which depends on earlier
 samples only, so the covariance propagates as stated.
 \end{proof}
+
+Each block of \eqref{eq:preintAB} says how one error feeds another during one
+sample.
+\begin{itemize}[nosep]
+\item $\Delta\tilde R_{j,j+1}\T$: the rotation error is written in the body
+  frame, and this frame has turned; the error is the same vector in the new
+  axes.
+\item $-\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t$: a rotation error
+  turns the specific force, mostly the $9.81$\,m/s$^2$ that hold the mower up.
+  An error of $0.001$\,rad adds $0.001\times9.81\times0.005=4.9\times10^{-5}$\,
+  m/s to the velocity error with every sample at 200\,Hz.
+\item $I\Delta t$: a velocity error moves the position.
+\item $B_j$: the noise of the new sample. The gyroscope's enters the rotation
+  only, the accelerometer's the velocity and the position.
+\end{itemize}
+
+\begin{example}{Two noisy samples on a line}{covhand}
+Let us see the recursion at work on the mower of \cref{ex:preinthand}: no
+rotation, and noise on the forward accelerations only. The error is
+$(\delta v,\delta p)$ and the blocks are numbers:
+\[
+A=\begin{pmatrix}1&0\\\Delta t&1\end{pmatrix},\qquad
+B=\begin{pmatrix}\Delta t\\\frac12\Delta t^2\end{pmatrix},\qquad
+\sigma_1^2=\frac{\sigma_a^2}{\Delta t},
+\]
+$\sigma_1$ being the standard deviation of one sample. From $\Sigma=0$, the
+first sample gives $\sigma_1^2BB\T$ and the second one $A\,(\sigma_1^2BB\T)\,
+A\T+\sigma_1^2BB\T$:
+\[
+\sigma_1^2\begin{pmatrix}\Delta t^2&\frac12\Delta t^3\\\frac12\Delta t^3&
+\frac14\Delta t^4\end{pmatrix},\qquad\text{then}\qquad
+\sigma_1^2\begin{pmatrix}2\Delta t^2&2\Delta t^3\\2\Delta t^3&
+\frac52\Delta t^4\end{pmatrix}.
+\]
+Check with the errors themselves. If the two samples have the errors $\eta_0$
+and $\eta_1$, then
+\[
+\delta v=(\eta_0+\eta_1)\Delta t,\qquad\delta p=\bigl(\tfrac12\eta_0\bigr)
+\Delta t^2+\bigl(\eta_0+\tfrac12\eta_1\bigr)\Delta t^2=\bigl(\tfrac32\eta_0+
+\tfrac12\eta_1\bigr)\Delta t^2 ,
+\]
+of variances $2\sigma_1^2\Delta t^2$ and $(\frac94+\frac14)\sigma_1^2\Delta
+t^4=\frac52\sigma_1^2\Delta t^4$, and of covariance $(\frac32+\frac12)
+\sigma_1^2\Delta t^3=2\sigma_1^2\Delta t^3$. The first error counts three times
+as much as the second in the position, because it has more time to act. This
+is also why the errors of $\Delta\vect{v}$ and $\Delta\p$ are correlated.
+\end{example}
 
 \Cref{fig:preint} checks the recursion against a Monte Carlo simulation.
 
@@ -631,14 +994,54 @@ $\Delta\vect{v}_{ij}(\vect{b})=\Delta\vect{v}_{ij}(\bar{\vect{b}})-\delta
 -\delta\p_{ij}$, where the errors follow the recursion of
 \cref{prop:preintnoise} driven by the constant $\vect{n}_k=
 (\delta\vect{b}_g,\delta\vect{b}_a)$. That recursion is linear and
-starts at zero, so the errors are linear in $\delta\vect{b}$:
-$-\delta\bphi_{ij}=J^R_{ij}\delta\vect{b}_g$, $-\delta\vect{v}_{ij}=
-J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}\delta\vect{b}_a$, and
-similarly for $\delta\p$. Substituting $-J^R_{ij}\delta\vect{b}_g$ for
-$\delta\bphi_{ij}$ in the three lines of the recursion and identifying
-the coefficients of $\delta\vect{b}_g$ and $\delta\vect{b}_a$ gives
-\eqref{eq:biasrec}.
+starts at zero, so the errors are linear in $\delta\vect{b}$. The matrices
+$J$ are defined by
+\[
+\begin{aligned}
+-\delta\bphi_{ij}&=J^R_{ij}\delta\vect{b}_g,\\
+-\delta\vect{v}_{ij}&=J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}
+\delta\vect{b}_a,\\
+-\delta\p_{ij}&=J^{p,g}_{ij}\delta\vect{b}_g+J^{p,a}_{ij}\delta\vect{b}_a,
+\end{aligned}
+\]
+which is \eqref{eq:biasupd}. Put these expressions into the three lines of the
+recursion, with the opposite sign:
+\[
+\begin{aligned}
+-\delta\bphi_{i,j+1}&=\Delta R_{j,j+1}\T J^R_{ij}\delta\vect{b}_g-J_r^j
+\Delta t\,\delta\vect{b}_g,\\
+-\delta\vect{v}_{i,j+1}&=J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}
+\delta\vect{b}_a-\Delta R_{ij}\hatop{\vect{f}_j}J^R_{ij}\delta\vect{b}_g
+\Delta t-\Delta R_{ij}\delta\vect{b}_a\Delta t,\\
+-\delta\p_{i,j+1}&=J^{p,g}_{ij}\delta\vect{b}_g+J^{p,a}_{ij}
+\delta\vect{b}_a+\bigl(J^{v,g}_{ij}\delta\vect{b}_g+J^{v,a}_{ij}
+\delta\vect{b}_a\bigr)\Delta t\\
+&\quad-\tfrac12\Delta R_{ij}\hatop{\vect{f}_j}J^R_{ij}\delta\vect{b}_g
+\Delta t^2-\tfrac12\Delta R_{ij}\delta\vect{b}_a\Delta t^2 .
+\end{aligned}
+\]
+The matrices in front of $\delta\vect{b}_g$ and of $\delta\vect{b}_a$ are, by
+definition, the matrices $J$ of $j+1$; this is \eqref{eq:biasrec}.
 \end{proof}
+
+\begin{example}{The three samples, with other biases}{biashand}
+For the samples of \cref{ex:preinthand} ($\Delta R_{ij}=I$, $\Delta t=0.1$\,s),
+the recursion of the accelerometer Jacobians gives, after the samples $1,2,3$,
+\[
+J^{v,a}=-0.1,\,-0.2,\,-0.3\ \text{(times $I$)},\qquad
+J^{p,a}=-0.005,\,-0.020,\,-0.045\ \text{(times $I$)}:
+\]
+$-0.020=-0.005-0.1\times0.1-0.005$, for instance. A bias larger by $0.1$
+moves $\Delta v$ by $-0.03$ and $\Delta p$ by $-0.0045$, as found there.
+
+\smallskip
+The gyroscope bias acts through gravity. Let the bias about $y$ grow by
+$0.01$\,rad/s. The corrected rotation at sample $k=0,1,2$ changes by
+$-0.01\,k\,\Delta t$ about $y$, which tilts the $9.81$\,m/s$^2$ of the specific
+force backwards by this angle. The forward velocity changes by
+$-9.81\times0.01\times(0+0.1+0.2)\times0.1=-0.0029$\,m/s: the entry of
+$J^{v,g}$ in the row $x$ and the column $y$ is $-0.294$.
+\end{example}
 
 \begin{figure}[ht]
 \centering
@@ -657,7 +1060,8 @@ quadratically. The velocity is the first to reach its noise level, for a
 bias change of about $\cnum{ch12reachv}^\circ$/s (the position at
 $\cnum{ch12reachp}^\circ$/s, the rotation at
 $\cnum{ch12reachr}^\circ$/s), far more than a gyroscope bias moves within a
-sliding window (its random walk, $\sigma_{bg}\sqrt{t}$, is
+sliding window (its random walk, $\sigma_{bg}\sqrt{t}$ with the density
+$\sigma_{bg}$ of the bias walk, \cref{prop:discnoise}, is
 $0.001^\circ$/s after one second). Implementations nonetheless
 integrate again (at the new linearisation point) when the change exceeds
 a threshold, to keep the error well below the noise. The right of the
@@ -667,6 +1071,10 @@ figure is the discretisation error of \cref{lem:imustep}: first order,
 that lemma to within a few per cent.
 
 \section{The IMU factor}
+
+Two keyframe states predict what the IMU should have measured between them
+\eqref{eq:preintinv}. The factor compares this prediction with the
+preintegrated measurement.
 
 \begin{definition}{IMU factor}{imufactor}
 Between keyframes $i$ and $j$, with preintegrated measurements at
@@ -697,9 +1105,28 @@ with a sign change, and its velocity and position parts are $-\delta
 covariance, so at the true states and biases $\Sigma_{ij}$ is, to first
 order, the covariance of $\vect{r}_{ij}$.
 
+\begin{example}{One residual on a line}{imureshand}
+The three samples of \cref{ex:preinthand} gave $\Delta v=0.3$\,m/s and
+$\Delta p=0.055$\,m over $\Delta t_{ij}=0.3$\,s. Suppose that the current
+estimates are $p_i=0$, $v_i=1$, $p_j=0.36$\,m and $v_j=1.31$\,m/s. The states
+predict a change of velocity of $0.31$\,m/s and, beyond the uniform motion, a
+displacement of $0.36-1\times0.3=0.06$\,m. The residuals are
+\[
+r_v=0.31-0.3=0.01\text{\,m/s},\qquad r_p=0.06-0.055=0.005\text{\,m}.
+\]
+Are they large? With the EuRoC density $\sigma_a=2\times10^{-3}$ of the
+accelerometer, the standard deviation of $\Delta v$ is $\sigma_a\sqrt{0.3}=
+0.0011$\,m/s and that of $\Delta p$ about $\sigma_a\sqrt{0.3^3/3}=0.0002$\,m:
+the residuals are about $9$ and $26$ standard deviations. Over such a short time
+the IMU is so precise that the optimiser will move the states, or the bias,
+until they agree with it.
+\end{example}
+
 One effect is left out. The factor holds the biases constant between the
 two keyframes, and their random walk acts only through the bias factor.
-But the bias also walks inside the interval. Without rotation, the walk
+But the bias also walks inside the interval: the last samples have a bias that
+is no longer $\vect{b}_i$, and the factor subtracts $\vect{b}_i$ from all of
+them. Without rotation, the walk
 $\sigma_{ba}W(t)$ of one component of $\vect{b}_a$ adds to that component
 of $\Delta\vect{v}_{ij}$ the error $\sigma_{ba}\int_0^{\Delta t_{ij}}
 W(t)\,dt$, of variance $\sigma_{ba}^2\Delta t_{ij}^3/3$ (the integral of
@@ -710,8 +1137,9 @@ the white noise. The ratio of the two is
 \]
 that is, with the EuRoC values $\sigma_a=2.0\times10^{-3}$ and $\sigma_{ba}
 =3.0\times10^{-3}$, 5\,\% for keyframes 0.25\,s apart, but 75\,\% for
-keyframes 1\,s apart. The simple factor is therefore good for close
-keyframes. GTSAM's \code{CombinedImuFactor} keeps this term, and its
+keyframes 1\,s apart: there the true standard deviation is $\sqrt{1.75}=1.3$
+times the one that the factor assumes. The simple factor is therefore good for
+close keyframes. GTSAM's \code{CombinedImuFactor} keeps this term, and its
 correlation with the bias of keyframe $j$.
 
 \begin{proposition}{Jacobians of the IMU factor}{imujac}
@@ -750,7 +1178,8 @@ by \cref{prop:jrinv}
 \[
 \Log\bigl(\Exp(\vect{r}_R)\Exp(\delta\bphi_j)\bigr)\approx
 \vect{r}_R+J_r^{-1}\delta\bphi_j .
-\] Perturbing $R_i$ gives
+\]
+Perturbing $R_i$ gives
 $\Delta R\T\Exp(-\delta\bphi_i)R_i\T R_j=M\Exp(-R_j\T R_i\delta\bphi_i)$ by
 the second identity \eqref{eq:so3id} applied with $R=R_i\T R_j$,
 whence $-J_r^{-1}R_j\T R_i$. For the bias,
@@ -779,9 +1208,10 @@ through the next IMU factor and the bias factor.
 An IMU on a ride-on mower lives in a harsh place. The engine and the
 blades vibrate the frame at tens to hundreds of hertz, with
 accelerations that can reach several $g$ and which the IMU, sampling at
-200\,Hz, would alias into slow, false motion. The defence is mechanical
-and electronic: mount the IMU rigidly to the camera (they must move as
-one body) on vibration dampers tuned well below the vibration
+200\,Hz, would alias into slow, false motion: a vibration at $195$\,Hz read
+$200$ times per second gives the same numbers as one at $5$\,Hz. The defence is
+mechanical and electronic: mount the IMU rigidly to the camera (they must
+move as one body) on vibration dampers tuned well below the vibration
 frequencies, choose an accelerometer range that does not saturate, and
 enable the sensor's internal anti-aliasing low-pass filter. Then record
 a few hours with the engine \emph{off} for the Allan analysis, and a
@@ -802,7 +1232,8 @@ Code & Formula\\
 \midrule
 \code{imu.ImuParams.discrete} & \cref{prop:discnoise}\\
 \code{imu.simulate}, \code{lawn\_trajectory} & \eqref{eq:imumodel}\\
-\code{imu.allan\_deviation} & \cref{def:allan} (overlapping)\\
+\code{imu.allan\_deviation} & \cref{def:allan}, intervals starting at every
+  sample\\
 \code{imu.step}, \code{dead\_reckon} & \cref{lem:imustep}\\
 \code{imu.Preintegration.integrate} & \eqref{eq:preint},
   \cref{prop:preintnoise,prop:preintbias}\\
@@ -813,6 +1244,9 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+\code{python examples/ch12\_imu.py} draws
+\cref{fig:allan,fig:imudrift,fig:preint,fig:imubias} in less than a minute and
+prints the numbers quoted with them.
 The tests check that noise-free integration follows a smooth trajectory
 (to the order of the scheme), that preintegration predicts exactly what
 direct integration gives, the covariance of the preintegrated
