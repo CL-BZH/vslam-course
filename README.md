@@ -117,7 +117,7 @@ cd notebooks && jupyter lab
 - `examples/ch15_stack.py` — the full localisation stack (VIO + wheels +
   gated RTK-GNSS) evaluated: ATE with the right alignment, RPE, NEES
   consistency, failure cases with the health monitor, and the mowing map
-  and coverage plan from the stack's poses (about 5 minutes).
+  and coverage plan from the stack's poses (about 4 minutes).
 
 ## Notebooks
 
