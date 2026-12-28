@@ -240,8 +240,8 @@ def drift_numbers(runs, world, exact_seeds: int = 3) -> dict[str, float]:
     allsteps = np.concatenate(steps)
     m, var = allsteps.mean(), allsteps.var()
 
-    # n successive steps: the RMS of the sum of their errors, and what
-    # independent errors of zero mean with the same spread would give
+    # n successive steps: the RMS of the sum of their errors, its mean and
+    # its spread, and what independent errors of zero mean would give
     n = 20
     sums = np.concatenate([np.convolve(e, np.ones(n), "valid")
                            for e in steps])
@@ -266,6 +266,7 @@ def drift_numbers(runs, world, exact_seeds: int = 3) -> dict[str, float]:
             "corrone": corr(1), "corrthree": corr(3),
             "sumreal": 100 * np.sqrt(np.mean(sums**2)),
             "sumindep": 100 * np.sqrt(n * var),
+            "summean": 100 * abs(sums.mean()), "sumstd": 100 * sums.std(),
             "truedepth": 100 * np.sqrt(np.mean(np.square(exact))),
             "triangulated": 100 * np.sqrt(np.mean(np.square(plain)))}
 
@@ -304,7 +305,8 @@ def fig_drift(outdir: Path, seeds: int, num: Numbers) -> None:
         for k, v in vals.items():
             num.put(k, v, "{:.0f}" if k in ("truedepth", "triangulated",
                                             "noalign", "ate", "tracklen",
-                                            "sumreal", "sumindep", "kfstep")
+                                            "sumreal", "sumindep", "summean",
+                                            "sumstd", "kfstep")
                     else "{:.1f}")
     dist = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(gt, axis=0),
                                                          axis=1))])

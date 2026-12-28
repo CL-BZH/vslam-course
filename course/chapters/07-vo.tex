@@ -70,6 +70,8 @@ The pose has six degrees of freedom and each point gives two equations,
 so three points should suffice. They do in general, up to a finite
 ambiguity; with more points we can afford a linear method.
 
+\subsection{Six points or more: a linear method}
+
 \begin{proposition}{Linear PnP}{pnpdlt}
 Write $P=[R\ \vect{t}]$ with rows $\vect{p}^{k\mathsf T}$, $k=1,2,3$,
 $\tilde{\vect{X}}=(\vect{X},1)$, and $\vect{x}=(x,y)$ for the normalised
@@ -142,7 +144,7 @@ is the extrinsic step of Zhang's calibration (Exercise~\ref{ex:7plane}).
 The minimal solver that comes next does not suffer from it: three points
 always lie in a plane.
 
-\subsection{Three points}
+\subsection{Three points: P3P}
 
 \emph{What is looked for.} Not the pose, at first, but the three distances
 $s_1$, $s_2$, $s_3$ from the camera to the points. The directions $\vect{b}_i$

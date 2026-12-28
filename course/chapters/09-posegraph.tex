@@ -34,11 +34,16 @@ another is the set of factor \emph{types} and the graph's shape. The
 solution method of this course is always Gauss--Newton or
 Levenberg--Marquardt, and in large problems its cost is dominated by the
 factorisation of $H$, whose sparsity is the
-graph (\cref{prop:sparsity}). Solving $H\vect\delta=-\vect{g}$ by
+graph (\cref{prop:sparsity}).
+
+\emph{The order of the unknowns.} Solving $H\vect\delta=-\vect{g}$ by
 Cholesky is variable elimination, one variable at a time: each
 elimination is the marginalisation of \cref{lem:schur} and connects the
-eliminated variable's neighbours (\cref{prop:fillin}). The order of
-elimination therefore decides how much fill-in is created; finding the
+eliminated variable's neighbours (\cref{prop:fillin}). The order therefore
+decides how much fill-in is created. Take one pose that sees ten points and
+nothing else. If the pose is eliminated first, its ten neighbours are all linked
+to each other: $45$ new links. If the points are eliminated first, each of them
+has one neighbour only, and no link is created. Finding the
 order with the least fill-in is NP-hard (Yannakakis, 1981), but
 heuristics such as COLAMD do well, and
 in bundle adjustment the obvious order --- points first --- is already
@@ -71,6 +76,12 @@ $\Log(\Exp(\bxi)\Exp(\vect\delta))=\bxi+J_r(\bxi)^{-1}\vect\delta
 \end{theorem}
 
 \begin{proof}
+The path is that of \cref{thm:jr}. The derivative of the exponential is an
+average of $\hatop{\dot\bxi}$ carried around by $\Exp(-s\bxi)$, that is, an
+average of adjoint matrices. Step~1 writes these adjoints as exponentials of
+$6\times6$ matrices; Step~2 integrates them; Step~3 inverts the result, as one
+inverts the function $(e^z-1)/z$; Step~4 passes to the logarithm.
+
 \Cref{lem:dexp} holds for any matrix exponential, and gives, with
 \cref{prop:adjoint},
 \[
@@ -115,11 +126,14 @@ Integrating the exponential series term by term, $J_r=\sum_{n\ge0}
 
 \emph{Step 3: the inverse.} The function $g(z)=z/(e^z-1)$ is analytic in
 the disc $|z|<2\pi$ (its singularities are the non-zero zeros $2\pi ik$,
-$k\neq0$, of $e^z-1$), so its Taylor series $\sum_nB_nz^n/n!$, which
-defines the Bernoulli numbers, converges absolutely there; and $f(z)g(z)
-=1$, so the Cauchy product of the two series has the coefficient $1$ for
-$n=0$ and $0$ for every $n\ge1$. Let $A=-\ad\bxi$ and, for
-$\varepsilon>0$, $D_\varepsilon=\diag(I_3,\varepsilon I_3)$. Then
+$k\neq0$, of $e^z-1$). Its Taylor series $\sum_nB_nz^n/n!$, which
+defines the Bernoulli numbers, therefore converges absolutely there. Since
+$f(z)g(z)=1$, the Cauchy product of the two series has the coefficient $1$ for
+$n=0$ and $0$ for every $n\ge1$. We want to put the matrix $A=-\ad\bxi$ in place
+of $z$. The series $g(A)$ converges if $\norm{A}<2\pi$, but $\norm{A}$ also
+contains $\brho$, which may be large. A change of units for the translation
+makes the part of $\brho$ as small as we like: for
+$\varepsilon>0$ put $D_\varepsilon=\diag(I_3,\varepsilon I_3)$. Then
 \[
 A_\varepsilon=D_\varepsilon^{-1}AD_\varepsilon=-\begin{pmatrix}
 \hatop{\bphi}&\varepsilon\hatop{\brho}\\0&\hatop{\bphi}\end{pmatrix},
@@ -131,21 +145,41 @@ in the spectral norm (by \cref{lem:hatid}(ii), $(\hatop{\vect{a}})\T
 eigenvalue is $\norm{\vect{a}}^2$). If $\norm{\bphi}<2\pi$, choose
 $\varepsilon$ with $\norm{A_\varepsilon}<2\pi$. Then $\sum_n|B_n|\,
 \norm{A_\varepsilon}^n/n!<\infty$, so $g(A_\varepsilon)=\sum_nB_n
-A_\varepsilon^n/n!$ converges absolutely, and, as for series of numbers,
+A_\varepsilon^n/n!$ converges absolutely. As for series of numbers,
 the product of two absolutely convergent series is the sum of their
-Cauchy product: $f(A_\varepsilon)\,g(A_\varepsilon)=I$. Finally
-$A^n=D_\varepsilon A_\varepsilon^nD_\varepsilon^{-1}$, so the series
-$g(A)=D_\varepsilon\,g(A_\varepsilon)D_\varepsilon^{-1}$ converges as
-well and $f(A)\,g(A)=D_\varepsilon f(A_\varepsilon)g(A_\varepsilon)
-D_\varepsilon^{-1}=I$: $J_r^{-1}=g(-\ad\bxi)$. The bound $2\pi$ cannot
-be improved (Exercise~\ref{ex:9ad}).
+Cauchy product; hence $f(A_\varepsilon)\,g(A_\varepsilon)=I$.
 
-The last statement follows as in the proof of \cref{thm:jr}.
+It remains to go back to $A$. From
+$A^n=D_\varepsilon A_\varepsilon^nD_\varepsilon^{-1}$, the series
+$g(A)=D_\varepsilon\,g(A_\varepsilon)D_\varepsilon^{-1}$ converges as
+well, and
+\[
+f(A)\,g(A)=D_\varepsilon f(A_\varepsilon)D_\varepsilon^{-1}
+D_\varepsilon g(A_\varepsilon)D_\varepsilon^{-1}=I .
+\]
+Since $J_r=f(A)$ by Step~2, we conclude that $J_r^{-1}=g(-\ad\bxi)$. The bound
+$2\pi$ cannot be improved (Exercise~\ref{ex:9ad}).
+
+\emph{Step 4: the logarithm.} Let $\norm{\bphi}<\pi$. For small $\vect\delta$
+the
+function $\vect{l}(\vect\delta)=\Log(\Exp(\bxi)\Exp(\vect\delta))$ is smooth and
+$\vect{l}(\vect0)=\bxi$. Differentiate $\Exp(\vect{l}(t\vect\delta))=
+\Exp(\bxi)\Exp(t\vect\delta)$ at $t=0$, and let $\dot{\vect{l}}$ be the
+derivative of $\vect{l}(t\vect\delta)$ there. The left-hand side
+gives $\Exp(\bxi)\hatop{(J_r(\bxi)\dot{\vect{l}})}$, the right-hand
+side $\Exp(\bxi)\hatop{\vect\delta}$; therefore
+$\dot{\vect{l}}=J_r(\bxi)^{-1}\vect\delta$. This is the term of first order of
+$\vect{l}(\vect\delta)$, and the rest is $O(\norm{\vect\delta}^2)$.
 \end{proof}
 
 The rotation block of $J_r(\bxi)$ is the $\SO3$ right Jacobian of
 \cref{thm:jr}; the series converge fast for the small residuals of a
 pose graph near its optimum, and the code sums about twenty terms.
+
+\emph{The residual of a relative pose.} A measurement $Z_{ij}$ says how to go
+from pose $i$ to pose $j$. If we start from $T_i$ and follow it, we arrive at
+$T_iZ_{ij}$. The residual is the motion that is still missing to reach $T_j$:
+$(T_iZ_{ij})^{-1}T_j$, written as a vector of six numbers by the logarithm.
 
 \begin{proposition}{Relative-pose factor}{between}
 Let $Z_{ij}$ measure $T_i^{-1}T_j$, and $\vect{e}_{ij}=\Log(Z_{ij}^{-1}
@@ -171,6 +205,39 @@ and $T_e^{-1}Z_{ij}^{-1}=T_j^{-1}T_i$; by \cref{prop:adjoint} this is
 $T_e\Exp(-\Ad_{T_j^{-1}T_i}\bxi_i)$, and \cref{thm:jrse3} again gives the
 second Jacobian.
 \end{proof}
+
+\begin{example}{One relative-pose factor by hand}{relpose}
+The mower was at the pose $T_1=(R_{wb},(3,1,0))$ of \cref{ex:threeframes}: at
+$(3,1)$, facing along $y_w$. Its odometry reports $2$\,m straight ahead,
+$Z_{12}=(I,(2,0,0))$. The current estimate puts the next pose $T_2$ at
+$(3,3.1)$, turned by $0.1$\,rad more to the left. On level ground only the
+coordinates (forward, left, heading) matter, as in \cref{ex:twosteps}.
+
+\smallskip
+\emph{Residual.} Seen from $T_1$, the pose $T_2$ is $2.1$\,m ahead. Seen from
+the place that the odometry announces, it is $0.1$\,m ahead and turned by
+$0.1$\,rad: $Z_{12}^{-1}T_1^{-1}T_2=\bigl(\Exp(0,0,0.1),(0.1,0,0)\bigr)$. The
+logarithm is the twist that leads there, $\vect{e}_{12}=(0.100,\,-0.005,\,
+0.100)$. (The small second number is there because the mower turns to the left
+while it drives: to end straight ahead it has to start a little to the
+right.) With the standard deviations $0.1$\,m, $0.02$\,m and $0.1$\,rad of
+\cref{ex:twosteps} the whitened residual is $(1.0,\,-0.25,\,1.0)$, and the
+factor costs $\frac12(1.0^2+0.25^2+1.0^2)=1.03$.
+
+\smallskip
+\emph{Jacobians.} In these three coordinates
+\[
+  \frac{\partial\vect{e}_{12}}{\partial\bxi_2}=
+  \begin{pmatrix}1.00&-0.05&0.00\\0.05&1.00&-0.05\\0&0&1\end{pmatrix},\qquad
+  \frac{\partial\vect{e}_{12}}{\partial\bxi_1}=
+  \begin{pmatrix}-1.00&-0.05&-0.10\\0.05&-1.00&-2.05\\0&0&-1\end{pmatrix}.
+\]
+The first one is close to the identity: a small motion of the second pose is
+added to the residual, almost without change. The second one is minus the
+adjoint, almost. Look at its last column: when the first pose turns to the left
+by $\delta$, the residual changes by $2.05\,\delta$ to the right. The lever arm
+is the distance between the two poses, as in \cref{ex:twosteps}.
+\end{example}
 
 \emph{Which noise does the information matrix describe?} This residual fits the
 model $Z_{ij}=T_i^{-1}T_j\Exp(\vect{n}_{ij})$, $\vect{n}_{ij}\sim\Normal(
@@ -199,6 +266,194 @@ afterwards by a full BA, as in ORB-SLAM3. But the pose graph has a few
 hundred variables instead of tens of thousands, and solving it after
 each loop closure takes a fraction of a second.
 
+We have already met a pose graph. A measurement of $c_k-c_i$ with the
+information $w$ adds $w$ to the diagonal entries of $c_i$ and $c_k$ and $-w$ to
+the two entries that couple them. The matrix $S$ of \eqref{eq:tinyS}, left when
+the two posts were eliminated, is thus the matrix of a pose graph on three
+cameras, with three factors of information $\frac{500}6$, $\frac{200}6$ and
+$\frac{200}6$. In that linear problem on a line nothing is lost.
+
+\subsection{What a loop does}
+
+The odometry goes from pose to pose and arrives somewhere. The loop says that
+the end should be elsewhere. How is the disagreement shared? On a line the
+answer is a formula.
+
+\begin{proposition}{How a loop shares its gap}{loopgap}
+Let $x_0=0$ be fixed and $x_1,\dots,x_n\in\R$ be unknown. The odometry measures
+each step $x_k-x_{k-1}$ as $u_k$, with the standard deviation $\sigma_k>0$; a
+loop closure measures $x_n-x_0$ as $\ell$, with the standard deviation
+$\sigma_L>0$. The errors are independent, Gaussian and of zero mean. Let
+$s_k=\sigma_1^2+\dots+\sigma_k^2$, $D=s_n+\sigma_L^2$, and let
+$g=\ell-\sum_{k=1}^nu_k$ be the \emph{gap}.
+\begin{enumerate}[label=(\roman*),nosep]
+\item The cost has exactly one minimum $\hat x_1,\dots,\hat x_n$. Each step is
+  corrected in proportion to its variance,
+  \[
+  \hat x_k-\hat x_{k-1}=u_k+\frac{\sigma_k^2}{D}\,g ,
+  \]
+  the residual $\frac{\sigma_L^2}{D}\,g$ is left on the loop, and the minimal
+  cost is $g^2/(2D)$.
+\item The variance of $\hat x_k$ is $s_k-s_k^2/D$, instead of $s_k$ without the
+  loop.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Take as unknowns the corrections $d_k=(x_k-x_{k-1})-u_k$; they determine the
+$x_k$, and conversely. Since $x_n-x_0=\sum_k(u_k+d_k)$, the residual of
+the loop is $\ell-(x_n-x_0)=g-\sum_kd_k$, and the cost is
+\[
+F=\frac12\sum_{k=1}^n\frac{d_k^2}{\sigma_k^2}
++\frac1{2\sigma_L^2}\Bigl(g-\sum_{k=1}^nd_k\Bigr)^2 .
+\]
+This is a polynomial of degree two whose first sum is positive for
+$(d_1,\dots,d_n)\neq\vect0$; hence $F$ is strictly convex, and its only minimum
+is where all its derivatives vanish:
+\[
+\frac{d_k}{\sigma_k^2}=\frac{g-\sum_id_i}{\sigma_L^2},\qquad k=1,\dots,n .
+\]
+The right-hand side is the same number $\lambda$ for all $k$. Thus
+$d_k=\lambda\sigma_k^2$ and $g-\sum_id_i=\lambda\sigma_L^2$. Adding these
+$n+1$ equations gives $g=\lambda D$, so $\lambda=g/D$. The cost is
+$\frac12\lambda^2(s_n+\sigma_L^2)=\frac12\lambda^2D=g^2/(2D)$.
+
+(ii) Without the loop, the error of $x_k$ is the sum of the errors of the first
+$k$ steps. Its variance is $s_k$, and its covariance with the error of $x_n$ is
+$s_k$ too, since these $k$ errors are common. The loop is a measurement of $x_n$
+with the variance $\sigma_L^2$. By the update of the Kalman filter it
+lowers the variance of $x_k$ by $s_k^2/(s_n+\sigma_L^2)$.
+\end{proof}
+
+\Cref{fig:loopgap} shows the correction on the four steps of the next example.
+
+\begin{figure}[ht]
+\newcommand{\looprow}[5]{% y, from, to, colour, label
+  \draw[->,very thick,#4] (#2,#1) -- node[above] {$#5$} (#3,#1);}
+\noindent
+\begin{tikzpicture}[x=1.38cm,y=0.75cm,>=Stealth,font=\small]
+  \draw[->,black!70] (-0.3,0) -- (4.8,0) node[below] {[m]};
+  \foreach \k in {0,...,4} \draw[black!60] (\k,0.08) -- (\k,-0.08)
+    node[below] {$\k$};
+  \looprow{1}{0}{2.1}{defblue}{2.1}
+  \looprow{1}{2.1}{4.4}{defblue}{2.3}
+  \draw[densely dotted] (4.4,1) -- (4.4,2.7);
+  \looprow{2.7}{4.4}{2.4}{defblue}{-2.0}
+  \looprow{2.7}{2.4}{0.4}{defblue}{-2.0}
+  \draw[densely dotted] (0,0) -- (0,2.7) (0.4,0) -- (0.4,2.7);
+  \draw[<->,thick,thmred] (0,2.2) -- (0.4,2.2);
+  \node[thmred,right] at (0.42,2.2) {gap $0.4$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=1.38cm,y=0.75cm,>=Stealth,font=\small]
+  \draw[->,black!70] (-0.3,0) -- (4.8,0) node[below] {[m]};
+  \foreach \k in {0,...,4} \draw[black!60] (\k,0.08) -- (\k,-0.08)
+    node[below] {$\k$};
+  \looprow{1}{0}{2.05}{lawngreen}{2.05}
+  \looprow{1}{2.05}{4.15}{lawngreen}{2.10}
+  \draw[densely dotted] (4.15,1) -- (4.15,2.7);
+  \looprow{2.7}{4.15}{2.10}{lawngreen}{-2.05}
+  \looprow{2.7}{2.10}{0.05}{lawngreen}{-2.05}
+  \draw[densely dotted] (0,0) -- (0,2.7);
+\end{tikzpicture}
+\caption{\Cref{ex:loopgap}. Left: the four steps of the odometry (blue) laid end
+to end; they should come back to $0$. Right: the steps after the loop closure
+(green). The second one, the least reliable, has changed most.}
+\label{fig:loopgap}
+\end{figure}
+
+\begin{example}{Out and back in one dimension}{loopgap}
+The mower drives two steps out and two steps back on one line. The odometry
+reports $u=(2.1,\,2.3,\,-2.0,\,-2.0)$. The standard deviation of a step is
+$0.1$\,m, but $0.2$\,m for the second one, made on wet grass. At the end the
+camera recognises the starting place: $\ell=0$, with $\sigma_L=0.1$\,m.
+
+\smallskip
+\emph{Gap.} The odometry ends at $2.1+2.3-2.0-2.0=0.4$, so $g=-0.4$. Here
+$D=0.01+0.04+0.01+0.01+0.01=0.08$, and $g/D=-5$. The corrections of the four
+steps are $-0.05,\,-0.20,\,-0.05,\,-0.05$, and $-0.05$ is left on the loop. Half
+of the gap has gone to the wet step (\cref{fig:loopgap}):
+\[
+  x=(2.1,\,4.4,\,2.4,\,0.4)\quad\longrightarrow\quad
+  \hat x=(2.05,\,4.15,\,2.10,\,0.05).
+\]
+In \cref{ex:threesol} the four measurements made a loop too, and with four equal
+variances each took a quarter of the gap of $0.4$.
+
+\smallskip
+\emph{Accuracy.} At the end of the drive $s_4=0.07$, and the standard deviation
+falls from $0.26$\,m to $\sqrt{0.07-0.07^2/0.08}=0.09$\,m. At the turning point
+$s_2=0.05$, and it falls from $0.22$\,m to $\sqrt{0.05-0.05^2/0.08}=0.14$\,m:
+the loop also improves the past, but less where it is far from the place
+recognised.
+\end{example}
+
+With rotations there is no such formula, but in a symmetric case the answer can
+still be found without a computer.
+
+\begin{example}{Round a square lawn}{squareloop}
+The mower drives round a square lawn of side $4$\,m and comes back to its
+starting place. The odometry measures each side correctly but every quarter turn
+as $93^\circ$: four times the relative pose ``$4$\,m ahead, then $93^\circ$ to
+the left''.
+
+\smallskip
+\emph{Before the loop.} Laid end to end, the four measurements put the corners
+at $(4,0)$, $(3.79,\,3.99)$, $(-0.19,\,3.58)$ and $(0.44,\,-0.37)$. The end
+misses the start by $0.58$\,m, and the heading by $4\times3^\circ=12^\circ$
+(\cref{fig:squareloop}, left).
+
+\smallskip
+\emph{The loop.} The mower recognises its starting place; suppose this
+measurement exact. The headings then have to come back to their first value, so
+the corrections of the four turns add up to $-12^\circ$ (or differ from it by
+full turns, which costs more). As in \cref{prop:loopgap} the sum of their
+squares is smallest when they are equal: $-3^\circ$ each. The four relative
+poses are now ``$4$\,m ahead, then $90^\circ$'', and they close exactly. No
+length has to be corrected; the cost cannot be lower, and the solution is the
+square (\cref{fig:squareloop}, right).
+
+\smallskip
+\emph{What this shows.} The gap in position was a consequence of the errors in
+heading, and disappears with them. If one had shared the $0.58$\,m among
+the positions and left the headings as they were, the loop would be closed, but
+the shape would be wrong.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\smallmower}[4]{% x, y, heading, colour
+  \begin{scope}[shift={(#1,#2)},rotate=#3]
+    \draw[thick,#4,fill=#4,fill opacity=0.25] (-0.28,-0.19) -- (0.18,-0.19) --
+      (0.34,0) -- (0.18,0.19) -- (-0.28,0.19) -- cycle;
+  \end{scope}}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.95]
+  \draw[black!35,densely dashed] (0,0) rectangle (4,4);
+  \draw[thick,propamber] (0,0) -- (4,0) -- (3.791,3.995) -- (-0.187,3.576)
+    -- (0.438,-0.374);
+  \smallmower{0}{0}{0}{black!60}
+  \smallmower{4}{0}{93}{propamber}
+  \smallmower{3.791}{3.995}{186}{propamber}
+  \smallmower{-0.187}{3.576}{279}{propamber}
+  \smallmower{0.438}{-0.374}{12}{propamber}
+  \draw[<->,thick,thmred] (0,0) -- (0.438,-0.374);
+  \node[left] at (-0.35,0) {start};
+  \node[right,propamber] at (0.85,-0.42) {end};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.95]
+  \draw[thick,lawngreen] (0,0) rectangle (4,4);
+  \smallmower{0}{0}{0}{lawngreen}
+  \smallmower{4}{0}{90}{lawngreen}
+  \smallmower{4}{4}{180}{lawngreen}
+  \smallmower{0}{4}{270}{lawngreen}
+  \node[left] at (-0.35,0) {start = end};
+  \path (0.438,-0.6);
+\end{tikzpicture}
+\caption{\Cref{ex:squareloop}, seen from above. Left: the odometry (amber), with
+$3^\circ$ too much at each corner; the lawn is dashed, the gap red. Right: after
+the loop closure. Each mower is drawn after its turn.}
+\label{fig:squareloop}
+\end{figure}
+
 The cost of a pose graph is not convex, because of the rotations. The starting
 value therefore matters.
 
@@ -219,7 +474,9 @@ odometry is a good starting value as long
 as its heading drift around the loop is well below $\pi$.
 \end{example}
 
-\paragraph{The garden.} We take the keyframes of the Chapter~\ref{ch:vo}
+\subsection{The loops of the garden}
+
+We take the keyframes of the Chapter~\ref{ch:vo}
 VO on the 60\,m mowing pattern, with their \cnum{ch09before}\,cm RMS drift (the
 run of \cref{sec:measuredrift}, noise seed~1: \cnum{ch07noalign}\,cm over all
 its frames, \cnum{ch09before}\,cm over
@@ -250,29 +507,51 @@ drawn between the true positions) and odometry factors of standard deviation
 \label{fig:pgo}
 \end{figure}
 
-\paragraph{How much to trust the odometry.} The information of the
-odometry factors is a modelling choice with real consequences. The VO's
-keyframe-to-keyframe errors have an empirical spread of \cnum{ch09spreadt}\,cm
-and $\cnum{ch09spreadr}^\circ$; using these as the factor's standard deviations
-gives a worse result, \cnum{ch09over}\,cm, than inflating them by three or four
-(\cnum{ch09after}\,cm).
-The reason is that successive odometry errors are not independent errors of zero
-mean. Each keyframe renews the map, but every step has the bias found in
-Chapter~\ref{ch:vo}. Over 20 successive steps, about one row, the errors along
-the optical axis add up to \cnum{ch07sumreal}\,cm (RMS over the five runs of
-\cref{fig:vodrift}); independent errors of zero mean with the same spread would
-give \cnum{ch07sumindep}\,cm. One part of the excess is the mean of the bias.
-The other part is its slow variation with the scene: when the mean has been
-subtracted, the correlation coefficient between the errors of two successive
-steps is still \cnum{ch07corrone}, and it is \cnum{ch07corrthree} between steps
-three apart. The factor graph treats the errors as independent, and so believes
-the odometry too strongly. If any two of $n$ errors of mean zero and standard
-deviation $s$ have the correlation $c$, their sum has the variance
-$ns^2(1+(n-1)c)$ instead of $ns^2$: for $c=0.3$ and $n=10$, a standard deviation
-$\sqrt{3.7}\approx1.9$ times larger. Covariances taken from the BA
+\paragraph{How much to trust the odometry.} The information matrix of the
+odometry factors says how much we believe the VO. It has to be chosen, and the
+choice has consequences. The errors of the VO from one keyframe to the next have
+an empirical spread of \cnum{ch09spreadt}\,cm
+and $\cnum{ch09spreadr}^\circ$. It seems natural to give these numbers to the
+factors as standard deviations. The RMS error is then \cnum{ch09over}\,cm. With
+numbers three to four times larger it is \cnum{ch09after}\,cm, clearly better.
+Why should one pretend that the odometry is worse than it is?
+
+Because the graph uses many steps at once, and adds up their errors as
+\emph{independent} errors of \emph{zero mean}. For 20 successive steps, about
+one row, it expects an error along the optical axis of $\sqrt{20}$ times the
+spread of one step, \cnum{ch07sumindep}\,cm. The RMS value over the five runs of
+\cref{fig:vodrift} is \cnum{ch07sumreal}\,cm. Two things are missing in the
+model.
+\begin{itemize}[nosep]
+\item \emph{The mean.} Every step has the bias found in
+  Section~\ref{sec:stereovo}: it is \cnum{ch07short}\,\% too short on average.
+  An error of constant sign is multiplied by $20$ after 20 steps, and not by
+  $\sqrt{20}$: the mean of the sums is \cnum{ch07summean}\,cm.
+\item \emph{The correlation.} When the mean has been subtracted, the errors of
+  neighbouring steps still resemble each other, because the scene changes
+  slowly: the correlation coefficient of two successive errors is
+  \cnum{ch07corrone}, and it is \cnum{ch07corrthree} for steps three apart. The
+  sums of 20 errors spread by \cnum{ch07sumstd}\,cm around their mean, instead
+  of \cnum{ch07sumindep}\,cm.
+\end{itemize}
+The two parts add up in the squares: $\cnum{ch07summean}^2+
+\cnum{ch07sumstd}^2\approx\cnum{ch07sumreal}^2$.
+
+A formula shows what a correlation does. If any two of $n$ errors of mean zero
+and standard deviation $s$ have the correlation $c$, the variance of their sum
+has the $n$ terms $s^2$ and the $n(n-1)$ covariances $cs^2$: it is
+$ns^2(1+(n-1)c)$ instead of $ns^2$. For $c=0.3$ and $n=10$ the
+standard deviation is $\sqrt{3.7}\approx1.9$ times larger than for independent
+errors.
+
+A graph that expects \cnum{ch07sumindep}\,cm, where the truth is
+\cnum{ch07sumreal}\,cm, resists the loops: by \cref{prop:loopgap}, if the
+$\sigma_k$ are too small, too much of the gap is left on the loop. Larger
+standard
+deviations are the usual remedy. Covariances taken from the BA
 (\cref{prop:bacov}) can be optimistic too: they rest on the same assumption of
-independent errors, and two successive windows share measurements. Inflating
-them is a common remedy.
+independent errors, and two successive windows share measurements. They are
+often inflated in the same way.
 
 \section{Robustness to wrong loops}
 \label{sec:pgrobust}
@@ -281,22 +560,52 @@ A loop closure is a claim that two images show the same place. On a
 lawn, where fence sections and rows look alike, some of these claims
 will be wrong, and a single wrong loop closure entered as a Gaussian
 factor bends the whole trajectory towards it (\cref{fig:pgrobust}): the
-RMS error jumps from \cnum{ch09after}\,cm to \cnum{ch09lsone}\,m. The remedies
-are the robust kernels of Chapter~\ref{ch:nls}, applied per factor (a loop
-factor is one block of six residuals), and their more elaborate
-relatives: switchable constraints (Sünderhauf and Protzel), which add
-a weight variable per loop; dynamic covariance scaling (Agarwal et
-al.), which computes that weight in closed form from the residual; and
-graduated non-convexity (Yang et al.), which starts from a cost without
-outlier rejection, convex in the residuals, and makes it progressively robust.
-The first two are kernels in disguise. Let $\chi^2$ be the squared norm
-$\vect{e}\T\Omega\vect{e}$ of a loop and $\Phi>0$ a constant. A switchable
-constraint replaces $\chi^2$ by $w^2\chi^2+\Phi(1-w)^2$; minimising over the
-weight $w$ gives $w=\Phi/(\Phi+\chi^2)$ and the
-value $\Phi\chi^2/(\Phi+\chi^2)$, which stays below $\Phi$ however wrong the
-loop is. Dynamic covariance scaling uses twice this weight, cut at $1$:
-$w=\min(1,\,2\Phi/(\Phi+\chi^2))$, so that a loop with $\chi^2\le\Phi$ keeps its
-full weight. In this experiment a Cauchy kernel
+RMS error jumps from \cnum{ch09after}\,cm to \cnum{ch09lsone}\,m. The remedy
+is a robust kernel of Chapter~\ref{ch:nls}, applied per factor (a loop
+factor is one block of six residuals).
+
+\begin{example}{One right loop and one wrong loop}{wrongloop}
+We add a second loop to \cref{ex:loopgap}, and this one is wrong: at its turning
+point the mower is taken for being back at the start. The new measurement is
+$x_2-x_0=0$, with $\sigma_L=0.1$\,m too.
+
+\smallskip
+\emph{Least squares} gives $\hat x=(1.51,\,1.44,\,0.30,\,-0.85)$. The turning
+point, near $4$, has been pulled to $1.4$, and the end of the drive, where the
+right loop was, is wrong by $0.85$\,m. All the factors have been bent to satisfy
+a false one.
+
+\smallskip
+\emph{Cauchy kernel}, $k=2$, on the two loops. The iteration of \cref{prop:irls}
+starts from the odometry. There the right loop has the whitened residual
+$0.4/0.1=4$, hence the weight $1/(1+4^2/4)=0.2$, and the wrong one $4.4/0.1=44$,
+hence $1/(1+44^2/4)=0.002$. We solve the linear system with these weights,
+compute the new residuals, and so on:
+\begin{center}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+& & & \multicolumn{2}{c}{right loop} & \multicolumn{2}{c}{wrong loop}\\
+iteration & $x_2$ & $x_4$ & residual & weight & residual & weight\\
+\midrule
+$0$ & $4.40$ & $0.40$ & $4.0$ & $0.20$ & $44$ & $0.002$\\
+$1$ & $4.21$ & $0.15$ & $1.5$ & $0.64$ & $42$ & $0.002$\\
+$2$ & $4.15$ & $0.06$ & $0.6$ & $0.91$ & $41$ & $0.002$\\
+$3$ & $4.13$ & $0.05$ & $0.5$ & $0.95$ & $41$ & $0.002$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The right loop was doubted at first. It has bent the trajectory a little, its
+residual has shrunk, and it has found its weight again. The wrong loop never
+does. The result is within $2$\,cm of that of \cref{ex:loopgap}.
+
+\smallskip
+\emph{With too much trust in the odometry.} Divide the standard deviations of
+the four steps by five and start again. The trajectory now resists: $x_4$ goes
+from $0.40$ to $0.37$ and stays there, with a weight of $0.22$ for the right
+loop. It has been discarded almost like the wrong one.
+\end{example}
+
+\emph{In the garden} a Cauchy kernel
 already absorbs twenty wrong loops (\cnum{ch09cauchytwenty}\,cm); its price is a
 slightly larger error in the clean case, \cnum{ch09cauchyzero} instead of
 \cnum{ch09after}\,cm, because it also takes weight from
@@ -313,6 +622,24 @@ ones; median over 10 draws. Least squares (orange) is ruined by the first one;
 the Cauchy kernel (green) ignores them. Dotted: the VO without loops.}
 \label{fig:pgrobust}
 \end{figure}
+
+\emph{More elaborate relatives.} Let $\chi^2$ be the squared norm
+$\vect{e}\T\Omega\vect{e}$ of a loop and $\Phi>0$ a constant.
+\begin{itemize}[nosep]
+\item \emph{Switchable constraints} (Sünderhauf and Protzel) add
+  a weight variable $w$ per loop and replace $\chi^2$ by
+  $w^2\chi^2+\Phi(1-w)^2$: taking weight from a loop costs something. Minimising
+  over $w$ gives $w=\Phi/(\Phi+\chi^2)$ and the
+  value $\Phi\chi^2/(\Phi+\chi^2)$, which stays below $\Phi$ however wrong the
+  loop is. This is a kernel in disguise, a function of $\chi^2$.
+\item \emph{Dynamic covariance scaling} (Agarwal et al.) computes a weight in
+  closed form, twice the previous one, cut at $1$:
+  $w=\min(1,\,2\Phi/(\Phi+\chi^2))$. A loop with $\chi^2\le\Phi$ keeps its
+  full weight.
+\item \emph{Graduated non-convexity} (Yang et al.) starts from a cost without
+  outlier rejection, convex in the residuals, and makes it progressively
+  robust.
+\end{itemize}
 
 \begin{inwords}
 A robust kernel cannot tell a wrong loop from a correct loop that
@@ -387,9 +714,12 @@ minimisation above still makes sense.
 
 The new factor is in general dense on $\btheta_k$ (\cref{prop:fillin}): it
 connects all the variables that shared a factor with the removed ones. More
-subtly, it is \emph{frozen at a linearisation point},
-while the rest of the problem keeps being relinearised as the estimates
-move. That combination breaks something fundamental.
+subtly, it is \emph{frozen at a linearisation point}. The removed variables are
+gone, and their factors cannot be linearised again; the rest of the problem
+keeps being relinearised as the estimates move. Is it harmless to mix the two?
+In a linear problem it is (Exercise~\ref{ex:9linear}). In general it is not: the
+sum of the two groups of factors claims to know things that neither of them has
+measured.
 
 \begin{proposition}{Linearisation points and the gauge}{fej}
 Suppose every factor's residual is invariant under a gauge group $G$
@@ -440,6 +770,9 @@ i,k\in K\}$. In particular:
 \end{proposition}
 
 \begin{proof}
+We find the null space of each group of factors, both described by one common
+motion $\vect\zeta$ of the world, and then see which motions are in both.
+
 \emph{One group of factors.} By \cref{prop:between} the Jacobian of a factor
 vanishes on $(\bxi_i,\bxi_j)$ if and only if $\bxi_j=\Ad_{T_j^{-1}T_i}\bxi_i$,
 that is, $\Ad_{T_j}\bxi_j=\Ad_{T_i}\bxi_i$. If the factors form a connected
@@ -469,6 +802,97 @@ $\vect{t}\neq\vect0$, then $\bphi$ is parallel to $\vect{t}$ and $\brho$ is
 free: four.
 \end{proof}
 
+\begin{example}{A heading that nobody has measured}{gaugetiny}
+We stay on level ground, where the gauge has three dimensions, two translations
+and one turn. Pose 0 was between the poses 1 and 2, and has been marginalised.
+What it leaves is a factor on the relative motion from pose 1 to pose 2,
+linearised at the estimate of that moment: pose 2 was $2$\,m straight ahead of
+pose 1. Since then the estimate has changed, and pose 2 is now $3$\,m ahead (a
+large change, to make the effect visible). Another factor between the two poses
+is linearised there. Both measure a relative motion, and nothing else.
+
+\smallskip
+\emph{Turn the whole world} by a small angle $\phi$ about pose 1. A pose $2$
+that is $L$ metres ahead moves to its left by $L\phi$ and turns by $\phi$
+(\cref{fig:gaugetiny}). In the coordinates (forward, left, heading) this common
+turn is
+\[
+  \bxi_1=(0,0,\phi),\qquad\bxi_2=(0,\,L\phi,\,\phi).
+\]
+The prior sees no change if $L=2$, the other factor if $L=3$. No increment
+satisfies both, unless $\phi=0$: the turn is no longer in the null space. The
+two translations are, since they do not involve $L$. The dimension has fallen
+from $3$ to $2$. In \cref{prop:gaugeleft} this is the case $D_1=I$,
+$D_2=(I,(1,0,0))$, with $R=I$.
+
+\smallskip
+\emph{How much false information?} Let both factors have the standard deviation
+$0.1$\,m to the side. For a given $\phi$ the best compromise is to move pose 2
+by $2.5\,\phi$. Each factor is then violated by $\phi/2$, and the cost is
+\[
+  2\times\frac12\Bigl(\frac{\phi/2}{0.1}\Bigr)^2=25\,\phi^2
+  =\frac12\Bigl(\frac{\phi}{0.14}\Bigr)^2 .
+\]
+The estimator behaves as if somebody had measured the heading of the
+whole world to within $0.14$\,rad, or $8^\circ$. Nobody has.
+
+\smallskip
+\emph{The remedy.} Linearise the second factor with the \emph{first} estimate of
+pose 2 too, $L=2$. Both factors then agree on what a turn is, and the heading is
+free again.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\gaugepose}[3]{% x, y, heading
+  \begin{scope}[shift={(#1,#2)},rotate=#3]
+    \draw[thick,defblue,fill=defblue,fill opacity=0.2] (-0.2,-0.14) --
+      (0.13,-0.14) -- (0.24,0) -- (0.13,0.14) -- (-0.2,0.14) -- cycle;
+  \end{scope}}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.7]
+  \draw[black!50] (0,0) -- (2,0);
+  \draw[black!50,densely dashed] (0,0) -- (20:2);
+  \gaugepose{0}{0}{0}\gaugepose{2}{0}{0}
+  \draw[->,very thick,propamber] (2,0) arc[start angle=0,end angle=20,radius=2]
+    node[midway,right] {$2\phi$};
+  \draw (0.8,0) arc[start angle=0,end angle=20,radius=0.8];
+  \node at (10:0.98) {$\phi$};
+  \node[below=6pt] at (0,0) {pose 1};
+  \node[below=6pt] at (2,0) {pose 2, then};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.7]
+  \draw[black!50] (0,0) -- (3,0);
+  \draw[black!50,densely dashed] (0,0) -- (20:3);
+  \gaugepose{0}{0}{0}\gaugepose{3}{0}{0}
+  \draw[->,very thick,defblue] (3,0) arc[start angle=0,end angle=20,radius=3]
+    node[pos=0.8,right] {$3\phi$};
+  \draw[->,very thick,propamber] (2.7,0) -- (2.7,0.7)
+    node[pos=0.55,left] {$2\phi$};
+  \draw (0.8,0) arc[start angle=0,end angle=20,radius=0.8];
+  \node at (10:0.98) {$\phi$};
+  \node[below=6pt] at (0,0) {pose 1};
+  \node[below=6pt] at (3,0) {pose 2, now};
+\end{tikzpicture}
+\caption{The same turn of the world by $\phi$ in \cref{ex:gaugetiny}. Left: at
+the old estimate it moves pose 2 by $2\phi$. Right: at the current estimate
+it moves pose 2 by $3\phi$ (blue), whereas the frozen prior still
+asks for $2\phi$ (amber).}
+\label{fig:gaugetiny}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/ch09_fej.pdf}
+\caption{Smallest eigenvalues of the information matrix of an 8-node
+pose graph with no fixed node (grey; 6 zero eigenvalues: the gauge), and after
+marginalising node~0, with its factors linearised either at the current
+estimate (green; the gauge survives) or at an estimate perturbed by about
+5\,cm and $3^\circ$ on each axis (orange; four spurious eigenvalues appear, in
+agreement with \cref{prop:gaugeleft}). Values below $10^{-18}$ of the largest
+eigenvalue are drawn at $10^{-18}$.}
+\label{fig:fej}
+\end{figure}
+
 \begin{inwords}
 The gauge directions are the directions the data cannot see --- a
 global translation, the yaw in visual--inertial systems. Linearising
@@ -494,26 +918,14 @@ fixing the linearisation points early may be suboptimal, and accepts a small
 drift.
 \end{inwords}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{figures/ch09_fej.pdf}
-\caption{Smallest eigenvalues of the information matrix of an 8-node
-pose graph with no fixed node (grey; 6 zero eigenvalues: the gauge), and after
-marginalising node~0, with its factors linearised either at the current
-estimate (green; the gauge survives) or at an estimate perturbed by about
-5\,cm and $3^\circ$ on each axis (orange; four spurious eigenvalues appear, in
-agreement with \cref{prop:gaugeleft}). Values below $10^{-18}$ of the largest
-eigenvalue are drawn at $10^{-18}$.}
-\label{fig:fej}
-\end{figure}
-
 \section{Incremental smoothing}
 
 Re-solving a pose graph after each loop closure is cheap; re-solving a
 full factor graph with tens of thousands of variables after each frame
 is not. iSAM2 (Kaess et al., 2012) keeps the factorisation of the
 information matrix, organised as a \emph{Bayes tree} --- a tree of
-cliques obtained from variable elimination --- and, when new factors
+cliques (groups of variables that are all linked to each other) obtained from
+variable elimination --- and, when new factors
 arrive, re-eliminates only the part of the tree they affect;
 variables whose estimates moved by more than a threshold are
 relinearised (``fluid relinearisation''), the rest keep their
@@ -556,6 +968,9 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+\code{python examples/ch09\_posegraph.py} draws \cref{fig:pgo,fig:pgrobust,%
+fig:fej} in a few minutes and prints the errors before and after the loops.
+
 The tests check the $\SE3$ Jacobian against finite differences and its inverse
 against the Jacobian, $\ad$ against the commutator, the factor Jacobians against
 finite differences, exact

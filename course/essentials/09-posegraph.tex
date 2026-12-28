@@ -116,6 +116,35 @@ loop closure. A graph without loops fits every factor exactly
 (\exr{ex:9tree}): only loops create redundancy.}
 \end{essdef}
 
+\begin{essthm}[3]{How a loop shares its gap}{prop:loopgap}
+On a line, $x_0=0$ is fixed, the odometry measures the steps $x_k-x_{k-1}$,
+$k=1,\dots,n$, as $u_k$ with the standard deviations $\sigma_k$, and a loop
+closure measures $x_n-x_0$ as $\ell$ with the standard deviation $\sigma_L$ (all
+positive, errors independent). Let $s_k=\sigma_1^2+\dots+\sigma_k^2$,
+$D=s_n+\sigma_L^2$ and $g=\ell-\sum_ku_k$, the \emph{gap}. The pose graph has
+exactly one minimum:
+\[
+  \hat x_k-\hat x_{k-1}=u_k+\frac{\sigma_k^2}{D}\,g ,\qquad
+  \ell-\hat x_n=\frac{\sigma_L^2}{D}\,g ,\qquad
+  F=\frac{g^2}{2D} ,
+\]
+and the variance of $\hat x_k$ falls from $s_k$ to $s_k-s_k^2/D$.
+\esswords{each measurement takes a part of the gap in proportion to its
+variance. Steps $2.1,\,2.3,\,-2.0,\,-2.0$ with $\sigma=0.1,\,0.2,\,0.1,\,0.1$
+and a loop back to the start with $\sigma_L=0.1$: $g=-0.4$, $D=0.08$, and the
+steps are corrected by $-0.05,\,-0.20,\,-0.05,\,-0.05$
+(Example~\bk{ex:loopgap}).}
+\end{essthm}
+
+\begin{essex}[2]{Round a square lawn}{ex:squareloop}
+Four sides of $4$\,m, each quarter turn measured as $93^\circ$: the odometry
+ends $0.58$\,m from the start, turned by $12^\circ$. An exact loop closure asks
+for corrections of the headings that add up to $-12^\circ$; the cheapest ones
+are $-3^\circ$ at each corner. With them the four sides close exactly, and no
+length is corrected. The gap in position was a consequence of the errors in
+heading.
+\end{essex}
+
 \begin{essex}[2]{A loop wound once too often}{ex:wound}
 The cost is not convex, because of the rotations. Take the headings of
 $n\ge3$ poses on a loop, with all relative measurements zero. The minimum
@@ -150,8 +179,10 @@ standard deviations of the odometry factors gives a worse result
 (\cnum{ch09after}\,cm). Successive odometry errors are not independent of zero
 mean, because every step has the bias of the VO: over 20 steps the errors along
 the optical axis add up to \cnum{ch07sumreal}\,cm (RMS), and not to the
-\cnum{ch07sumindep}\,cm of independent errors with the same spread. Without
-their mean they still have the correlation \cnum{ch07corrone} between successive
+\cnum{ch07sumindep}\,cm of independent errors with the same spread. The mean of
+these sums is \cnum{ch07summean}\,cm, and they spread by \cnum{ch07sumstd}\,cm
+around it: without their mean the errors still have the correlation
+\cnum{ch07corrone} between successive
 steps and \cnum{ch07corrthree} between steps three apart.
 The factor graph treats them as independent and so
 believes the odometry too strongly. A sum of $n$ errors of mean zero, standard
@@ -294,7 +325,11 @@ $D_1^{-1}D_2=(R,\vect{t})$, it is 2 if $R\neq I$ and 4 if $R=I$.
 below), node~0 has two neighbours. The 6-dimensional gauge survives a
 marginalisation done at the current estimate, and shrinks to 2 when the
 prior was computed at another estimate. With three neighbours displaced
-differently, nothing is left in general.}
+differently, nothing is left in general. By hand, on level ground
+(Example~\bk{ex:gaugetiny}): a small turn $\phi$ of the world about pose~1 moves
+a pose~2 that is $L$ metres ahead by $L\phi$ to its left. A prior linearised
+when $L$ was $2$ and a factor linearised at $L=3$ do not agree on this turn, and
+the heading of the world, which nobody has measured, seems to be observed.}
 \end{essthm}
 
 \essfig[\linewidth]{figures/ch09_fej.pdf}{Smallest eigenvalues of
