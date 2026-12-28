@@ -167,9 +167,9 @@ random strings at a distance $\mathrm{Binomial}(B,\frac12)$
 The first two distributions overlap. That different places look alike is
 \emph{perceptual aliasing}; repetitive structure is its usual cause. In the
 garden, two rows driven in opposite directions have almost no landmark in
-common, and score nearly as high ($0.37$ on average) as two rows driven in
-the same direction ($0.39$). Aliasing acts in two ways: images of different
-places score alike; and Lowe's ratio test
+common, and score nearly as high (\cnum{ch10opposite} on average) as two rows
+driven in the same direction (\cnum{ch10same}). Aliasing acts in two ways:
+images of different places score alike; and Lowe's ratio test
 (Definition~\bk{def:matching}) rejects the matches on the repetitive
 structure as ambiguous (it accepts the correct match of a picket with
 probability about $0.71$ when one other picket of its prototype is in
@@ -179,15 +179,15 @@ correspondences. In the garden the second effect is the dangerous one.
 \end{essex}
 
 \begin{essex}[2]{What appearance alone achieves}{fig:pr}
-On the 153 keyframes of the garden run, with a vocabulary of 500 words
-learnt on a different garden, the best bag-of-words candidate of each
+On the \cnum{ch10nkf} keyframes of the garden run, with a vocabulary of 500
+words learnt on a different garden, the best bag-of-words candidate of each
 keyframe is counted as correct if it shares at least 30 structure
-landmarks with the query; 110 keyframes have such a partner at least 20
-keyframes back. About 70\,\% of the
-best candidates are correct at a recall above 80\,\%: far too many
+landmarks with the query; \cnum{ch10positives} keyframes have such a partner
+at least 20 keyframes back. \cnum{ch10prec}\,\% of the
+best candidates are correct, at a recall of \cnum{ch10rec}\,\%: far too many
 wrong loops to give to a pose graph, but a very useful shortlist. (The
-garden is small: a candidate drawn at random would already be correct four
-times out of ten.)
+garden is small: a candidate drawn at random would already be correct with
+probability \cnum{ch10base}\,\%.)
 \end{essex}
 
 \esssection{Geometric verification}
@@ -223,7 +223,8 @@ factor.
 trusted ones (single-keyframe depths) take part, inside an optimisation
 that can re-estimate them. PnP as in the VO fails here: the landmarks
 that two keyframes share between two rows driven in the same direction
-(every second row, at least 3\,m apart) are mostly 9 to 13\,m away, and one
+(every second row, at least 3\,m apart) are mostly far away (half of them at
+\cnum{ch10depthlow} to \cnum{ch10depthhigh}\,m), and one
 stereo pair with a 12\,cm baseline gives a point at 10\,m with
 $\sigma_Z\approx1.3$\,m (Proposition~\bk{prop:disparity},
 $\sigma_\delta=\sqrt2\cdot0.5$\,px). Seen from a keyframe $d=3$\,m to
@@ -254,26 +255,28 @@ only starts the bundle adjustment.
 \esssection{Loops that are still wrong}
 
 \begin{essex}[3]{The loops of the garden}{fig:loops}
-Pose graph of Chapter~\bk{ch:posegraph} (153 keyframes, \cnum{ch09before}\,cm of
-RMS error before the loops).
+Pose graph of Chapter~\bk{ch:posegraph} (\cnum{ch10nkf} keyframes,
+\cnum{ch09before}\,cm of RMS error before the loops).
 \begin{tight}
-  \item \emph{Default garden}: the detector accepts 95 loops; the
-        median error of their translations is 6\,cm and one is wrong
-        (0.54\,m). The pose graph ends at 3.8\,cm with least squares
-        and 4.4\,cm with a Cauchy kernel, the level of the oracle
+  \item \emph{Default garden}: the detector accepts \cnum{ch10loops}
+        loops; the median error of their translations is \cnum{ch10med}\,cm
+        and \cnum{ch10wrong} is wrong (\cnum{ch10wmin}\,m). The pose graph
+        ends at \cnum{ch10ls}\,cm with least squares
+        and \cnum{ch10cauchy}\,cm with a Cauchy kernel, the level of the oracle
         loops of Chapter~\bk{ch:posegraph}.
   \item \emph{Strongly aliased fence} (5 picket prototypes, 2\,\% of
-        personal bits): 86 loops, 13 of them wrong by 0.6 to 4.6\,m;
-        least squares ends at a metre of RMS error, the Cauchy kernel
-        still reaches 5.3\,cm.
+        personal bits): \cnum{ch10aloops} loops, \cnum{ch10awrong} of them
+        wrong by \cnum{ch10awmin} to \cnum{ch10awmax}\,m;
+        least squares ends at \cnum{ch10als}\,cm of RMS error, the Cauchy
+        kernel still reaches \cnum{ch10acauchy}\,cm.
 \end{tight}
 The wrong loops have \emph{no} wrong matches. With the fence matches
-removed by the ratio test, their inliers (50 to 115) lie almost all on one
-tree trunk (with part of the shed, for a few), a narrow object 5 to 13\,m
-away.
+removed by the ratio test, their inliers (\cnum{ch10pairsmin} to
+\cnum{ch10pairsmax}) lie almost all on one tree trunk (with part of the shed,
+for a few), a narrow object \cnum{ch10objmin} to \cnum{ch10objmax}\,m away.
 \end{essex}
 
-\essfig[0.68\linewidth]{figures/ch10_loops.pdf}{Loops found from the
+\essfig[\linewidth]{figures/ch10_loops.pdf}{Loops found from the
 simulated descriptors, and the pose graph corrected with them. Left:
 the default garden. Right: the strongly aliased fence. Thin lines
 between the true positions of the two keyframes: accepted loops, blue
@@ -353,27 +356,27 @@ the stereo pairs decide, and both are weak at 10\,m.}
   % 0.6 cm per metre; tree at 10 m, wrong pose turned by 27 degrees
   \coordinate (T) at (6.0,0);
   \coordinate (A) at (0,0);
-  \coordinate (B) at (0.654,-2.724);
+  \coordinate (B) at (0.654,2.724);
   \draw[black!45, densely dashed] (A) -- (T);
   \draw[thmred!60, densely dashed] (B) -- (T);
-  \draw[propamber, thick, <->] (-0.12,-0.1) -- (0.51,-2.63);
-  \node[propamber, left] at (0.1,-1.45) {$\bar Z\omega\approx4.6$\,m};
+  \draw[propamber, thick, <->] (-0.12,0.1) -- (0.51,2.63);
+  \node[propamber, left] at (0.1,1.45) {\cnum{ch10worst}\,m};
   \draw[->, very thick] (A) -- (1.3,0);
-  \draw[->, very thick, thmred] (B) -- (1.812,-2.134);
+  \draw[->, very thick, thmred] (B) -- (1.812,2.134);
   \fill (A) circle (2pt);
-  \node[above] at (0.5,0.08) {true pose};
+  \node[below] at (0.5,-0.08) {true pose};
   \fill[thmred] (B) circle (2pt);
-  \node[thmred, below right] at (0.7,-2.7) {estimated pose};
-  \draw (4.0,0) arc (180:207:2);
-  \node at (3.15,-0.55) {$\omega=27^\circ$};
-  \node[above] at (3.0,0) {$\bar Z=10$\,m};
+  \node[thmred, above right] at (0.7,2.7) {estimated pose};
+  \draw (4.0,0) arc (180:153:2);
+  \node at (3.05,0.5) {$\omega=\cnum{ch10worstdeg}^\circ$};
+  \node[below] at (3.0,0) {$\bar Z=10$\,m};
   \fill[black!60] (T) circle (0.15);
   \node[right] at (6.22,0) {tree trunk};
 \end{tikzpicture}}{The worst wrong loop of the strongly aliased garden,
 seen from above, to scale and slightly simplified (the trunk, 10\,m
 away, is drawn 0.5\,m wide). The estimated pose (red) is
-turned by $27^\circ$ and displaced by 4.6\,m sideways (amber) from
-the true one (black): both
+turned by $\cnum{ch10worstdeg}^\circ$ and displaced by
+\cnum{ch10worst}\,m to its left (amber) from the true one (black): both
 look at the trunk from the same distance, the thick arrows being the
 optical axes.}
 
@@ -385,39 +388,53 @@ Proposition~\bk{prop:rtambig} moves its image some thirty times less
 than the rotation alone, and the depths of the points, re-estimated by the
 BA, absorb the rest (Proposition~\bk{prop:basrelief}). The cost of the
 two-keyframe BA has a long, nearly flat valley along this direction. Of the
-13 wrong loops of the aliased garden:
+\cnum{ch10awrong} wrong loops of the aliased garden:
 \begin{tight}
-  \item \emph{ten are imprecise}: noise has shifted the minimum along the
-        valley by 0.6 to 2.3\,m, and the covariance says so (standard
-        deviations of 0.2 to 1.5\,m);
+  \item \emph{\cnum{ch10nimp} are imprecise}: noise has shifted the
+        minimum along the valley by \cnum{ch10impmin} to
+        \cnum{ch10impmax}\,m, and the covariance shows the valley (standard
+        deviations of \cnum{ch10impsdmin} to \cnum{ch10impsdmax}\,m);
   \item \emph{the worst one is in a second valley}: heading off by
-        $27^\circ$ ($0.46$\,rad), position by 4.6\,m sideways, a ratio of
-        10\,m, the distance of the tree;
-  \item \emph{two are wrong and certain}: 2.1 and 2.6\,m off, in a narrow
-        second minimum, with an announced standard deviation of 5\,cm. They
-        do the damage: without them least squares ends at 5.7\,cm.
+        $\cnum{ch10worstdeg}^\circ$ (\cnum{ch10worstrad}\,rad), position by
+        \cnum{ch10worst}\,m sideways, a ratio of
+        \cnum{ch10worstratio}\,m, the distance of the tree;
+  \item \emph{\cnum{ch10ncer} are wrong and certain}: \cnum{ch10cermin} and
+        \cnum{ch10cermax}\,m off, in a narrow second minimum, with an
+        announced standard deviation of \cnum{ch10cersd}\,cm. They do the
+        damage: without them least squares ends at \cnum{ch10cerwithout}\,cm.
 \end{tight}
 A Laplace covariance describes the valley in which the optimiser has
 stopped. It does not say whether there is another one.
 \end{essex}
 
+\essfig[\linewidth]{figures/ch10_valley.pdf}{The worst wrong
+loop again: left, the cost of
+the two-keyframe BA when the heading error of keyframe $j$ is held and all the
+rest is optimised (orange: the two valleys; grey: the ridge between them);
+right, the poses found, seen from above in the same colours, with the optical
+axes as arrows and the tree trunks as grey circles (course,
+Figure~\bk{fig:valley}).}
+
 \begin{essmethod}[2]{Defences against wrong loops, none
 complete}{sec:wrongloops}
 \begin{steps}
   \item \emph{Goodness of fit}: with $m$ points, the sum of the squared
-        whitened residuals of the BA should be about $3m-6$. It is $2.4$
-        times larger for the two loops that are wrong and certain; the
-        other wrong loops have residuals as small as the correct ones.
+        whitened residuals of the BA should be about $3m-6$. It is at least
+        \cnum{ch10cerfit} times that for the two loops that are wrong and
+        certain; the other wrong loops have residuals as small as the correct
+        ones.
   \item \emph{Temporal consistency}: accept a loop $(i,j)$
         only if keyframes near $j$ also close loops near $i$ (ORB-SLAM: three
         consecutive consistent candidates; ORB-SLAM3: three covisible
         keyframes). In the
-        aliased garden it keeps 64 of the 86 loops and 12 of the 13
-        wrong ones: the neighbours of $j$ see the same tree from
-        nearly the same place and fail in the same way.
+        aliased garden it keeps \cnum{ch10atemporal} of the \cnum{ch10aloops}
+        loops and \cnum{ch10atemporalwrong} of the \cnum{ch10awrong} wrong ones:
+        the neighbours of $j$ see the same tree from nearly the same place and
+        fail in the same way.
   \item \emph{Spread}: require the inliers to cover the image. Here
         the spread of the wrong loops overlaps that of many correct
-        ones: removing all the former removes more than half of the latter.
+        ones: removing all the former removes \cnum{ch10spreadlost}\,\% of the
+        latter.
   \item \emph{Gating}: compare $Z_{ij}$ with the relative pose and
         covariance predicted by the pose graph. It catches errors
         larger than the drift, not the half-metre ones.
@@ -462,9 +479,10 @@ pose by motion-only BA (Definition~\bk{def:mba}) and resume tracking.
   \item A bag-of-words candidate is a shortlist entry, not a loop.
   \item Do not select the inliers of a loop with single-keyframe
         stereo depths of far points, and do not start the BA from a
-        PnP pose computed on them: this pose is commonly 1 to 3\,m off,
-        and in the default garden more than one loop in ten then converges
-        to a wrong answer, with the same inlier matches.
+        PnP pose computed on them: half of the time this pose is
+        \cnum{ch10pnplow} to \cnum{ch10pnphigh}\,m off, and in the default
+        garden \cnum{ch10pnpwrong} of the \cnum{ch10loops} loops then end more
+        than half a metre wrong, with the same inlier matches.
   \item The front-end cannot be made perfect: the back-end must not
         believe it blindly.
   \item Many inliers and small residuals do not make a loop right:

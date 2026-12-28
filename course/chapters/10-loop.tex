@@ -179,8 +179,8 @@ index} stores, for each word, the list of keyframes containing it with
 their weights. To score a query one walks only the lists of the query's
 words and accumulates $\min(h_w,h'_w)$ per keyframe: keyframes sharing no
 word with the query are never touched. (\code{vslam/bow.py} uses dense
-vectors for clarity; with 153 keyframes and 500 words that is fast
-enough.)
+vectors for clarity; with \cnum{ch10nkf} keyframes and 500 words that is
+fast enough.)
 
 Raw scores are hard to threshold: the score between two views of the
 same place depends on how textured the place is and how fast the camera
@@ -193,17 +193,17 @@ the score one can expect for ``the same place'' here and now. A
 candidate with $\eta\ge1$ looks at least as much like $I_j$ as
 $I_{j-1}$ does. The quotient is meaningful only if its denominator is not
 small. When the mower turns, two successive keyframes share few words, the
-denominator falls (in the garden run from about $0.46$ in the rows to
-$0.13$ in the worst turn), and any old keyframe gets a high $\eta$. Such
-queries are better skipped. ORB-SLAM replaces the predecessor by all the
-keyframes that share at least 30 points with the query, and requires of a
-candidate at least the lowest of their scores.
+denominator falls (in the garden run from about \cnum{ch10denrow} in the
+rows to \cnum{ch10denturn} in the worst turn), and any old keyframe gets a high
+$\eta$. Such queries are better skipped. ORB-SLAM replaces the predecessor by
+all the keyframes that share at least 30 points with the query, and requires of
+a candidate at least the lowest of their scores.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch10_similarity.pdf}
-\caption{Left: tf-idf scores between the 153 keyframes of the garden
-run (vocabulary of 500 words learnt on a different garden). Right: the
+\caption{Left: tf-idf scores between the \cnum{ch10nkf} keyframes of the
+garden run (vocabulary of 500 words learnt on a different garden). Right: the
 number of structure landmarks seen by both keyframes. The blocks are the
 five rows. On the right only every second block is dark: rows driven in the
 same direction look at the same fence, house and trees. On the left all the
@@ -213,9 +213,10 @@ rows resemble each other, whatever their direction, and only the turns
 \end{figure}
 
 \Cref{fig:similarity} already shows the difficulty. Two keyframes of
-different rows driven in the same direction have the mean score $0.39$; two
-keyframes of rows driven in opposite directions, which have almost no
-landmark in common, have $0.37$. The next section says why.
+different rows driven in the same direction have the mean score
+\cnum{ch10same}; two keyframes of rows driven in opposite directions, which
+have almost no landmark in common, have \cnum{ch10opposite}. The next section
+says why.
 
 \section{Simulated appearance and aliasing}
 
@@ -269,36 +270,39 @@ the dangerous one.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.75\linewidth]{figures/ch10_pr.pdf}
+\includegraphics[width=\linewidth]{figures/ch10_pr.pdf}
 \caption{Precision and recall of the best bag-of-words candidate of
 each keyframe, as the threshold on the normalised score
-\eqref{eq:normscore} varies (dots: the threshold 0.6 used by the
-detector). A candidate is counted as correct if it shares at least 30
-structure landmarks with the query; 110 of the 153 keyframes have such
-a partner at least 20 keyframes back. Star: the loops accepted after
-geometric verification, counted as correct if their translation is less than
-$0.5$\,m wrong.}
+\eqref{eq:normscore} varies, with the idf weights (green) and without them
+(orange); dots: the threshold 0.6 used by the
+detector. A candidate is counted as correct if it shares at least 30
+structure landmarks with the query; \cnum{ch10positives} of the
+\cnum{ch10nkf} keyframes have such a partner at least 20 keyframes back. Star:
+the loops accepted after geometric verification, counted as correct if their
+translation is less than $0.5$\,m wrong.}
 \label{fig:pr}
 \end{figure}
 
-\Cref{fig:pr} shows what appearance alone achieves: about 70\,\% of
-the best candidates are correct at a recall above 80\,\%. That is far
+\Cref{fig:pr} shows what appearance alone achieves: \cnum{ch10prec}\,\% of
+the best candidates are correct, at a recall of \cnum{ch10rec}\,\%. That is
+far
 too many wrong loops to give to a pose graph, but a very useful
 shortlist. Two remarks on these numbers.
 \begin{itemize}[nosep]
 \item The ranking does all the work. The threshold $0.6$ refuses no best
-  candidate (the lowest has $\eta=0.67$), and 84\,\% of \emph{all} the old
-  keyframes exceed it.
-\item The garden is small: 39\,\% of the pairs of keyframes at least 20
-  apart share 30 structure landmarks, so a candidate drawn at random would
-  be correct four times out of ten. In a large environment almost all the
-  pairs are wrong, and there are many more chances that one of them comes
+  candidate (the lowest has $\eta=\cnum{ch10lowest}$), and
+  \cnum{ch10above}\,\% of \emph{all} the old keyframes exceed it.
+\item The garden is small: \cnum{ch10base}\,\% of the pairs of keyframes at
+  least 20 apart share 30 structure landmarks, and that would already be the
+  precision of a candidate drawn at random. In a large environment almost all
+  the pairs are wrong, and there are many more chances that one of them comes
   first.
 \end{itemize}
 The idf weighting makes hardly any difference here, although the words are
-not equally common (the rarest occurs in 8\,\% of the training images, the
-most common one in 96\,\%). On real images, where some words (grass texture,
-the edge of the sky) occur everywhere, it can matter more.
+not equally common (the rarest occurs in \cnum{ch10idfrare}\,\% of the
+training images, the most common one in \cnum{ch10idfcommon}\,\%). On real
+images, where some words (grass texture, the edge of the sky) occur everywhere,
+it can matter more.
 
 \section{Geometric verification}
 
@@ -309,11 +313,14 @@ becomes the loop factor.
 
 The obvious method is the one of the VO (Chapter~\ref{ch:vo}):
 triangulate the stereo points of $I_i$ and run PnP against the features
-of $I_j$. Between two lawn rows it fails. A loop joins two rows driven in the
-same direction, that is every second row, here at least 3\,m apart: in a
-neighbouring row the camera looks the other way. The landmarks that
+of $I_j$. Between two lawn rows it fails. No loop joins two neighbouring
+rows: in the next row the camera looks the other way. A loop joins two rows
+driven in the same direction, that is every second row, here at least 3\,m apart
+(\cnum{ch10looprows} of the \cnum{ch10loops} loops found below), or it
+involves a keyframe of a turn. The landmarks that
 the two keyframes share are mostly the far ones --- the fence across the
-lawn, the trees and the house beyond, 9 to 13\,m away --- and one stereo pair
+lawn, the trees and the house beyond; half of them are \cnum{ch10depthlow}
+to \cnum{ch10depthhigh}\,m away --- and one stereo pair
 with a 12\,cm baseline triangulates them badly. By \eqref{eq:depthstd}
 with $\sigma_\delta=\sqrt2\cdot0.5$\,px, a point at 10\,m has
 $\sigma_Z\approx1.3$\,m. Seen from a keyframe displaced sideways by
@@ -351,11 +358,12 @@ $1.96\,\sigma/f$ (\cref{prop:threshold}). Tightness has a price. The matches
 kept are those that agree with one noisy $E$, not a random sample of the
 correct ones, and the BA, which does not know this, is too sure of the pose
 near that $E$. In the default garden the squared errors of the loops,
-$\vect{e}\T\Sigma^{-1}\vect{e}$, are $2.7$ times larger than the covariance
-$\Sigma$ of the BA announces (medians compared), and as large as announced
-when the threshold is widened to $6\,\sigma/f$. The factor four covers this,
-and also what Chapter~\ref{ch:posegraph} said of such covariances: loops of
-successive keyframes reuse the same landmarks and are not independent.
+$\vect{e}\T\Sigma^{-1}\vect{e}$, are \cnum{ch10nees} times as large as the
+covariance $\Sigma$ of the BA announces (medians compared), and
+\cnum{ch10neeswide} times when the threshold is widened to $6\,\sigma/f$. The
+factor four covers this, and also what Chapter~\ref{ch:posegraph} said of such
+covariances: loops of successive keyframes reuse the same landmarks and are not
+independent.
 
 \begin{proposition}{Scale from two stereo keyframes}{stereoscale}
 Let $\vect{q}^A_a$ and $\vect{q}^B_a$, $a=1,\dots,m$, be the stereo
@@ -389,9 +397,10 @@ Choose the correspondences with the measurements you trust (bearings),
 start the pose from them, and only then let the less trusted ones
 (single-keyframe depths) take part, inside an optimisation that can
 re-estimate them. The start matters. If the BA is started from the PnP pose
-instead, with the same inlier matches, it starts commonly 1 to 3\,m off, and
-in the default garden more than one loop in ten then ends more than half a
-metre wrong, against one in 95 from the five-point pose.
+instead, with the same inlier matches, half of the starts are
+\cnum{ch10pnplow} to \cnum{ch10pnphigh}\,m off, and in the default garden
+\cnum{ch10pnpwrong} of the \cnum{ch10loops} loops then end more than half a
+metre wrong, against \cnum{ch10wrong} from the five-point pose.
 \end{inwords}
 
 \section{Loops that are still wrong}
@@ -412,19 +421,21 @@ correct.}
 \label{fig:loops}
 \end{figure}
 
-In the default garden, the detector accepts 95 loops; the median error
-of their translations is 6\,cm and one is wrong (0.54\,m), and the pose
-graph brings the VO's \cnum{ch09before}\,cm RMS error down to 3.8\,cm with least
-squares and 4.4\,cm with a Cauchy kernel --- the level of the oracle
-loops of Chapter~\ref{ch:posegraph}. With a strongly aliased fence
-(\cref{fig:loops}, right) it accepts 86 loops, 13 of them wrong by
-0.6--4.6\,m, and least squares ends at a metre of RMS error; the Cauchy
-kernel still reaches 5.3\,cm.
+In the default garden, the detector accepts \cnum{ch10loops} loops; the
+median error of their translations is \cnum{ch10med}\,cm and
+\cnum{ch10wrong} is wrong (\cnum{ch10wmin}\,m), and the pose
+graph brings the VO's \cnum{ch09before}\,cm RMS error down to
+\cnum{ch10ls}\,cm with least squares and \cnum{ch10cauchy}\,cm with a Cauchy
+kernel --- the level of the oracle loops of Chapter~\ref{ch:posegraph}. With
+a strongly aliased fence (\cref{fig:loops}, right) it accepts
+\cnum{ch10aloops} loops, \cnum{ch10awrong} of them wrong by \cnum{ch10awmin}
+to \cnum{ch10awmax}\,m, and least squares ends at \cnum{ch10als}\,cm of RMS
+error; the Cauchy kernel still reaches \cnum{ch10acauchy}\,cm.
 
 The surprise is that the wrong loops have \emph{no} wrong matches. With
 the fence matches removed by the ratio test, their inliers lie almost
 all on one tree trunk (with part of the shed, for a few), a narrow
-object 5 to 13\,m away. The
+object \cnum{ch10objmin} to \cnum{ch10objmax}\,m away. The
 next three propositions show why that is not enough.
 
 \begin{proposition}{The motion field}{motionfield}
@@ -532,30 +543,51 @@ $\sigma_Z=1.3$\,m.
 The cost of the two-keyframe BA therefore has a long, nearly flat valley
 along this direction. We follow it for the worst loop of \cref{fig:loops},
 a trunk 10\,m away: the error of the heading is held at a chosen value and
-everything else is optimised by least squares. Between $0^\circ$ and
-$12^\circ$ the cost changes by less than $1$, while the position moves
-sideways by $2.1$\,m. There is a second valley, in which the second camera
+everything else is optimised by least squares (\cref{fig:valley}). Between
+$0^\circ$ and $12^\circ$ the cost changes by \cnum{ch10flat} only, while the
+position moves by \cnum{ch10flatmove}\,m, almost all of it sideways. There is
+a second valley, in which the second camera
 stands on the other side of the first one and the points have moved in depth
 to fit.
 
-The 13 wrong loops are of three kinds.
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/ch10_valley.pdf}
+\caption{The worst wrong loop of \cref{fig:loops}. Left: cost of the
+two-keyframe BA (logarithmic scale) when the heading error (positive to the
+left) of the second keyframe $j$ is held at the value of the horizontal axis and
+everything else is optimised. The two valleys are drawn in orange, the ridge
+between them in grey. Right: the same poses seen from above, in the same
+colours: the position of keyframe $j$ slides along a circle round the trunk that
+both keyframes look at. Arrows: optical axes. The small grey circles are tree
+trunks.}
+\label{fig:valley}
+\end{figure}
+
+The \cnum{ch10awrong} wrong loops are of three kinds.
 \begin{itemize}[nosep]
-\item \emph{Ten are imprecise rather than wrong.} The BA started from the
-  true pose ends at the same place (one of them has not quite reached the
-  minimum after its 30 iterations). It is the noise that has shifted the
-  minimum along the valley, by $0.6$ to $2.3$\,m, and the covariance says
-  so: before the factor four, a standard deviation of $0.2$ to $1.5$\,m for
-  the translation. The pose graph gives these loops little weight.
-\item \emph{The worst one is in the second valley.} Its heading is off by
-  $27^\circ$ ($0.46$\,rad) and its position by $4.6$\,m, almost all of it
-  sideways: a ratio of $10$\,m, the distance of the tree. The estimate puts
-  the second camera $1.6$\,m to the left of the first one instead of $3$\,m
-  to its right. The cost there is hardly higher than at the bottom of the
-  right valley (85 against 79, with the Cauchy kernel).
-\item \emph{Two are wrong and certain.} They see the trunk and part of the
-  shed, and have ended in a second minimum too, $2.1$ and $2.6$\,m off, but
-  a narrow one: the covariance announces 5\,cm. These two do the damage:
-  without them least squares ends at $5.7$\,cm instead of a metre.
+\item \emph{Imprecise rather than wrong} (\cnum{ch10nimp} loops). The BA
+  started from the true pose ends at the same place. It is the noise that has
+  shifted the minimum along the valley, by \cnum{ch10impmin} to
+  \cnum{ch10impmax}\,m, and the covariance shows the valley: before the
+  factor four, it announces a standard deviation of \cnum{ch10impsdmin} to
+  \cnum{ch10impsdmax}\,m for the translation, and the errors are
+  \cnum{ch10impratmin} to \cnum{ch10impratmax} times this deviation. The pose
+  graph gives these loops little weight.
+\item \emph{In the second valley} (the worst one). Its heading is off by
+  $\cnum{ch10worstdeg}^\circ$ (\cnum{ch10worstrad}\,rad) and its position by
+  \cnum{ch10worst}\,m, almost all of it sideways: a ratio of
+  \cnum{ch10worstratio}\,m, the distance of the tree. The estimate puts
+  the second camera \cnum{ch10worstx}\,m to the left of the first one instead
+  of \cnum{ch10worsttrue}\,m to its right. The cost there is hardly higher
+  than at the bottom of the right valley (\cnum{ch10worstcost} against
+  \cnum{ch10worstbest}, with the Cauchy kernel).
+\item \emph{Wrong and certain} (\cnum{ch10ncer} loops). They see the trunk
+  and part of the shed, and have ended in a second minimum too,
+  \cnum{ch10cermin} and \cnum{ch10cermax}\,m off, but
+  a narrow one: the covariance announces \cnum{ch10cersd}\,cm. These two do
+  the damage: without them least squares ends at \cnum{ch10cerwithout}\,cm
+  instead of \cnum{ch10als}\,cm.
 \end{itemize}
 A Laplace covariance describes the valley in which the optimiser has
 stopped. It says how badly this valley fixes the pose; it does not say
@@ -565,23 +597,25 @@ Several remedies exist, and none is complete.
 \begin{itemize}[nosep]
 \item \emph{Goodness of fit}: with $m$ points the BA has $6m$ residuals and
   $6+3m$ unknowns, and at the right minimum the sum of the squared whitened
-  residuals is about $3m-6$. For the two certain loops it is $2.4$ times
-  that; for every other loop, at most about $1.0$ times. A $\chi^2$ test
+  residuals is about $3m-6$. (Here it is \cnum{ch10fitmed} times that in the
+  median loop, since RANSAC has already removed the largest errors.) For the
+  two certain loops it is at least \cnum{ch10cerfit} times $3m-6$; for every
+  other loop, at most \cnum{ch10fitmax} times. A $\chi^2$ test
   would refuse these two and no correct loop. It says nothing about the
-  other eleven, whose residuals are as small as those of the correct ones.
+  other wrong ones, whose residuals are as small as those of the correct ones.
   (The package does not make this test.)
 \item \emph{Temporal consistency} (G\'alvez-L\'opez and Tard\'os): accept a
   loop $(i,j)$ only
   if keyframes near $j$ also close loops near $i$. ORB-SLAM asks for three
   consecutive consistent candidates; ORB-SLAM3 looks instead for agreement
   among three covisible keyframes, already in the map. Here the temporal
-  test keeps 64 of
-  the 86 loops and 12 of the 13 wrong ones: the neighbours of $j$ see
-  the same tree from nearly the same place and fail in the same way.
-\item \emph{Spread}: require the inliers to cover the image. On our
-  runs the spread of the wrong loops' inliers overlaps that of many
-  correct ones: a threshold that removes all the former also removes
-  more than half of the latter.
+  test keeps \cnum{ch10atemporal} of the \cnum{ch10aloops} loops and
+  \cnum{ch10atemporalwrong} of the \cnum{ch10awrong} wrong ones: the neighbours
+  of $j$ see the same tree from nearly the same place and fail in the same way.
+\item \emph{Spread}: require the inliers to cover the image. In our aliased
+  garden the horizontal spread (standard deviation) of the wrong loops'
+  inliers overlaps that of many correct ones: a threshold that removes all
+  the former also removes \cnum{ch10spreadlost}\,\% of the latter.
 \item \emph{Gating against the current estimate}: compare $Z_{ij}$ with
   the relative pose predicted by the pose graph, using the predicted
   covariance. This catches errors larger than the drift, not the
@@ -753,15 +787,16 @@ neither $E_2$ nor $E_3$ does, or when $E_1$ does not and both
 $E_2$ and $E_3$ do: probability $0.08\cdot0.92\,(1-P(E_3))+
 0.92\cdot0.08\,P(E_3)=0.0736$, whatever $P(E_3)$. The covariance
 of the two indicators is $0.0736-p_1p_2=0.0440$ and, the 256 bits being
-independent, $\operatorname{Cov}(D_1,D_2)=256\cdot0.0440=11.3$.
+independent, $\operatorname{Cov}(D_1,D_2)=256\cdot0.0440=11.3$ ($11.25$ with one
+more digit).
 
 The test accepts when $D_1<0.8D_2$, i.e.\ when $D_1-0.8D_2<0$. This
-variable has mean $37.7-41.3=-3.6$ and variance $5.7^2+0.64\cdot6.4^2-
-1.6\cdot11.3=40.5$, standard deviation $6.4$: with the normal
+variable has mean $37.7-41.3=-3.6$ and variance $5.67^2+0.64\cdot6.42^2-
+1.6\cdot11.25=40.5$, standard deviation $6.4$: with the normal
 approximation the probability is $\Phi(3.6/6.4)\approx0.71$. With 2\,\%
 personal bits, $D_2\approx\Normal(44.8,6.1^2)$, $p_2=0.175$,
-$\operatorname{Cov}(D_1,D_2)=256\,(0.0736-0.147\cdot0.175)=12.3$, the
-mean is $+1.9$, the variance $5.7^2+0.64\cdot6.1^2-1.6\cdot12.3=36.1$,
+$\operatorname{Cov}(D_1,D_2)=256\,(0.0736-0.1472\cdot0.1749)=12.25$, the
+mean is $+1.9$, the variance $5.67^2+0.64\cdot6.08^2-1.6\cdot12.25=36.2$,
 the standard deviation $6.0$, and the probability $\Phi(-0.31)\approx
 0.38$. (Treating $D_1$ and $D_2$ as independent would give $0.68$ and
 $0.40$.) With

@@ -66,14 +66,12 @@ def test_score_properties():
 
 
 def test_idf_of_an_ubiquitous_word_is_zero():
+    # word 0 is in all ten images, words 1 and 2 in five each
     words = RNG.integers(0, 256, size=(3, 32), dtype=np.uint8)
-    voc = bow.Vocabulary(words)
     images = [np.vstack([words[0], words[i % 2 + 1]]) for i in range(10)]
-    present = np.zeros(3)
-    for d in images:
-        present[np.unique(voc.quantise(d))] += 1
-    voc.idf = np.log(len(images) / present)
-    assert np.isclose(voc.idf[0], 0.0) and voc.idf[1] > 0
+    voc = bow.Vocabulary.train(images, k=3, rng=np.random.default_rng(0))
+    idf = voc.idf[voc.quantise(words)]
+    assert np.allclose(idf, [0.0, np.log(2), np.log(2)])
 
 
 def test_verification_accepts_a_revisit_and_rejects_a_stranger(garden_run):
