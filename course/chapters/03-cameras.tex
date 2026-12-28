@@ -782,7 +782,8 @@ priors), and \cref{prop:laplace} gives the uncertainty of the result. OpenCV's
 the minimisation of the reprojection error over all the parameters. The
 refinement does not repair a degenerate set of views: in the cases of
 \cref{prop:views} where $\vect{b}$ is not determined, several matrices $K$
-give the same homographies, hence the same images.
+give the same homographies, hence the same images if the lens has no
+distortion.
 
 \begin{figure}[ht]
 \centering
