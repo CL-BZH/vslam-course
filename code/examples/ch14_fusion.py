@@ -11,7 +11,9 @@ course/figures:
                    near the house, multipath outliers) and the errors of
                    VIO, VIO + GNSS (least squares, Cauchy, no lever arm)
   ch14_align.pdf   aligning a VIO started with a wrong heading to ENU:
-                   heading error against the length of the alignment
+                   heading error against the length of the alignment, and
+                   the VIO after it, with and without the uncertainty of
+                   the alignment in the prior
 
 Usage:
   python examples/ch14_fusion.py [--outdir DIR]
@@ -49,10 +51,10 @@ def body_speed_rate(m, t):
     return (R.T @ v)[0], (R @ w)[2]
 
 
-def sensors(m, seed=7):
+def sensors(m, seed=7, slip=None):
     """Encoder speeds at 50 Hz and RTK fixes at the keyframe epochs."""
     rng = np.random.default_rng(seed)
-    enc = fusion.Encoders()
+    enc = fusion.Encoders() if slip is None else fusion.Encoders(slip=slip)
     te = np.arange(0, m.duration - 0.05, 1 / ENC_RATE)
     vw = np.array([body_speed_rate(m, t) for t in te])
     vl, vr = enc.measure(vw[:, 0], vw[:, 1], rng)
@@ -64,14 +66,40 @@ def sensors(m, seed=7):
                 status=status, ant=ant, rx=rx)
 
 
+def add_alignment_covariance(V, src, dst, sigma, sigma_z):
+    """After V.transform with the alignment of the n points src to the
+    fixes dst: add the covariance of that alignment (sigma, sigma_z: errors
+    of a fix) to the prior of the window, P -> P + U S U^T, its mean kept.
+    The columns of U are the translations and the yaw about the centroid c
+    of the fixes. In information form (Woodbury),
+    H -> H - H U (S^-1 + U^T H U)^-1 U^T H, and the same factor for g."""
+    n, c = len(src), dst.mean(axis=0)
+    a = (src - src.mean(axis=0))[:, :2]
+    Sinv = np.diag([n / sigma ** 2] * 2 + [n / sigma_z ** 2]
+                   + [np.sum(a ** 2) / sigma ** 2])
+    pr, ez = V.prior, np.array([0.0, 0.0, 1.0])
+    U = np.zeros((len(pr.H), 4))
+    for k, s in enumerate(pr.x_lin):
+        o = vio.NX * k
+        U[o:o + 3, 3] = s.R.T @ ez
+        U[o + 3:o + 6, 3] = np.cross(ez, s.v)
+        U[o + 6:o + 9, :3] = s.R.T
+        U[o + 6:o + 9, 3] = s.R.T @ np.cross(ez, s.p - c)
+    HU = pr.H @ U
+    M = np.eye(len(pr.H)) - HU @ np.linalg.solve(Sinv + U.T @ HU, U.T)
+    H = M @ pr.H
+    V.prior = vio.Prior(pr.ids, 0.5 * (H + H.T), M @ pr.g, pr.x_lin)
+
+
 def run(m, P, data, S, Tbc, ts, frames, sens, wheels=False, gnss=None,
         lever=LEVER, blind=None, yaw_err=0.0, p_err=(0.0, 0.0, 0.0),
-        align_at=None):
+        align_at=None, align_cov=False):
     """VIO of Chapter 13 with optional wheel and GNSS factors. gnss: None,
     "ls" (least squares) or "cauchy". With yaw_err/p_err the VIO starts in
     a wrong frame; with align_at it is aligned to ENU at that time by the
     4-DoF alignment of its antenna positions to the GNSS fixes, after
-    which the GNSS factors are used."""
+    which the GNSS factors are used; align_cov adds the covariance of the
+    alignment to the prior."""
     k0 = int(round(m.still * CAM_RATE))
     n0 = int(round(m.still / P.dt))
     R0, bg = vio.static_init(data.gyro[:n0], data.accel[:n0])
@@ -121,6 +149,9 @@ def run(m, P, data, S, Tbc, ts, frames, sens, wheels=False, gnss=None,
                 src, dst = map(np.array, zip(*pairs))
                 a, tr = fusion.align_4dof(src, dst)
                 V.transform(lie.so3_exp(np.array([0.0, 0.0, a])), tr)
+                if align_cov:
+                    sf = sens["rx"].sigma_fix
+                    add_alignment_covariance(V, src, dst, sf, 2 * sf)
                 aligned = True
                 V.align = (t, a, tr, len(pairs))
         out.append((t, V.kfs[-1].copy()))
@@ -217,6 +248,8 @@ def main() -> None:
                      ("VIO + GNSS, Cauchy", dict(gnss="cauchy")),
                      ("VIO + GNSS, Cauchy, no lever arm",
                       dict(gnss="cauchy", lever=np.zeros(3))),
+                     ("VIO + GNSS, least squares, no lever arm",
+                      dict(gnss="ls", lever=np.zeros(3))),
                      ("VIO + wheels + GNSS, Cauchy",
                       dict(gnss="cauchy", wheels=True))]:
         V, est = run(m, P, data, S, Tbc, ts, frames, sens, **kw)
@@ -225,6 +258,14 @@ def main() -> None:
         print(f"{name:34s} RMS {rms(e):5.1f} cm, final {100 * e[-1]:5.1f}, "
               f"max {100 * e.max():5.1f}; |yaw| final "
               f"{abs(yaw[-1]):.3f} deg")
+        if "lever" in kw:
+            d = 100 * np.array([s.p - m.p(t) for t, s in est])
+            h = np.linalg.norm(d[:, :2], axis=1)
+            print(f"    horizontal RMS {np.sqrt(np.mean(h ** 2)):.1f}, max "
+                  f"{h.max():.1f} cm; height RMS "
+                  f"{np.sqrt(np.mean(d[:, 2] ** 2)):.1f}, max "
+                  f"{abs(d[:, 2]).max():.1f} cm; largest error at "
+                  f"{est[int(np.argmax(e))][0]:.2f} s")
 
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.6),
                            layout="constrained",
@@ -273,6 +314,19 @@ def main() -> None:
           f"{np.degrees(a):.2f} deg (true {-30:.0f}); after: final error "
           f"{100 * ea[-1]:.1f} cm, RMS after 10 s "
           f"{rms(ea[ta > 10]):.1f} cm, |yaw| final {abs(ya[-1]):.3f} deg")
+    _, est_u = run(m, P, data, S, Tbc, ts, frames, sens, gnss="cauchy",
+                   yaw_err=yaw_err, p_err=p_err, align_at=8.0,
+                   align_cov=True)
+    eu, _, yu = errors(m, [(t, s.R, s.p) for t, s in est_u])
+    e0, y0 = runs["VIO + GNSS, Cauchy"][1:]
+    for name, e, y in [("aligned", ea, ya),
+                       ("aligned, covariance added", eu, yu),
+                       ("started in the right frame", e0, y0)]:
+        at = [int(np.argmin(np.abs(ta - q))) for q in (8.25, 15, 20, 30)]
+        print(f"  {name:27s} RMS after 10 s {rms(e[ta > 10]):.1f}, after "
+              f"40 s {rms(e[ta > 40]):.1f}, max after 8 s "
+              f"{100 * e[ta > 8].max():.1f} cm; yaw error at 8.25, 15, 20, "
+              f"30 s {np.round(y[at], 2)} deg")
     # heading error of the alignment against its length, from a VIO run
     # in the wrong frame (no GNSS factors)
     Vw, est_w = run(m, P, data, S, Tbc, ts, frames, sens, yaw_err=yaw_err,
@@ -293,7 +347,7 @@ def main() -> None:
         dR = Rk @ m.R(tw[k]).T
         lengths.append(np.linalg.norm(m.p(T) - m.p(m.still)))
         yerr.append(abs(np.degrees(np.arctan2(dR[1, 0], dR[0, 0]))))
-        # Proposition 14.7: fixes spread along a straight segment of length
+        # Proposition 14.9: fixes spread along a straight segment of length
         # L; the fixes taken at rest add no direction information
         n_mov = sum(1 for t, _ in est_w
                     if m.still < t <= T and
@@ -307,16 +361,17 @@ def main() -> None:
                            layout="constrained")
     ax[0].loglog(lengths, yerr, "o-", ms=4, label="alignment of the VIO")
     ax[0].loglog(lengths, theory, "k--", lw=0.8,
-                 label=r"$\sigma\sqrt{12}/(L\sqrt{n})$, Proposition 14.7")
-    ax[0].legend(loc="lower left")
+                 label=r"prediction $\sigma\sqrt{12}/(L\sqrt{n})$")
+    ax[0].legend(loc="upper right")
     ax[0].set_xlabel("distance driven before the alignment [m]")
     ax[0].set_ylabel("heading error after alignment [deg]")
     ax[1].semilogy(ta, 100 * ea, color="tab:green",
-                   label="VIO started 30° and 3.6 m off,\naligned at 8 s, "
-                         "then + GNSS")
+                   label="started 30° and 3.6 m off,\naligned at 8 s", lw=1)
+    ax[1].semilogy(ta[ta > 8], 100 * eu[ta > 8], color="tab:orange", lw=1,
+                   label="same, uncertainty of the\nalignment in the prior")
     t, e, _ = runs["VIO + GNSS, Cauchy"]
     ax[1].semilogy(t, 100 * e, color="0.5", lw=0.8,
-                   label="VIO + GNSS started in the right frame")
+                   label="started in the right frame")
     ax[1].axvline(t_al, color="k", ls=":", lw=0.8)
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("position error [cm]")

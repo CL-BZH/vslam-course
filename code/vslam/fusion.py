@@ -32,7 +32,7 @@ WGS84_E2 = WGS84_F * (2 - WGS84_F)     # first eccentricity squared
 
 def geodetic_to_ecef(lat: float, lon: float, h: float) -> np.ndarray:
     """Latitude, longitude (radians) and ellipsoidal height to ECEF
-    (Proposition 14.4)."""
+    (Proposition 14.5)."""
     s, c = np.sin(lat), np.cos(lat)
     N = WGS84_A / np.sqrt(1 - WGS84_E2 * s * s)
     return np.array([(N + h) * c * np.cos(lon), (N + h) * c * np.sin(lon),
@@ -102,7 +102,7 @@ def dead_reckon_2d(v: np.ndarray, w: np.ndarray, dt: float,
                    x0=(0.0, 0.0, 0.0), sigma_v: float = 0.0,
                    sigma_w: float = 0.0):
     """Integrate (x, y, yaw) with the midpoint heading, and propagate the
-    covariance of white speed and yaw-rate errors (Proposition 14.2).
+    covariance of white speed and yaw-rate errors (Proposition 14.3).
     Returns poses (n + 1, 3) and covariances (n + 1, 3, 3)."""
     x = np.array(x0, float)
     P = np.zeros((3, 3))
@@ -127,7 +127,7 @@ def dead_reckon_2d(v: np.ndarray, w: np.ndarray, dt: float,
 class WheelFactor:
     """Body-frame velocity of the wheel axle centre (the body origin):
     forward speed measured by the encoders, zero sideways and vertical
-    speed (Proposition 14.3). r = diag(1/sigma) (R^T v - (s, 0, 0))."""
+    speed (Proposition 14.4). r = diag(1/sigma) (R^T v - (s, 0, 0))."""
 
     def __init__(self, speed: float, sigma=(0.02, 0.05, 0.05),
                  kernel=None) -> None:
@@ -146,7 +146,7 @@ class WheelFactor:
 
 class GnssFactor:
     """ENU position z of the antenna at lever arm t_ant (body frame):
-    r = L^T (p + R t_ant - z), L L^T the information (Proposition 14.5)."""
+    r = L^T (p + R t_ant - z), L L^T the information (Proposition 14.6)."""
 
     def __init__(self, z: np.ndarray, sigma, lever: np.ndarray,
                  kernel=None) -> None:
@@ -252,7 +252,7 @@ class RTKReceiver:
 def align_4dof(src: np.ndarray, dst: np.ndarray
                ) -> tuple[float, np.ndarray]:
     """Yaw angle and translation minimising sum |dst - (Rz(yaw) src + t)|^2
-    (Proposition 14.6). Returns (yaw, t)."""
+    (Proposition 14.7). Returns (yaw, t)."""
     ms, md = src.mean(axis=0), dst.mean(axis=0)
     a, b = src - ms, dst - md
     num = np.sum(a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0])

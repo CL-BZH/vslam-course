@@ -8,21 +8,24 @@ under open sky: a factor that removes the four unobservable directions
 of the VIO, provided the lever arm of the antenna is modelled and the
 float and multipath solutions under trees and near walls are handled
 robustly. The VIO frame is brought into the Earth's by a rotation about
-the vertical and a translation.}
+the vertical and a translation, whose uncertainty must enter the prior.}
 
 \esssection{Wheels}
 
-\begin{essdef}[2]{Differential drive}{def:diffdrive}
-A vehicle with two independently driven wheels on a common axle, of
-track width $b$, whose wheels roll without slipping with speeds $v_l$
-(left) and $v_r$ (right), moves its axle centre forward with speed $v$
-and turns with yaw rate $\omega$:
+\begin{essthm}[2]{Speed and yaw rate of a differential drive}{prop:drivekin}
+A vehicle has two independently driven wheels on a common axle, at the
+distance $b$ from each other (the \emph{track width}), which roll without
+slipping with speeds $v_l$ (left) and $v_r$ (right). Its axle centre moves
+straight ahead with the speed $v$, and it turns with the yaw rate $\omega$
+(positive to the left):
 \[
   v=\tfrac12(v_l+v_r),\qquad\omega=\frac{v_r-v_l}{b}.
 \]
+No point of the axle moves sideways; the centre of rotation is on the axle
+line, $v/\omega$ to the left of the axle centre.
 Ride-on mowers with two hydrostatic drives and zero-turn mowers are
 differential drives.
-\end{essdef}
+\end{essthm}
 
 \begin{essthm}[1]{Planar dead reckoning}{prop:deadreck}
 Integrate the planar pose $(x,y,\psi)$ over steps of $\Delta t$ from the
@@ -34,21 +37,23 @@ densities $\sigma_v$ and $\sigma_\omega$, the covariance $P$ of the pose
 propagates to first order as $P\leftarrow FPF\T+GQG\T$ with
 $Q=\diag(\sigma_v^2,\sigma_\omega^2)/\Delta t$, where $F$ and $G$ are the
 Jacobians of the update with respect to the pose and to $(v,\omega)$
-(given in the course, Equation~\bk{eq:odocov}).
+(given in the course, Equation~\bk{eq:odocov}). For constant $v$ and
+$\omega$ the direction of the step and the new heading are exact; its length is
+too large by the fraction $\frac1{24}(\omega\Delta t)^2$, to leading order.
 \end{essthm}
 
 \begin{essthm}[3]{Heading error of unequal wheels}{eq:wheelyaw}
-For a differential drive of track width $b$, let the effective radii of
-the left and right wheels be wrong by the fractions $\epsilon_l$ and
-$\epsilon_r$. The measured yaw rate is then off by $v(\epsilon_r-
-\epsilon_l)/b$ at the speed $v$, and after a distance $D$ the heading of
-the dead reckoning is off by
+For a differential drive of track width $b$, let the radii used for
+the left and right wheels be too large by the fractions $\epsilon_l$ and
+$\epsilon_r$. On a straight line at the speed $v$ the measured yaw rate is off
+by $v(\epsilon_r-\epsilon_l)/b$, and after a distance $D$, with left and right
+turns that alternate, the heading of the dead reckoning is off by
 \[
   \delta\psi\approx\frac{(\epsilon_r-\epsilon_l)\,D}{b}.
 \]
 For the simulated mower, $\epsilon_l=1\,\%$, $\epsilon_r=-0.8\,\%$ and
-$b=1$\,m: over the 65\,m of the garden drive $\delta\psi=0.018\times65=
-1.17$\,rad, or $67^\circ$ (the simulation gives $68^\circ$), and the
+$b=1$\,m: over the 65\,m of the garden drive $\delta\psi=-0.018\times65=
+-1.17$\,rad, or $-67^\circ$ (the simulation gives $-68^\circ$), and the
 position is off by 8.9\,m at the end. With the heading from the
 gyroscope and the speed from the wheels, the final error falls to
 0.37\,m.
@@ -69,7 +74,7 @@ is
   \sigma_{\mathrm{vert}}^2).
 \]
 Its second and third rows are the \emph{non-holonomic constraint}: the
-axle does not move sideways or vertically in the body frame. With the
+axle centre does not move sideways or vertically in the body frame. With the
 perturbations $R\leftarrow R\Exp(\delta\bphi)$ and $\vect{v}\leftarrow
 \vect{v}+\delta\vect{v}$, its Jacobians are
 \[
@@ -88,7 +93,9 @@ scale error of the wheels, slip).
 With the camera blind for 4\,s in the first turn, the VIO alone drifts
 to \cnum{ch13blindone}\,cm on its unresolved accelerometer bias; with the
 wheel factor
-the velocity cannot drift and the error peaks at about 10\,cm. With the
+the error of the velocity stays bounded and the position error peaks at about
+10\,cm. But 8 to 10\,cm then remain until the end, whereas the VIO alone is back
+at \cnum{ch13backone}\,cm one second after the images return. With the
 camera working, the wheel factor makes the VIO slightly \emph{worse}:
 3.0\,cm RMS instead of \cnum{ch13rms}\,cm. The slip of the wheels in the turns
 (6\,\% in the simulation, 6\,cm/s at 1\,m/s, three times $\sigma_s$) is
@@ -112,16 +119,19 @@ with it (green), and of the VIO when the camera is never blind (blue)
 A GNSS receiver measures its distance to each satellite from the travel
 time of the signal (the \emph{code}, metres of accuracy) and from the
 phase of the carrier (millimetres, but up to an unknown whole number of
-wavelengths of about 19\,cm). \emph{Real-time kinematic} positioning
+wavelengths, 19\,cm for the main frequency of GPS). \emph{Real-time kinematic}
+positioning
 (RTK) differences the measurements with those of a \emph{base station}
 at a known position, which cancels the errors common to both (satellite
-clocks and orbits, ionosphere, troposphere). When the integer numbers of
+clocks and orbits, ionosphere, troposphere), up to about 1\,mm per kilometre
+between the two. When the integer numbers of
 wavelengths are resolved the solution is \emph{fixed}, with an error of
-about a centimetre horizontally and twice that vertically; otherwise it
-is \emph{float}, with errors of decimetres that wander slowly.
+about a centimetre horizontally and up to twice that vertically; otherwise it
+is \emph{float}, with errors of decimetres that wander slowly. A wrong integer
+gives a solution announced as fixed and off by decimetres or more.
 \emph{Multipath}: a signal reflected by a wall or a roof, longer than
 the direct one, can put the position off by metres while the receiver
-still reports a small uncertainty. Trees make the receiver lose the fix.
+still reports a small uncertainty. Trees often make the receiver lose the fix.
 \end{essdef}
 
 \begin{essthm}[1]{Geodetic, ECEF and ENU coordinates}{prop:enu}
@@ -133,7 +143,7 @@ Earth-centred, Earth-fixed (ECEF) coordinates
   \sin\lambda\\\bigl(N(1-e^2)+h\bigr)\sin\varphi\end{pmatrix},\qquad
   N=\frac{a}{\sqrt{1-e^2\sin^2\varphi}}.
 \]
-At a reference point $(\varphi_0,\lambda_0)$ with ECEF position
+At a reference point $(\varphi_0,\lambda_0,h_0)$, not a pole, with ECEF position
 $\vect{x}_0$, the east--north--up (ENU) coordinates are
 $R_{\mathrm{enu}}(\vect{x}-\vect{x}_0)$, where the rows of
 $R_{\mathrm{enu}}$ are the unit vectors pointing east, north and up at
@@ -144,8 +154,8 @@ $\vect{e}_N=(-\sin\varphi_0\cos\lambda_0,-\sin\varphi_0\sin\lambda_0,
 $\vect{e}_U=(\cos\varphi_0\cos\lambda_0,\cos\varphi_0\sin\lambda_0,
 \sin\varphi_0)$.
 \esswords{the up axis of an ENU frame near the garden is the direction
-of gravity (up to a few arcseconds), so that frame can be identified
-with the world frame of the VIO.}
+of gravity (up to a few arcseconds in most places), so that frame can be
+identified with the world frame of the VIO.}
 \end{essthm}
 
 \begin{essthm}[3]{The GNSS factor}{prop:gnssfactor}
@@ -166,8 +176,9 @@ $\p\leftarrow\p+R\,\delta\p$, with zero Jacobians for the velocity and
 the biases.
 \esswords{the GNSS factor removes the four unobservable directions of
 the VIO (Theorem~\bk{thm:vionull}): positions are measured directly, and
-as soon as two measured positions are at different places, the direction
-between them fixes the heading.}
+as soon as two measured positions are at horizontally different places, the
+direction between them fixes the heading. A fix belongs to its time stamp: at
+1\,m/s, a delay of 0.1\,s that is ignored is 10\,cm.}
 \end{essthm}
 
 \esstikz{\begin{tikzpicture}[>=Stealth, font=\small, scale=1.5]
@@ -197,13 +208,13 @@ between them fixes the heading.}
     \node[left] at (-0.35,0.85) {tilt};
   \end{scope}
 \end{tikzpicture}}{The lever arm of the course's mower (side view): the
-antenna (red) is 1.4\,m above the ground and 0.4\,m behind the axle. Its
-horizontal part rotates with the heading, by 0.8\,m between the two
-directions of a row; its vertical part turns a tilt of the mower into a
-horizontal displacement of the antenna (amber; drawn for a tilt of
-$10^\circ$; 2.4\,cm for $1^\circ$). Leaving the lever arm out of the
-factor costs 5.5\,cm RMS and up to 24\,cm in the turns, against 0.8\,cm
-RMS with it.}
+antenna (red) is 0.4\,m behind the axle and 1.4\,m above the body origin, which
+the simulation places at the level of the ground. The horizontal part rotates
+with the heading; the vertical part turns a tilt of the mower into a horizontal
+displacement of the antenna (amber; drawn for $10^\circ$; 2.4\,cm for
+$1^\circ$). Leaving the lever arm out of the factor puts the position off by
+the lever arm itself, 33\,cm RMS horizontally and 1.45\,m in height, with least
+squares; a Cauchy kernel hides it by discarding the fixes (5.5\,cm RMS).}
 
 \esssection{From the VIO frame to the Earth}
 
@@ -223,15 +234,29 @@ $(\alpha_{ix},\alpha_{iy},\alpha_{iz})$ and $(\alpha^\ast_{ix},
 \]
 not both zero. The rotation $R_z(\psi)$ about the vertical and the
 translation $\vect{t}$ minimising $\sum_i\norm{\vect{a}^\ast_i-R_z(\psi)
-\vect{a}_i-\vect{t}}^2$ are
+\vect{a}_i-\vect{t}}^2$ are unique ($\psi$ modulo $2\pi$):
 \[
   \psi=\operatorname{atan2}(S,C),\qquad
   \vect{t}=\bar{\vect{a}}^\ast-R_z(\psi)\bar{\vect{a}}.
 \]
+Fixes at one horizontal position give $C=S=0$ and no heading; points on a
+horizontal line are enough.
 (For a fixed $\psi$ the best translation maps one centroid onto the
 other; what is left depends on $\psi$ through $C\cos\psi+S\sin\psi$.)
-Moving the whole window by such a transformation leaves its cost
-unchanged, prior included.
+Moving the whole window, its prior included, by such a transformation leaves the
+cost unchanged.
+\end{essthm}
+
+\begin{essthm}[2]{Accuracy of the alignment}{prop:aligncov}
+In the 4-DoF alignment, let the $\vect{a}_i$ be exact and the $\vect{a}^\ast_i$
+have independent errors of covariance $\diag(\sigma^2,\sigma^2,\sigma_z^2)$, and
+let $A=\sum_i(\alpha_{ix}^2+\alpha_{iy}^2)>0$. To first order the heading has
+the standard deviation $\sigma_\psi\approx\sigma/\sqrt A$; its error is
+uncorrelated with that of the centroid, of covariance
+$\frac1n\diag(\sigma^2,\sigma^2,\sigma_z^2)$. \esswords{what counts is how far
+apart the fixes are. This covariance must be added to the prior of the window
+(Equation~\bk{eq:alignprior}), which knows the pose in the frame of the VIO
+only.}
 \end{essthm}
 
 \begin{essthm}[2]{Heading from a straight drive}{prop:headingline}
@@ -243,9 +268,8 @@ deviation
 \[
   \sigma_\psi\approx\frac{\sigma\sqrt{12}}{L\sqrt n}.
 \]
-\esswords{the heading improves with the length driven and, more slowly,
-with the number of fixes: at a fixed rate and speed $n$ grows like $L$,
-and $\sigma_\psi$ decreases like $L^{-3/2}$.}
+\esswords{at a fixed rate and speed $n$ grows like $L$, and $\sigma_\psi$
+decreases like $L^{-3/2}$.}
 \end{essthm}
 
 \begin{essex}[2]{Aligning the VIO, in numbers}{fig:align}
@@ -253,9 +277,11 @@ With fixes at 4\,Hz, 1.5\,cm of noise and 1\,m/s, a 10\,m drive
 determines the heading to $0.05^\circ$, and 6.0\,m to $0.1^\circ$
 (\exr{ex:14line}). In the full experiment the VIO starts $30^\circ$ and
 3.6\,m off; it is aligned after 8\,s on the 16 fixes taken before the
-tree's canopy, which corrects $30.35^\circ$ of heading. From then on,
-with the GNSS factors, it is indistinguishable from a VIO started in the
-right frame, and ends with an error of 1.1\,cm.
+tree's canopy, with an error of $0.35^\circ$. With the GNSS factors it takes
+some 35\,s to become as good as a VIO started in the
+right frame, because its prior claims a heading that is known exactly: the RMS
+error after 10\,s is 2.5\,cm. With the uncertainty of the alignment added to the
+prior, it is 1.1\,cm.
 \end{essex}
 
 \esssection{Results}
@@ -291,11 +317,12 @@ VIO alone & \cnum{ch13rms}\,cm & (growing)\\
 \bottomrule
 \end{tabular}
 \end{center}
-The kernel changes little here because the VIO is strong and the window
-holds only 2\,s: an outlier is outvoted by the visual and inertial
-factors. Over an hour and kilometres, the error of the VIO grows with
-the distance, while the error with GNSS stays at the level of the fixes
-wherever the sky is open.
+The kernel changes little here because the VIO is strong: if it knows a
+coordinate to 1\,cm, an outlier of 2.3\,m announced with 10\,cm moves it by
+$1^2/(1^2+10^2)$ of 2.3\,m, 2.3\,cm; if it knows it to 5\,cm only, by 46\,cm.
+Over an hour and kilometres, the error of the VIO grows with the distance,
+while the error with GNSS stays at the level of the fixes wherever the sky is
+open.
 \end{essex}
 
 \begin{esspitfall}
@@ -303,21 +330,22 @@ wherever the sky is open.
   \item Wheels alone lose the heading within a few hundred metres;
         wheel odometry needs another source of heading.
   \item Slip in the turns and wrong radii are biases, which the wheel
-        factor treats as noise: estimate a wheel scale factor as an
-        additional state (the vision makes it observable while it
-        works), or switch the factor on only when the vision is weak.
+        factor treats as noise. For the radii, estimate a wheel scale factor
+        as an additional state (the vision makes it observable while it
+        works). Slip is not constant: use a larger $\sigma_s$ in the turns, or
+        switch the factor on only when the vision is weak.
   \item If the body origin is a distance $d$ ahead of the axle, it moves
         sideways at $\omega d$ in a turn of yaw rate $\omega$: the
-        non-holonomic constraint applies to the axle
-        (\exr{ex:14offset}).
+        non-holonomic constraint applies to the axle, and the origin is
+        that of the IMU (\exr{ex:14offset}).
   \item A float or multipath solution reports a smaller uncertainty than
         its error: use a robust kernel, and never let a GNSS position
         alone decide a boundary near the house or a flower bed.
-  \item Forgetting the lever arm of the antenna costs decimetres in the
-        turns. Measure it to a centimetre.
+  \item Forgetting the lever arm of the antenna costs the length of the
+        lever arm, and a robust kernel can hide it. Measure it to a centimetre.
   \item The zones where the fix drops (trees, hedges, walls) are the
-        same from one session to the next: map them and de-weight the
-        GNSS factor there in advance.
+        same from one session to the next, roughly: map them and de-weight
+        the GNSS factor there in advance.
 \end{tight}
 \end{esspitfall}
 
@@ -333,8 +361,9 @@ wherever the sky is open.
   \item \exr{ex:14line}: the length of straight drive needed for a given
         heading accuracy, $\sigma_\psi=\sigma\sqrt3/L^{3/2}$ at 4\,Hz
         and 1\,m/s (trains: Proposition~\bk{prop:headingline}).
-  \item \exr{ex:14lever}: why the horizontal part of the lever arm hurts
-        most in the turns, and why its vertical part matters only
-        through tilt (trains: Proposition~\bk{prop:gnssfactor}).
+  \item \exr{ex:14lever}: a missing horizontal lever arm is invisible on a
+        straight row and shows in the turns; a missing vertical one shifts
+        the height and shows only through tilt (trains:
+        Proposition~\bk{prop:gnssfactor}).
 \end{tight}
 \end{essexercises}

@@ -943,10 +943,10 @@ loop closure is detected (next chapter), the pose graph is re-optimised
 in a background thread with a robust kernel, and the local map is moved
 with it. The mowing pattern helps: every second row is driven in the same
 direction, past the same fence, house and trees, so loops come often and
-early. And the pose
-graph is also where the satellites will enter: an RTK-GNSS fix is just
-one more factor --- a unary factor on a single pose --- added to the
-same graph in Chapter~\ref{ch:wheels}.
+early. A graph is
+also where the satellites enter: an RTK-GNSS fix is just
+one more factor --- a unary factor on a single pose. Chapter~\ref{ch:wheels}
+adds it to the window of the visual--inertial odometry.
 \end{mower}
 
 \begin{practice}[\code{vslam/posegraph.py}, \code{vslam/lie.py},
