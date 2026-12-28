@@ -23,8 +23,9 @@ With matrix multiplication, $\SO3$ is a group with neutral element $I$,
 and $R^{-1}=R\T$ for every $R\in\SO3$. For frames $a$, $b$, $c$:
 $R_{ab}\in\SO3$, $R_{ba}=R_{ab}\T$ and $R_{ac}=R_{ab}R_{bc}$.
 $\SO3$ is a smooth submanifold of dimension $3$ of $\R^{3\times3}$ (nine
-entries, six independent constraints), with no global parametrisation by
-$\R^3$ without singularities (Euler angles have gimbal lock): the course
+entries, six independent constraints). It is compact, so it has no global
+chart: three numbers cannot describe all the rotations continuously and without
+ambiguity (Euler angles have gimbal lock). The course
 only uses \emph{local} parametrisations around the current estimate.
 \end{essthm}
 
@@ -64,6 +65,7 @@ commutator $[A,B]=AB-BA$ it is the \emph{Lie algebra} of $\SO3$;
 identified with $\R^3$ through hat and vee, the commutator is the cross
 product (Lemma~\bk{lem:hatid}(vi)).
 
+For the orientation $R=R_{ab}(t)$ of a moving frame $b$ in a fixed frame $a$,
 $\hatop{\bomega_b}=R\T\dot R$ defines the \emph{body} angular velocity
 (the one a gyroscope measures) and $\hatop{\bomega_a}=\dot RR\T$ the
 \emph{spatial} one; $\bomega_a=R\bomega_b$.
@@ -123,7 +125,7 @@ $\bphi=\pm\pi\vect{a}$ (both are valid).
   \item For $\pi-\theta\le10^{-6}$, where $\vect{w}$ is too small to
         give a direction, read $\vect{a}$ from the symmetric part
         $\tfrac12(R+R\T)=\cos\theta\,I+(1-\cos\theta)\vect{a}\vect{a}\T$,
-        and its sign from $\vect{w}$.
+        and its sign from $\vect{w}$ (either sign at $\theta=\pi$).
 \end{steps}
 \end{essmethod}
 
@@ -145,7 +147,8 @@ calibrated extrinsics. With matrix multiplication $\SE3$ is a group
   (R_1,\vect{t}_1)(R_2,\vect{t}_2)=(R_1R_2,\ R_1\vect{t}_2+\vect{t}_1),
   \qquad T^{-1}=(R\T,\ -R\T\vect{t}).
 \]
-Its Lie algebra is $\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}
+Its Lie algebra (the tangent space at $I$) is
+$\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}
 \hatop{\bphi}&\brho\\\vect0\T&0\end{smallmatrix}\bigr):
 \bxi=(\brho,\bphi)\in\R^6\bigr\}$, with the translational part $\brho$
 \emph{first}; $\bxi$ is called a \emph{twist}.
@@ -248,8 +251,9 @@ at $T$ is the $m\times n$ matrix
   f(T\oplus\vect\tau)\approx f(T)\oplus\frac{\mathcal{D}f}{\mathcal{D}T}
   \vect\tau .
 \]
-The perturbation $\vect\tau$ lives in the \emph{body} frame of $T$. The
-\emph{left} perturbation $\Exp(\vect\tau)T$ lives in the world frame;
+The chain rule holds: the Jacobian of $g\circ f$ is the product of the
+Jacobians. The perturbation $\vect\tau$ lives in the \emph{body} frame of $T$.
+The \emph{left} perturbation $\Exp(\vect\tau)T$ lives in the world frame;
 the two are related by $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
 \end{essdef}
 
@@ -268,8 +272,8 @@ where, with $\theta=\norm{\bphi}$,
   =\Exp(\bphi)J_r(\bphi)
 \end{align*}
 (closed form for $\theta\neq0$; $J_r(\vect0)=J_l(\vect0)=I$). This $J_l$
-is the matrix of Theorem~\bk{thm:se3exp}. Consequently, for small
-$\vect\delta$,
+is the matrix of Theorem~\bk{thm:se3exp}. Consequently, for a fixed $\bphi$ and
+small $\vect\delta$,
 \[
   \Exp(\bphi+\vect\delta)\approx\Exp(\bphi)\Exp\bigl(J_r(\bphi)
   \vect\delta\bigr),\qquad
@@ -278,7 +282,7 @@ $\vect\delta$,
 \]
 both with an error $O(\norm{\vect\delta}^2)$; the second one requires
 $\theta<\pi$.
-\esswords{rotations do not commute, so $\Exp(\bphi+\vect\delta)\neq
+\esswords{rotations do not commute, so in general $\Exp(\bphi+\vect\delta)\neq
 \Exp(\bphi)\Exp(\vect\delta)$; $J_r(\bphi)\vect\delta$ is how much the
 rotation moves, in its own body frame, when the rotation vector is
 nudged by $\vect\delta$. For small angles
@@ -308,7 +312,8 @@ $J_l(\bphi)$ are invertible and
 \]
 For $\theta=0$ both inverses are $I$. Where $\sin\theta\neq0$,
 $\cot(\theta/2)=(1+\cos\theta)/\sin\theta$; that form is $0/0$ at
-$\theta=\pi$, which the cotangent avoids.
+$\theta=\pi$, which the cotangent avoids. At $\theta=2\pi$ the matrix
+$J_r(\bphi)$ has rank one.
 \end{essthm}
 
 \begin{essthm}[3]{Jacobians on $\SE3$}{prop:se3jac}
@@ -325,8 +330,9 @@ $T_1$, $T_2\in\SE3$, and a point $\p\in\R^3$:
   \item (iii) inverse:\quad
         $\dfrac{\mathcal{D}T^{-1}}{\mathcal{D}T}=-\Ad_T$.
 \end{tight}
-With the chain rule, these three building blocks give the Jacobian of
-every residual of the course (reprojection, relative pose, IMU).
+With the chain rule, these three building blocks and the Jacobians of $\Exp$ and
+$\Log$ give those of the residuals of the course (reprojection, relative pose,
+IMU).
 \end{essthm}
 
 \begin{essproof}[2]{Slide the perturbation to the right}{prop:se3jac}
@@ -345,7 +351,10 @@ A random pose $T\in\SE3$ is \emph{Gaussian with mean $\bar T$ and
 covariance $\Sigma$} (right convention) if $T=\bar T\Exp(\vect\epsilon)$
 with $\vect\epsilon\sim\Normal(\vect0,\Sigma)$ in $\R^6$. The $6\times6$
 covariance is expressed in the body frame of $\bar T$: first three
-coordinates translational, last three rotational.
+coordinates translational, last three rotational. $\bar T$ is the image of the
+mean of $\vect\epsilon$, not the average of the matrices $T$; the definition is
+meant for covariances so small that the rotation part of $\vect\epsilon$ is
+practically always shorter than $\pi$.
 \end{essdef}
 
 \begin{essthm}[3]{Propagating uncertainty}{prop:liepropag}
@@ -365,6 +374,8 @@ $\vect\epsilon_i\sim\Normal(\vect0,\Sigma_i)$ independent.
           \Sigma=\Ad_{\bar T_2^{-1}}\Sigma_1\Ad_{\bar T_2^{-1}}\T
           +\Sigma_2 .
         \]
+        The first terms missing from $\Sigma$ are of degree four in the standard
+        deviations.
 \end{tight}
 \esswords{odometry compounds increments $T_k=T_{k-1}U_k$: the old
 uncertainty is carried into the new body frame by $\Ad_{U^{-1}}$ and the
@@ -392,7 +403,7 @@ steps of $5$\,cm ($7.5$\,m) along a gentle left curve with noisy
 odometry, and compares the Monte Carlo
 compounding with the Gaussian in the Lie algebra propagated by
 Proposition~\bk{prop:liepropag}(iii). Mapped through $\Exp$, that
-Gaussian is curved in the $(x,y)$ plane, like the samples; the best
+Gaussian is curved in the $(x,y)$ plane, like the samples; a
 Gaussian in $(x,y)$ is not. The standard deviations of
 $\Log(\bar T^{-1}T)$ from the two methods agree to a few percent, except
 along the forward direction, where the neglected second-order term
@@ -402,9 +413,9 @@ matters once the heading uncertainty reaches $0.37$\,rad.
 \essfig[0.7\linewidth]{figures/ch02_banana.pdf}{Final position of the
 mower after $7.5$\,m of noisy odometry (course, Figure~\bk{fig:banana}).
 Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian propagated
-in closed form. The orange ellipse is the $3\sigma$ contour of the best
-Gaussian in $(x,y)$: it puts mass where the mower cannot be and misses
-the tips of the banana.}
+in closed form. The orange ellipse is the $3\sigma$ contour of the Gaussian in
+$(x,y)$ with the mean and the covariance of the Monte Carlo positions: it puts
+mass where the mower cannot be and misses the tips of the banana.}
 
 \begin{esspitfall}
 \begin{tight}
@@ -424,8 +435,8 @@ the tips of the banana.}
         $10^{-3}$ in the code).
   \item $\Ad_T$ has determinant $1$ but is not orthogonal unless
         $\vect{t}=\vect0$: moving a covariance between frames turns
-        rotational uncertainty into translational uncertainty
-        proportional to the lever arm.
+        rotational uncertainty into translational uncertainty that grows
+        with the lever arm.
 \end{tight}
 \end{esspitfall}
 
@@ -437,7 +448,7 @@ the tips of the banana.}
         Proposition~\bk{prop:log}).
   \item \exr{ex:se2}: the exponential of $\SE2$, the mower's group on a
         flat lawn; at the speed $v$ and the yaw rate $\omega\neq0$ the
-        mower drives a circular arc of radius $v/|\omega|$ (trains:
+        mower drives a circular arc of radius $|v|/|\omega|$ (trains:
         Theorem~\bk{thm:se3exp}).
   \item \exr{ex:2cam}: the Jacobians of $\vect{q}=T_{wc}^{-1}\p_w$ for
         a right perturbation of $T_{wc}$, the first half of the

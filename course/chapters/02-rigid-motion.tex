@@ -4,8 +4,8 @@
 Chapter~\ref{ch:slam} wrote residuals such as $\x_k-f(\x_{k-1},\uu_k)$ and
 then differentiated them, as if poses lived in a vector space. They do
 not: the composition of two rotations is not their sum, and the
-``average'' of two rotation matrices is not a rotation. This chapter
-builds the minimal machinery that makes every later formula legitimate:
+arithmetic mean of two different rotation matrices is not a rotation. This
+chapter builds the minimal machinery that makes every later formula legitimate:
 the groups $\SO3$ and $\SE3$, their Lie algebras, the exponential and
 logarithm maps that move between them, and a calculus of small
 perturbations that lets us write Jacobians and covariances of poses as
@@ -15,7 +15,7 @@ The guiding idea is simple. Near any pose, the group looks like
 $\R^6$; we do all our linear algebra in that local $\R^6$ and use the
 exponential map to step back onto the group. Everything else is
 bookkeeping, and the bookkeeping must be exact, because a sign error in a
-Jacobian is the most common reason a SLAM back-end silently diverges.
+Jacobian is a classic reason for a SLAM back-end to diverge silently.
 
 \section{Rotations}
 
@@ -88,8 +88,11 @@ submanifold of dimension $9-6=3$ (companion book, chapter
 \emph{Submanifolds of an Affine Space}, theorem \emph{Spheres,
 orthogonal groups, Stiefel manifolds}, case $k=n$), and $\SO3$ is its
 open subset $\det R>0$, the determinant being $\pm1$ on it. Three
-degrees of freedom, but no global parametrisation by $\R^3$ without
-singularities (Euler angles have gimbal lock). We will never use a
+degrees of freedom, but no global chart: $\SO3$ is compact, and an open
+subset of $\R^3$ that is not empty is never compact, so no such subset is
+homeomorphic to $\SO3$. Any description of all the rotations by three numbers
+therefore fails somewhere, in uniqueness or in continuity (Euler angles have
+gimbal lock). We will never use a
 global parametrisation; we will use \emph{local} ones around the current
 estimate.
 
@@ -165,7 +168,8 @@ Differentiate $R\T R=I$: $\dot R\T R+R\T\dot R=0$, i.e.\
 $(R\T\dot R)\T=-R\T\dot R$. Likewise from $RR\T=I$.
 \end{proof}
 
-The two skew matrices have names: $\hatop{\bomega_b}=R\T\dot R$ gives the
+Let $R(t)=R_{ab}(t)$ be the orientation of a moving frame $b$ in a fixed frame
+$a$. The two skew matrices have names: $\hatop{\bomega_b}=R\T\dot R$ gives the
 \emph{body} angular velocity (the one a gyroscope measures, Chapter~12),
 and $\hatop{\bomega_a}=\dot RR\T$ the \emph{spatial} one; by
 \cref{lem:hatid}(v), $\bomega_a=R\bomega_b$. The converse inclusion,
@@ -279,9 +283,9 @@ $\vect{w}$ itself, $\bphi=\theta\,\vect{w}/\norm{\vect{w}}$. Two cases
 are treated apart. For $\theta<10^{-3}$ it uses
 $\vect{w}=2\frac{\sin\theta}{\theta}\bphi$ with a Taylor series for
 $\sin\theta/\theta$. For $\pi-\theta\le10^{-6}$, where $\vect{w}$ is too
-small to give a direction, it reads $\vect{a}$ from the symmetric part
+small to give an accurate direction, it reads $\vect{a}$ from the symmetric part
 $\tfrac12(R+R\T)=\cos\theta I+(1-\cos\theta)\vect{a}\vect{a}\T$, and its
-sign from $\vect{w}$.
+sign from $\vect{w}$ (either sign at $\theta=\pi$).
 
 \section{Rigid motions}
 
@@ -319,9 +323,14 @@ $\vect{t}_2=-R_1\T\vect{t}_1$ the product is $(I,\vect{0})=I$, in either
 order; this gives the inverse, which is in $\SE3$ since $R\T\in\SO3$.
 \end{proof}
 
-Its Lie algebra is
+Its Lie algebra, the tangent space at $I$, is
 $\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}\hatop{\bphi}&\brho\\
 \vect{0}\T&0\end{smallmatrix}\bigr):\bxi=(\brho,\bphi)\in\R^6\bigr\}$.
+Indeed, if $T(t)=(R(t),\vect{t}(t))$ is a differentiable curve in $\SE3$ with
+$T(0)=I$, then $\dot R(0)$ is skew-symmetric by \cref{prop:tangent}, and the
+last row of $\dot T(0)$ is zero; conversely, the curve
+$(\exp(t\hatop{\bphi}),\,t\brho)$ has the velocity $\hatop{\bxi}$ at $t=0$. The
+vector $\bxi$ is called a \emph{twist}.
 We put the translational part $\brho$ \emph{first}, as Barfoot and the
 C++ library Sophus do. Beware: GTSAM orders the tangent space of
 \code{Pose3} as (rotation, translation). Mixing conventions silently
@@ -388,9 +397,9 @@ on the arc, not on the tangent (\cref{fig:arc}).
   \fill (0,0) circle (1.4pt) node[below left] {$\vect{0}$};
   \fill[defblue] (2.330,1.594) circle (1.6pt)
     node[right=2pt] {$J_l(\bphi)\brho$};
-  \fill[defblue] (0.990,0.204) circle (1.1pt);
+  \fill[defblue] (0.974,0.197) circle (1.1pt);
   \fill[defblue] (1.793,0.758) circle (1.1pt);
-  \node[defblue,above left] at (0.990,0.204) {\small$s=\tfrac13$};
+  \node[defblue,above left] at (0.974,0.197) {\small$s=\tfrac13$};
   \node[defblue,above left] at (1.793,0.758) {\small$s=\tfrac23$};
   \draw[->,thick] (2.330,1.594) -- ++(68.75:0.9)
     node[above] {\small heading};
@@ -492,6 +501,15 @@ f(T\oplus\vect\tau)\approx f(T)\oplus\frac{\mathcal{D}f}{\mathcal{D}T}
 \]
 \end{definition}
 
+The second formula holds with an error $o(\norm{\vect\tau})$ when $\vect\tau
+\mapsto f(T\oplus\vect\tau)\ominus f(T)$, an ordinary function on a
+neighbourhood of $\vect0$ in $\R^n$, is differentiable at $\vect0$. The chain
+rule is then the ordinary one: if $f(T\oplus\vect\tau)=f(T)\oplus\vect\sigma$,
+with $\vect\sigma$ the function of $\vect\tau$ just named, then
+$(g\circ f)(T\oplus\vect\tau)=g\bigl(f(T)\oplus\vect\sigma\bigr)$, and the
+Jacobian of $g\circ f$ at $T$ is the product of the Jacobian of $g$ at $f(T)$
+and the Jacobian of $f$ at $T$.
+
 This is the convention of Sol\`a, Deray and Atchuthan's ``micro Lie theory''
 (2018, in the References) and of the code. The perturbation $\vect\tau$
 lives in the \emph{body} frame of $T$. The alternative \emph{left}
@@ -502,7 +520,8 @@ related by the adjoint: $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
 
 The key question is: how does $\Exp$ respond to a small change of its
 argument? Because rotations do not commute,
-$\Exp(\bphi+\vect\delta)\neq\Exp(\bphi)\Exp(\vect\delta)$, and the
+$\Exp(\bphi+\vect\delta)\neq\Exp(\bphi)\Exp(\vect\delta)$ in general (the two
+are equal when $\vect\delta$ is parallel to $\bphi$), and the
 correction is a matrix.
 
 \begin{lemma}{Derivative of the matrix exponential}{dexp}
@@ -547,7 +566,7 @@ J_l(\bphi)&=\int_0^1\Exp(s\bphi)\,ds=J_r(-\bphi)
  =\Exp(\bphi)J_r(\bphi).\label{eq:jl}
 \end{align}
 The closed form holds for $\theta\neq0$, and $J_r(\vect0)=J_l(\vect0)=I$.
-Consequently, for small $\vect\delta$,
+Consequently, for a fixed $\bphi$ and small $\vect\delta$,
 \begin{equation}\label{eq:bch1}
 \Exp(\bphi+\vect\delta)\approx\Exp(\bphi)\Exp\bigl(J_r(\bphi)
 \vect\delta\bigr),\qquad
@@ -665,15 +684,22 @@ The left statement follows from $J_l(\bphi)=J_r(-\bphi)$, and the case
 $\theta=0$ from $J_r(\vect0)=J_l(\vect0)=I$.
 \end{proof}
 
+The bound $2\pi$ is the right one: at $\theta=2\pi$, \eqref{eq:jr} gives
+$J_r(\bphi)=I+(\hatop{\bphi})^2/\theta^2=\vect{a}\vect{a}\T$ with
+$\vect{a}=\bphi/\theta$ (\cref{lem:hatid}(ii)), a matrix of rank one. This is
+natural: every rotation vector of length $2\pi$ gives the same rotation $I$, so
+moving $\bphi$ on that sphere does not move the rotation.
+
 \begin{inwords}
 $J_r(\bphi)$ answers: ``if I nudge the rotation vector by
 $\vect\delta$, by how much does the rotation move, measured in its own
 body frame?'' For small angles $J_r\approx I-\tfrac12\hatop{\bphi}$, so
-the answer is ``almost $\vect\delta$''; for large angles the nudge gets
-rotated and shrunk. These matrices appear whenever a rotation is
-parametrised by a rotation vector that is \emph{not} small: in IMU
-preintegration (Chapter~12) and in the Jacobians of $\Log$ inside
-pose-graph residuals (Chapter~9).
+the answer is ``almost $\vect\delta$''. For large angles the part of the nudge
+along $\bphi$ is unchanged, while the part orthogonal to $\bphi$ is rotated, and
+shrunk by the factor $\frac{2}{\theta}|\sin\frac\theta2|$. These matrices
+appear whenever a rotation is parametrised by a rotation vector that is
+\emph{not} small: in IMU preintegration (Chapter~12) and in the Jacobians of
+$\Log$ inside pose-graph residuals (Chapter~9).
 \end{inwords}
 
 \subsection{Jacobians you will use constantly}
@@ -702,8 +728,9 @@ $(T\Exp(\bxi))^{-1}=\Exp(-\bxi)T^{-1}=T^{-1}\,T\Exp(-\bxi)T^{-1}=
 T^{-1}\Exp(-\Ad_T\bxi)$.
 \end{proof}
 
-With the chain rule, these three building blocks give the Jacobian of
-any residual we will meet: reprojection errors (Chapters~3 and 8),
+With the chain rule, these three building blocks and the Jacobians of $\Exp$
+and $\Log$ (\cref{thm:jr}; Chapter~9 has those of $\SE3$) give the Jacobians of
+the residuals we will meet: reprojection errors (Chapters~3 and 8),
 relative-pose errors (Chapter~9) and IMU residuals (Chapter~12).
 
 \section{Uncertainty on groups}
@@ -715,8 +742,15 @@ $\vect\epsilon\sim\Normal(\vect0,\Sigma)$ in $\R^6$.
 \end{definition}
 
 The covariance is a $6\times6$ matrix expressed in the body frame of
-$\bar T$. Its first three coordinates are translational, its last three
-rotational, and their correlation is what produces curved distributions.
+$\bar T$. The first three coordinates of $\vect\epsilon$ are translational, the
+last three rotational. Two words are used loosely. The ``mean'' $\bar T$ is the
+image of the mean $\vect0$ of $\vect\epsilon$; it is not the average of the
+matrices $T$, which is not a rigid motion. And the Gaussian is
+$\vect\epsilon$, not $T$: the image of its density by $\Exp$ is curved. The
+curve is visible in the position when the heading is uncertain and correlated
+with the translation, as below. Finally $\vect\epsilon=\Log(\bar T^{-1}T)$ only
+when the rotation part of $\vect\epsilon$ is shorter than $\pi$; the definition
+is meant for covariances small enough to make the other case negligible.
 
 \begin{proposition}{Propagating uncertainty}{liepropag}
 Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $\vect\epsilon_i\sim\Normal(
@@ -728,7 +762,7 @@ Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $\vect\epsilon_i\sim\Normal(
   \vect\epsilon_1)$, with covariance $\Ad_{\bar T_1}\Sigma_1\Ad_{\bar T_1}
   \T$.
 \item Composition (first order): $T_1T_2\approx\bar T_1\bar T_2\Exp
-  (\vect\epsilon)$ with
+  (\vect\epsilon)$ with $\vect\epsilon\sim\Normal(\vect0,\Sigma)$ and
   \begin{equation}\label{eq:compound}
   \Sigma=\Ad_{\bar T_2^{-1}}\Sigma_1\Ad_{\bar T_2^{-1}}\T+\Sigma_2 .
   \end{equation}
@@ -766,6 +800,13 @@ second-order term, $\vect\epsilon=
 \Ad_{\bar T_2^{-1}}\vect\epsilon_1+\vect\epsilon_2$, a sum of
 independent Gaussians.
 \end{proof}
+
+\emph{How good is \eqref{eq:compound}?} The rule drops terms of degree two and
+more in $(\vect\epsilon_1,\vect\epsilon_2)$ from $\vect\epsilon$. In the
+covariance, the products of three components have the expectation $0$:
+they contain $\vect\epsilon_1$ or $\vect\epsilon_2$ an odd number of times, and
+the two are independent with symmetric distributions. The first terms missing
+from $\Sigma$ are therefore of degree four in the standard deviations.
 
 \begin{inwords}
 Odometry compounds increments $T_k=T_{k-1}U_k$. The rule
@@ -817,8 +858,8 @@ deviations of $\Log(\bar T^{-1}T)$ from both methods: they agree to a few
 percent, except along the forward direction, where the neglected
 second-order term of \eqref{eq:bchfirst} matters once the heading
 uncertainty reaches $0.37$\,rad. Barfoot and Furgale (2014, in the
-References) give a fourth-order version of the compounding rule if you
-need it.
+References) give a version of the compounding rule that includes the terms of
+degree four.
 \end{practice}
 
 \begin{figure}[ht]
@@ -827,8 +868,9 @@ need it.
 \caption{Final position of the mower after $7.5$\,m of noisy odometry.
 Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian
 propagated in closed form. The orange ellipse is the $3\sigma$ contour of
-the best Gaussian in $(x,y)$: it puts probability mass where the mower
-cannot be and misses the tips of the banana.}
+the Gaussian in $(x,y)$ that has the mean and the covariance of the Monte Carlo
+positions: it puts probability mass where the mower cannot be, farther from the
+start than the length driven, and misses the tips of the banana.}
 \label{fig:banana}
 \end{figure}
 
@@ -845,7 +887,7 @@ exactly what the factor-graph view of Chapter~\ref{ch:slam} makes easy.
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
 Sol\`a, Deray and Atchuthan's ``A micro Lie theory for state estimation in
-robotics'' is the best short reference and uses the conventions of this
+robotics'' is a good short reference and uses the conventions of this
 chapter; its companion C++ library is \code{manif}. Barfoot's
 \emph{State Estimation for Robotics} gives the full theory with the left
 convention. In C++, \code{Sophus} provides \code{SO3}/\code{SE3} with the
@@ -873,8 +915,9 @@ ordering.
   \Exp(\bxi)=\begin{pmatrix}R(\theta)&V(\theta)\brho\\\vect0\T&1
   \end{pmatrix},\qquad
   V(\theta)=\frac1\theta\begin{pmatrix}\sin\theta&-(1-\cos\theta)\\
-  1-\cos\theta&\sin\theta\end{pmatrix}.
+  1-\cos\theta&\sin\theta\end{pmatrix}
   \]
+  for $\theta\neq0$, and $V(0)=I$.
   Where does the mower end up after driving at the speed $v$ for a
   duration $\Delta t$ with the yaw rate $\omega\neq0$?
 \item\label{ex:2cam} \emph{World to camera.} A landmark $\p_w$ is seen
@@ -908,10 +951,12 @@ so the translation is $\sum_{n\ge0}\frac{(\theta\mathcal{J})^n}{(n+1)!}
 \brho$. Even terms $n=2m$ contribute $\sum_m\frac{(-1)^m\theta^{2m}}
 {(2m+1)!}I=\frac{\sin\theta}{\theta}I$ and odd terms $n=2m+1$
 contribute $\sum_m\frac{(-1)^m\theta^{2m+1}}{(2m+2)!}\mathcal{J}=
-\frac{1-\cos\theta}{\theta}\mathcal{J}$, which is $V(\theta)$. With
+\frac{1-\cos\theta}{\theta}\mathcal{J}$, which is $V(\theta)$; for $\theta=0$
+only the term $n=0$ remains, and $V(0)=I$. With
 $\brho=(v\Delta t,0)$ and $\theta=\omega\Delta t$, the mower ends at
 $\frac{v}{\omega}\bigl(\sin\omega\Delta t,\,1-\cos\omega\Delta t\bigr)$
-with heading $\omega\Delta t$: a circular arc of radius $v/|\omega|$, as
+with heading $\omega\Delta t$, in the frame of the start pose: a circular arc
+of radius $|v|/|\omega|$, as
 expected (\cref{fig:arc}), and not the tangent point $(v\Delta t,0)$.
 
 \textbf{2.3.} $(T\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)T^{-1}\p_w=\Exp(-\bxi)
@@ -926,6 +971,19 @@ $\hatop{\vect{t}}R=0$, i.e.\ $\vect{t}=\vect0$; indeed
 $\Ad_T\T\Ad_T$ has top-right block $R\T\hatop{\vect{t}}R\ne0$ otherwise.
 So moving a covariance between frames preserves its determinant (its
 ``volume'' in $\R^6$) but not its shape: rotational uncertainty is
-converted into translational uncertainty proportional to the lever arm
-$\norm{\vect{t}}$. This is why the uncertainty of a camera mounted far
-from the mower's centre is larger than that of the body itself.
+converted into translational uncertainty that grows with the lever arm
+$\norm{\vect{t}}$. Take the camera pose $T_{wc}=T_{wb}T_{bc}$ with
+$T_{bc}=(R_{bc},\vect{t})$ known exactly, and suppose that the errors of
+translation and rotation of the body are uncorrelated, with covariances
+$\Sigma_{\rho}$ and $\Sigma_{\phi}$. By \eqref{eq:compound} with
+$\bar T_2=T_{bc}$ and $\Sigma_2=0$ (exact in this case, by
+\cref{prop:se3jac}(ii)), and since the first three rows of $\Ad_{T_{bc}^{-1}}$
+are $R_{bc}\T(I\ \ {-\hatop{\vect{t}}})$, the translation covariance of the
+camera is
+\[
+R_{bc}\T\bigl(\Sigma_{\rho}+\hatop{\vect{t}}\,\Sigma_{\phi}\,
+(\hatop{\vect{t}})\T\bigr)R_{bc},
+\]
+at least as large as that of the body (the factors $R_{bc}$ only change the
+axes). With correlated errors it can also be smaller: the
+position of some point of the mower may be better known than that of its centre.
