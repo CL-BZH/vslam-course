@@ -190,17 +190,18 @@ absorbed by inflating $\sigma_b$.
 \includegraphics[width=\linewidth]{figures/ch12_allan.pdf}
 \caption{Allan deviations of two hours of a simulated stationary IMU
 with the EuRoC noise parameters, against \cref{prop:allanforms}. The
-curves cross at $\tau^*=\sqrt3\,\sigma/\sigma_b$: 15\,s for the
-gyroscope, 1.2\,s for the accelerometer. The scatter at long $\tau$
-comes from the few independent averages left.}
+dashed and the dotted line cross at $\tau^*=\sqrt3\,\sigma/\sigma_b$:
+\cnum{ch12taug}\,s for the gyroscope, \cnum{ch12taua}\,s for the
+accelerometer. The scatter at long $\tau$ comes from the few independent
+averages left.}
 \label{fig:allan}
 \end{figure}
 
 \Cref{fig:allan} also shows a trap. For the accelerometer the two lines
 cross near 1\,s, so reading the white-noise density at $\tau=1$\,s gives
-$2.6\times10^{-3}$ instead of $2.0\times10^{-3}$: both slopes must be
-fitted. Tools such as \code{allan\_variance\_ros} or \code{imu\_utils}
-do this on a recording of a few hours.
+$\cnum{ch12acconesec}\times10^{-3}$ instead of $2.0\times10^{-3}$: both
+slopes must be fitted. Tools such as \code{allan\_variance\_ros} or
+\code{imu\_utils} do this on a recording of a few hours.
 
 \section{Kinematics and strapdown integration}
 
@@ -358,10 +359,11 @@ Inertial errors grow like powers of time, and the gyroscope dominates
 through gravity: a tilt error of a fraction of a degree projects a
 fraction of $9.81$\,m/s$^2$ onto the horizontal, which is then
 integrated twice. With the EuRoC IMU and biases known exactly, the
-noise alone costs 12\,cm after 10\,s and 1.8\,m after 30\,s; a gyro
-bias error of $0.05^\circ$/s, small next to the turn-on bias of a
-consumer gyroscope, costs 1.4\,m after 10\,s and 39\,m after 30\,s. An IMU
-alone cannot localise a mower. Over the 0.1--0.5\,s between two
+noise alone costs \cnum{ch12noiseten}\,cm after 10\,s and
+\cnum{ch12noisethirty}\,m after 30\,s; a gyro bias error of
+$0.05^\circ$/s, small next to the turn-on bias of a consumer gyroscope,
+costs \cnum{ch12gyroten}\,m after 10\,s and \cnum{ch12gyrothirty}\,m after
+30\,s. An IMU alone cannot localise a mower. Over the 0.1--0.5\,s between two
 keyframes, though, it is excellent, and that is how it will be used.
 \end{inwords}
 
@@ -570,7 +572,9 @@ samples only, so the covariance propagates as stated.
 \caption{Standard deviations of the preintegration errors along one
 second of the lawn trajectory (driving along a row over bumps), from the
 recursion of \cref{prop:preintnoise} (lines), and from 1000 Monte Carlo
-runs at the end (dots). They agree within 4\,\%.}
+runs at the end (dots). They agree within \cnum{ch12mcdev}\,\%. The lines
+of the three axes coincide for the rotation, and those of $x$ and $y$
+(hidden under $y$) for the velocity and the position.}
 \label{fig:preint}
 \end{figure}
 
@@ -649,15 +653,18 @@ estimate given after \cref{lem:imustep}.}
 \end{figure}
 
 The left of \cref{fig:imubias} shows that the error of the update grows
-quadratically. It reaches the noise level only for a bias change of
-about $5^\circ$/s, far more than a gyroscope bias moves within a
+quadratically. The velocity is the first to reach its noise level, for a
+bias change of about $\cnum{ch12reachv}^\circ$/s (the position at
+$\cnum{ch12reachp}^\circ$/s, the rotation at
+$\cnum{ch12reachr}^\circ$/s), far more than a gyroscope bias moves within a
 sliding window (its random walk, $\sigma_{bg}\sqrt{t}$, is
 $0.001^\circ$/s after one second). Implementations nonetheless
 integrate again (at the new linearisation point) when the change exceeds
 a threshold, to keep the error well below the noise. The right of the
 figure is the discretisation error of \cref{lem:imustep}: first order,
-1.5\,mm/s after 1\,s at 200\,Hz, of the order of the noise, and equal to
-the estimate given after that lemma.
+\cnum{ch12discv}\,mm/s after 1\,s at 200\,Hz, of the order of the noise
+(\cnum{ch12noisev}\,mm/s along $x$), and equal to the estimate given after
+that lemma to within a few per cent.
 
 \section{The IMU factor}
 
@@ -811,7 +818,9 @@ The tests check that noise-free integration follows a smooth trajectory
 direct integration gives, the covariance of the preintegrated
 measurements against 3000 Monte Carlo runs, the bias Jacobians against
 re-integration, the factor Jacobians against finite differences, that
-the residual vanishes at the truth, and the two Allan slopes.
+the residual vanishes at the truth (to the order of the scheme), the two
+Allan slopes, the instants of the simulated samples, and the estimate of
+the discretisation error given after \cref{lem:imustep}.
 \end{practice}
 
 \section*{Further reading and C++ pointers}

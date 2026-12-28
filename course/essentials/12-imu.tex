@@ -102,12 +102,12 @@ $\tau=3$\,s.}
 \end{steps}
 \end{essmethod}
 
-\essfig[0.7\linewidth]{figures/ch12_allan}{Allan deviations of two
+\essfig[\linewidth]{figures/ch12_allan}{Allan deviations of two
 hours of a simulated stationary IMU with the EuRoC noise parameters
 (dots), against the two lines of Proposition~\bk{prop:allanforms}
 (dashed: white noise; dotted: random walk) and their sum. The lines
-cross at $\tau^*=15$\,s for the gyroscope and 1.2\,s for the
-accelerometer (course, Figure~\bk{fig:allan}).}
+cross at $\tau^*=\cnum{ch12taug}$\,s for the gyroscope and
+\cnum{ch12taua}\,s for the accelerometer (course, Figure~\bk{fig:allan}).}
 
 \esssection{Kinematics and strapdown integration}
 
@@ -134,8 +134,8 @@ $\vect{v}=\vect{v}(t)$, $\p=\p(t)$ and $\vect{f}=\tilde{\vect{a}}-
 the error of this approximation is of order $\Delta t^2$ per step.
 Over $T/\Delta t$ steps these errors add up to an error of order
 $\Delta t$: the scheme is first order. At 200\,Hz on the lawn
-trajectory of the course its velocity error is 1.5\,mm/s after 1\,s, of
-the order of the noise.
+trajectory of the course its velocity error is \cnum{ch12discv}\,mm/s
+after 1\,s, of the order of the noise.
 \end{essthm}
 
 \begin{essthm}[3]{Strapdown drift}{prop:drift}
@@ -179,10 +179,12 @@ add.
 \end{essproof}
 
 \begin{essex}[3]{Dead reckoning with the EuRoC IMU}{fig:imudrift}
-With the biases known exactly, the noise alone costs 12\,cm after 10\,s
-and 1.8\,m after 30\,s. A gyroscope bias error of $0.05^\circ$/s, small
-next to the turn-on bias of a consumer gyroscope, costs 1.4\,m after
-10\,s and 39\,m after 30\,s (course, Figure~\bk{fig:imudrift}). An IMU
+With the biases known exactly, the noise alone costs
+\cnum{ch12noiseten}\,cm after 10\,s and \cnum{ch12noisethirty}\,m after
+30\,s. A gyroscope bias error of $0.05^\circ$/s, small
+next to the turn-on bias of a consumer gyroscope, costs
+\cnum{ch12gyroten}\,m after 10\,s and \cnum{ch12gyrothirty}\,m after 30\,s
+(course, Figure~\bk{fig:imudrift}). An IMU
 alone cannot localise a mower; over the 0.1--0.5\,s between two
 keyframes it is excellent.
 \end{essex}
@@ -313,7 +315,7 @@ $Q=\diag(\frac{\sigma_g^2}{\Delta t}I_3,\frac{\sigma_a^2}{\Delta t}I_3)$.
 \esswords{the $9\times9$ covariance of a preintegrated measurement is
 accumulated with the samples, like the measurement itself. On one second
 of the lawn trajectory it agrees with 1000 Monte Carlo runs within
-4\,\%.}
+\cnum{ch12mcdev}\,\%.}
 \end{essthm}
 
 \begin{essthm}[2]{Bias Jacobians}{prop:preintbias}
@@ -339,8 +341,9 @@ constant input: a bias change acts on every bias-corrected sample as a
 constant ``noise'' would.
 \esswords{when the optimiser moves the biases, the measurements are
 corrected to first order instead of being integrated again. Over 0.5\,s
-the error of this correction reaches the noise level only for a change
-of the gyroscope bias of about $5^\circ$/s, while the random walk of
+the error of this correction reaches the noise level (first for the
+velocity) only for a change of the gyroscope bias of about
+$\cnum{ch12reachv}^\circ$/s, while the random walk of
 that bias is $0.001^\circ$/s after one second.}
 \end{essthm}
 
@@ -404,7 +407,8 @@ factor.
         gyroscope dominates the drift.
   \item Reading the white-noise density off the Allan plot at
         $\tau=1$\,s is wrong when the two lines cross near there: for
-        the EuRoC accelerometer it gives $2.6\times10^{-3}$ instead of
+        the EuRoC accelerometer it gives
+        $\cnum{ch12acconesec}\times10^{-3}$ instead of
         $2.0\times10^{-3}$. Fit both slopes.
   \item In the recursion, update $\Delta\p$ first, then $\Delta\vect{v}$,
         then $\Delta R$: $\Delta\p$ needs $\Delta\vect{v}_{ij}$ and

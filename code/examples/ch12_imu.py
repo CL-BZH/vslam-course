@@ -11,6 +11,8 @@ Produces in course/figures:
   ch12_bias.pdf    first-order bias correction against re-integration,
                    and the discretisation error against the IMU rate
 
+and numbers-ch12.tex, the numbers that the text quotes.
+
 Usage:
   python examples/ch12_imu.py [--outdir DIR]
 """
@@ -28,6 +30,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import imu  # noqa: E402
 from vslam.lie import hat, so3_log  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 P = imu.ImuParams()
 G = 9.81
@@ -155,6 +158,7 @@ def main() -> None:
     out = ap.parse_args().outdir
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(12)
+    num = Numbers("12", out)
 
     # ---------------------------------------------------- Allan
     (tg, ag), (ta, aa) = allan(rng)
@@ -176,12 +180,16 @@ def main() -> None:
         a.set_xlabel(r"averaging time $\tau$ [s]")
         a.set_ylabel(f"Allan deviation [{unit}]")
         a.set_title(name)
-        a.legend(fontsize=6)
+    fig.legend(*ax[0].get_legend_handles_labels(),
+               loc="outside lower center", ncol=4)
     fig.savefig(out / "ch12_allan.pdf")
     i1 = np.argmin(np.abs(tg - 1.0))
     print(f"gyro Allan dev at 1 s: {ag[i1]:.3e} rad/s "
           f"(sigma_g = {P.sigma_g:.3e}); accel {aa[i1]:.3e} "
           f"(sigma_a = {P.sigma_a:.3e})")
+    num.put("taug", np.sqrt(3) * P.sigma_g / P.sigma_bg, "{:.0f}")
+    num.put("taua", np.sqrt(3) * P.sigma_a / P.sigma_ba, "{:.1f}")
+    num.put("acconesec", 1000 * aa[np.argmin(np.abs(ta - 1.0))], "{:.1f}")
 
     # ---------------------------------------------------- drift
     t, mc = drift_mc(rng)
@@ -212,6 +220,12 @@ def main() -> None:
               f"theory {sd[k]:.3f} m; bias errors "
               f"{0.5 * 0.02 * T ** 2:.2f} m (accel), "
               f"{G * np.radians(0.05) * T ** 3 / 6:.2f} m (gyro)")
+        if T == 10:
+            num.put("noiseten", 100 * sd[k], "{:.0f}")
+            num.put("gyroten", G * np.radians(0.05) * T ** 3 / 6, "{:.1f}")
+        if T == 30:
+            num.put("noisethirty", sd[k], "{:.1f}")
+            num.put("gyrothirty", G * np.radians(0.05) * T ** 3 / 6, "{:.0f}")
 
     # ---------------------------------------------------- preintegration
     tp, sdp, errs, pre = preint_mc(rng)
@@ -234,6 +248,8 @@ def main() -> None:
     fig.savefig(out / "ch12_preint.pdf")
     print("preintegration std after 1 s, recursion vs MC:")
     print("  ", np.round(sdp[-1] / mcsd, 3))
+    num.put("mcdev", np.ceil(100 * np.abs(sdp[-1] / mcsd - 1).max()),
+            "{:.0f}")
 
     # ---------------------------------------------------- bias + rate
     sz, eR, ev, ep, sdb = bias_correction(rng)
@@ -266,10 +282,21 @@ def main() -> None:
               f"dv err {100 * b:.2e} cm/s")
     print("noise std over 0.5 s: dR", np.degrees(sdb[0]), "deg, dv",
           100 * sdb[3], "cm/s")
+    # the errors grow as the square of the bias change: the change at which
+    # each one reaches the noise, from the value at 1 deg/s
+    k1 = np.argmin(np.abs(sz - 1.0))
+    for key, e, n in [("reachr", eR, sdb[0]), ("reachv", ev, sdb[3]),
+                      ("reachp", ep, sdb[6])]:
+        reach = sz[k1] * np.sqrt(n / e[k1])
+        num.put(key, reach, "{:.0f}")
+        print(f"  {key}: noise level reached at {reach:.1f} deg/s")
+    num.put("discv", 1000 * dis[2, 0], "{:.1f}")
+    num.put("noisev", 1000 * sdp[-1][3], "{:.1f}")
     for r, (v, R, e) in zip(rates, dis):
         print(f"  {r:5d} Hz: dv err {100 * v:.3f} cm/s (estimate "
               f"{100 * e:.3f}), dR err {np.degrees(R) * 1e3:.3f} mdeg")
-    print("figures written to", out)
+    num.save()
+    print("figures and numbers written to", out)
 
 
 if __name__ == "__main__":
