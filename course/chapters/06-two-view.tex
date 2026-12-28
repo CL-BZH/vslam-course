@@ -43,14 +43,16 @@ In terms of poses, $(R,\vect{t})=T_{c_2c_1}=T_{wc_2}^{-1}T_{wc_1}$.
 \fill[wordsgreen] (e2) circle (1.6pt) node[below] {$\vect{e}_2$};
 \fill[wordsgreen] (e1) circle (1.6pt) node[below] {$\vect{e}_1$};
 \draw[wordsgreen,thick] (e2) -- ($(e2)!1.55!(x2)$)
-  node[right,font=\small] {epipolar line $E\tilde{\vect{x}}_1$};
+  node[above right,font=\small] {epipolar line $E\tilde{\vect{x}}_1$};
 \fill[lawngreen!12,opacity=0.5] (C1) -- (X) -- (C2) -- cycle;
 \end{tikzpicture}
 \caption{Epipolar geometry. The two optical centres and the point $\p$
 span the epipolar plane. Whatever the depth of $\p$ along the ray of
 $\vect{x}_1$, its image in camera~2 lies on the intersection of that
 plane with the image: the epipolar line. All epipolar lines pass
-through the epipole $\vect{e}_2$, the image of $\vect{c}_1$.}
+through the epipole $\vect{e}_2$, the image of $\vect{c}_1$. Here the two
+epipoles are outside the frames of the images, on the planes that extend
+them.}
 \label{fig:epipolar}
 \end{figure}
 
@@ -74,16 +76,60 @@ $\vect{q}_i=Z_i\tilde{\vect{x}}_i$. For pixels, substitute
 $\tilde{\vect{x}}_i=K_i^{-1}\tilde{\vect{u}}_i$.
 \end{proof}
 
+If $\vect{t}=\vect0$, then $E=0$ and the constraint is empty; this case has its
+own section (\cref{sec:purerot}). Until then $\vect{t}\neq\vect0$. Conversely,
+what does the constraint guarantee?
+
+\begin{proposition}{What the constraint guarantees}{converse}
+Let $\vect{t}\neq\vect0$ and $\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=0$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item If $R\tilde{\vect{x}}_1$ and $\tilde{\vect{x}}_2$ are not parallel, there
+  are unique numbers $Z_1,Z_2\in\R$ with
+  $Z_2\tilde{\vect{x}}_2=Z_1R\tilde{\vect{x}}_1+\vect{t}$: the lines of the two
+  rays meet in one point.
+\item If they are parallel to each other and not to $\vect{t}$, the two rays are
+  parallel: they show a point at infinity.
+\item If they are both parallel to $\vect{t}$, the two rays are on the line
+  through the two centres.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The constraint says $\tilde{\vect{x}}_2\T(\vect{t}\times
+R\tilde{\vect{x}}_1)=0$: the three vectors are linearly dependent.
+In (i) the vectors $R\tilde{\vect{x}}_1$ and $\tilde{\vect{x}}_2$
+form a basis of a plane that contains $\vect{t}$, and $\vect{t}$ has unique
+coordinates in this basis: $\vect{t}=-Z_1R\tilde{\vect{x}}_1+
+Z_2\tilde{\vect{x}}_2$. In the frame of camera~2 the first line is
+$\vect{t}+\R R\tilde{\vect{x}}_1$ and the second one is $\R\tilde{\vect{x}}_2$.
+In (ii) these two lines are parallel and different, because $\vect{t}$ is not on
+the second one; in (iii) they are equal.
+\end{proof}
+
+The numbers $Z_1$ and $Z_2$ can be negative. A pair that satisfies the
+constraint can therefore be impossible, with a point behind a camera. It can
+also be a wrong match: another point on the same
+epipolar line satisfies the constraint as well as the right one.
+
 \begin{definition}{Epipoles and epipolar lines}{epipoles}
-The \emph{epipole} $\vect{e}_2$ is the image in camera~2 of the centre of
-camera~1, and the epipole $\vect{e}_1$ is the image in camera~1 of the
-centre of camera~2. Both are homogeneous vectors, defined up to a nonzero
-factor: $\vect{e}_2\sim\vect{q}_2$ and $\vect{e}_1\sim\vect{q}_1$, where
-$\vect{q}_2$ are the coordinates of the first centre in camera~2 and
+Let $\vect{t}\neq\vect0$. The \emph{epipole} $\vect{e}_2$ is the image in
+camera~2 of the centre of camera~1, and the epipole $\vect{e}_1$ is the image in
+camera~1 of the centre of camera~2. Both are homogeneous vectors, defined up to
+a nonzero factor: $\vect{e}_2\sim\vect{q}_2$ and $\vect{e}_1\sim\vect{q}_1$,
+where $\vect{q}_2$ are the coordinates of the first centre in camera~2 and
 $\vect{q}_1$ those of the second centre in camera~1. The \emph{epipolar
 line} of $\vect{x}_1$ in image~2 is the set of $\vect{x}$ with
-$\tilde{\vect{x}}\T\vect{l}_2=0$, $\vect{l}_2=E\tilde{\vect{x}}_1$.
+$\tilde{\vect{x}}\T\vect{l}_2=0$, $\vect{l}_2=E\tilde{\vect{x}}_1$, when
+$\vect{l}_2\neq\vect0$.
 \end{definition}
+
+``Image'' has here the projective sense of Chapter~\ref{ch:cameras}: the sign
+of the depth is ignored. When the camera moves forward, the first centre is
+\emph{behind} camera~2, and its image, the epipole $\vect{e}_2$, is nevertheless
+the point from which the pixels flee (\cref{fig:flow}, left). When the camera
+moves parallel to the plane of image~2, the third coordinate of $\vect{e}_2$ is
+$0$: the epipole is a point at infinity, and the epipolar lines of image~2 are
+parallel. This is the case of a stereo pair.
 
 \begin{proposition}{Epipoles}{epipoles}
 The epipoles are $\vect{e}_2\sim\vect{t}$ and $\vect{e}_1\sim-R\T
@@ -105,13 +151,19 @@ $\vect{e}_2\T\vect{l}_2=\vect{e}_2\T E\tilde{\vect{x}}_1=0$ for every
 $\vect{x}_1$.
 \end{proof}
 
+The null space of $E$ has dimension one (\cref{thm:essential} below), so
+$\vect{l}_2=\vect0$ only for $\tilde{\vect{x}}_1\sim\vect{e}_1$: the epipole
+$\vect{e}_1$ is the only point of image~1 without an epipolar line. Its
+ray is the baseline, which camera~2 sees as one point.
+
 \begin{inwords}
 Matching becomes a one-dimensional search: given $\vect{x}_1$, look for
 its partner along a line, not over the whole image. And every
 correspondence gives one scalar equation in the unknown motion. Note
 what the constraint does \emph{not} see: multiplying $\vect{t}$ by any
-$\lambda>0$ leaves \eqref{eq:epipolar} unchanged. Two images determine
-the direction of translation, never its length --- the monocular scale
+$\lambda\neq0$ leaves \eqref{eq:epipolar} unchanged. The sign will be found
+from the depths, which must be positive (\cref{prop:decompose}); the length of
+the translation cannot be found from the correspondences --- the monocular scale
 gauge of Chapter~\ref{ch:slam}, once more.
 \end{inwords}
 
@@ -146,9 +198,10 @@ $\vect{u}_3=U\hat{\vect{z}}$ is the third column of $U$. Hence
 $E=\hatop{\vect{t}}R$ with $\vect{t}=-s\vect{u}_3$ and $R=UWV\T$.
 \end{proof}
 
-An essential matrix therefore has five degrees of freedom: three for the
-rotation and two for the direction of translation, its scale being
-irrelevant.
+Up to its scale, an essential matrix therefore has five degrees of freedom:
+three for the rotation and two for the direction of translation. (No degree of
+freedom is lost on the way, because only finitely many pairs of a rotation and a
+direction give the same matrix up to scale, as we now see.)
 
 \begin{proposition}{The four decompositions}{decompose}
 Let $E=U\diag(1,1,0)V\T$ with $U,V\in\SO3$. The pairs $(R,\vect{t})$
@@ -187,7 +240,9 @@ $\vect{q}_i=Z_i\tilde{\vect{x}}_i$; the point is in front of both cameras
 when $Z_1>0$ and $Z_2>0$. ``General position'' means that for the
 candidate $(R,\vect{t})=(UWV\T,\vect{u}_3)$ the depths exist and are
 nonzero, that $\tilde{\vect{x}}_2$ is not parallel to $\vect{t}$, and
-that $\vect{t}\T\vect{q}_2\neq\tfrac12$. We compute the depths of the
+that $\vect{t}\T\vect{q}_2\neq\tfrac12$. (The last condition says that the point
+is not at equal distances from the two centres; if it is, the candidates with
+the other rotation place it at infinity.) We compute the depths of the
 three other candidates from $(Z_1,Z_2)$.
 
 Multiplying \eqref{eq:depths} by $-1$ gives $(-Z_2)\tilde{\vect{x}}_2=
@@ -233,55 +288,137 @@ configurations.
 
 \begin{figure}[ht]
 \centering
-\begin{tikzpicture}[scale=0.75,>=Stealth,
-  cam/.style={fill=defblue,draw=defblue},
-  lab/.style={font=\small,align=center}]
-\foreach \dx/\bx/\bs/\px/\py/\ok/\name/\txt in {
-  0/2/1/1/1.6/1/(a)/in front of both,
-  5.5/-2/1/-1/-1.6/0/(b)/behind both,
-  11/2/-1/1/1.6/0/(c)/behind camera 2,
-  16.5/-2/-1/-1/-1.6/0/(d)/behind camera 1}{
+\begin{tikzpicture}[scale=0.72,>=Stealth]
+\foreach \dx/\bx/\bs/\px/\py/\sa/\sb/\ok/\name/\txt in {
+  0/2/1/1.6/1.2/solid/solid/1/(a)/in front of both,
+  5.5/-2/1/-1.6/-1.2/dashed/dashed/0/(b)/behind both,
+  11/2/-1/2.667/2/solid/dashed/0/(c)/behind camera 2,
+  16.5/-2/-1/-2.667/-2/dashed/solid/0/(d)/behind camera 1}{
   \begin{scope}[xshift={(\dx-\bx/2)*1cm}]
   \draw[gray!60] ({min(0,\bx)-0.6},0) -- ({max(0,\bx)+0.6},0);
-  \draw[gray] (0,0) -- (\px,\py) -- (\bx,0);
+  \draw[gray,\sa] (0,0) -- (\px,\py);
+  \draw[gray,\sb] (\bx,0) -- (\px,\py);
+  \draw[thmred,very thick] (0,0) -- (0.56,0.42);
+  \draw[thmred,very thick] (\bx,0) -- (\bx-0.22,0.66*\bs);
   \draw[thick,->] (0,0) -- (0,0.9);
   \draw[thick,->] (\bx,0) -- (\bx,0.9*\bs);
-  \ifnum\bx>0 \def\lA{below left}\def\lB{below right}%
+  \ifnum\bx>0 \def\lA{below left}\def\lB{right}%
   \else \def\lA{below right}\def\lB{below left}\fi
-  \fill[cam] (0,0) circle (2.5pt) node[\lA,font=\scriptsize] {1};
-  \fill[cam] (\bx,0) circle (2.5pt) node[\lB,font=\scriptsize]
-    {2};
+  \ifnum\bs<0 \ifnum\bx>0 \def\lB{below right}\else \def\lB{above left}\fi
+  \else \ifnum\bx>0 \def\lB{below right}\fi\fi
+  \fill[defblue] (0,0) circle (2.5pt) node[\lA,font=\scriptsize] {1};
+  \fill[defblue] (\bx,0) circle (2.5pt) node[\lB,font=\scriptsize] {2};
   \ifnum\ok=1 \fill[wordsgreen] (\px,\py) circle (3pt);
   \else \fill[thmred] (\px,\py) circle (3pt); \fi
-  \node[lab] at (\bx/2,-2.4) {\name\ \txt};
+  \node[font=\small] at (\bx/2,-2.7) {\name\ \txt};
   \end{scope}}
 \end{tikzpicture}
-\caption{The fourfold ambiguity, schematically, after Hartley and
-Zisserman (dots: cameras, arrows: optical axes, disc: the triangulated
-point). From (a), reversing the baseline gives (b); turning camera~2 by
+\caption{The four candidates for one correspondence, seen from above (blue
+dots: cameras, arrows: optical axes, short red lines: the directions
+of the two image points, which are the same with respect to the axes in the four
+cases). The triangulated point (disc) is where the lines of the two directions
+meet; a line is dashed where it runs behind its camera. From (a), reversing the
+baseline gives (b); turning camera~2 by
 a half-turn about the baseline gives (c), the ``twisted pair''; doing
 both gives (d). Only (a) has the point in front of both cameras.}
 \label{fig:fourfold}
 \end{figure}
+
+\emph{With noise.} The proposition is about exact data, where one correspondence
+is enough. The test is fragile for a point far away: its true depths, in units
+of the baseline, are large, its two rays are nearly parallel, and an error of
+one pixel can make them meet behind the cameras. Programs therefore triangulate
+all the correspondences and keep the candidate with the most points in front of
+both cameras. They do not require all of them.
 
 \section{Estimating the essential matrix}
 
 \paragraph{The eight-point algorithm.} Equation \eqref{eq:epipolar} is
 linear in the nine entries of $E$: $\tilde{\vect{x}}_2\T E\tilde{
 \vect{x}}_1=(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{\eta}$
-with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. Eight correspondences
-or more give a homogeneous system $A\vect{\eta}=\vect0$, solved by the
-smallest right singular vector of $A$ exactly as the DLT of
-\cref{prop:dlt}, after Hartley normalisation. The result $\hat E$ is not
+with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. $N$ correspondences
+give a homogeneous system $A\vect{\eta}=\vect0$ with $A\in\R^{N\times9}$. When
+does it determine $E$ up to a factor?
+
+\begin{proposition}{When the linear system determines $E$}{quadric}
+Let $\vect{t}\neq\vect0$, and let the $N$ correspondences be the exact images of
+points $\vect{q}^1,\dots,\vect{q}^N$ (coordinates in camera~1). Let
+$\mathcal Q$ be the space of the polynomials of degree at most $2$ on
+$\R^3$ that vanish at the two camera centres and at the $N$ points. Then the
+null space of $A$ has the dimension $1+\dim\mathcal Q$. In particular the
+solutions are the multiples of $E$ if and only if no quadric contains the points
+and both centres (a pair of planes, or one plane, counts as a quadric).
+\end{proposition}
+
+\begin{proof}
+We translate a solution $E'$ of the system into a polynomial that vanishes at
+the points, and count dimensions.
+For any $3\times3$ matrix $E'$ put
+\[
+Q_{E'}(\vect{q})=(R\vect{q}+\vect{t})\T E'\vect{q}
+=\vect{q}\T R\T E'\vect{q}+\vect{t}\T E'\vect{q} .
+\]
+This polynomial vanishes at the first centre, $\vect{q}=\vect0$, and at the
+second one, $\vect{c}_2=-R\T\vect{t}$, where $R\vect{q}+\vect{t}=\vect0$. Since
+$\vect{q}_1=Z_1\tilde{\vect{x}}_1$ and $R\vect{q}_1+\vect{t}=
+Z_2\tilde{\vect{x}}_2$ with $Z_1Z_2\neq0$, the matrix $E'$ solves the system if
+and only if $Q_{E'}$ vanishes at the $N$ points, that is, if and only if
+$Q_{E'}\in\mathcal Q$.
+
+\emph{The kernel of the linear map $E'\mapsto Q_{E'}$ is spanned by $E$.}
+$Q_{E'}=0$ means that $R\T E'$ is skew-symmetric and that $\vect{t}\T
+E'=\vect0\T$. By the first condition, $E'=R\hatop{\vect{a}}=\hatop{\vect{b}}R$
+with $\vect{b}=R\vect{a}$ (\cref{lem:hatid}(v)). The second one then gives
+$\vect{t}\T\hatop{\vect{b}}=-(\vect{b}\times\vect{t})\T=\vect0\T$, so $\vect{b}=
+\lambda\vect{t}$ and $E'=\lambda E$. Conversely $Q_E=0$, because
+$\vect{q}\T R\T\hatop{\vect{t}}R\vect{q}=0$ and
+$\vect{t}\T\hatop{\vect{t}}=\vect0\T$.
+
+\emph{Its image contains all the polynomials of degree at most $2$ that vanish
+at the two centres.} A polynomial of degree at most $2$ has $10$ coefficients.
+To vanish at $\vect0$ and at $\vect{c}_2\neq\vect0$ is two independent linear
+conditions (the polynomial $\vect{c}_2\T\vect{q}$ satisfies the first one
+only), so these polynomials form a space of dimension $8$. The image is
+contained in this space, and its dimension is $9-1=8$; therefore the two are
+equal.
+
+\emph{Conclusion.} The null space of $A$ is the set of the $E'$ with $Q_{E'}\in
+\mathcal Q$. As $\mathcal Q$ is in the image and the kernel has dimension
+$1$, the null space has dimension $1+\dim\mathcal Q$.
+\end{proof}
+
+Each point is one linear condition on the eight-dimensional space of the
+proof. With seven points or fewer there is always a quadric left, so
+\emph{eight} correspondences are necessary; eight points in general position
+leave none, and are sufficient. More points do not help if they are all on one
+quadric with the two centres. The case that matters for us is a planar scene
+(\cref{sec:degenerate}).
+
+The null space can be reduced with what the linear system ignores. If it is
+spanned by two matrices $E_1,E_2$, the equation $\det(E_1+\beta E_2)=0$ is of
+degree three in $\beta$: this is the \emph{seven-point algorithm}, which gives
+in general one or three fundamental matrices. With this condition the points on
+a quadric through the two centres remain ambiguous only when the quadric
+contains straight lines, such as a hyperboloid of one sheet, a cylinder or two
+planes (Hartley and Zisserman, Section~11.9 and Chapter~22).
+
+With noisy data one takes the right singular vector of $A$ for its
+smallest singular value, exactly as in the DLT of
+\cref{prop:dlt}, after Hartley normalisation. When the normalisation has been
+undone, the result $\hat E$ is not
 an essential matrix in general; it is replaced by the closest one in
 Frobenius norm, given by \cref{lem:closestE} below. Since $E$ is defined
-up to scale we use $\diag(1,1,0)$ instead of $\diag(\bar s,\bar s,0)$.
+up to scale we use $\diag(1,1,0)$ instead of $\diag(\bar s,\bar s,0)$. The
+replacement is a repair, not a second fit: it does not look at the
+correspondences, and ``closest'' is not ``most probable''. A refinement on the
+pixels (below, and Chapter~\ref{ch:nls}) should follow.
 
 \begin{lemma}{The closest essential matrix}{closestE}
 Let $\hat E=U\diag(s_1,s_2,s_3)V\T$ be a singular value decomposition
 with $s_1\ge s_2\ge s_3\ge0$ and $s_1+s_2>0$, and $\bar s=(s_1+s_2)/2$.
 Then $E^\star=U\diag(\bar s,\bar s,0)V\T$ minimises the Frobenius
-distance $\norm{\hat E-M}_F$ over all essential matrices $M$.
+distance $\norm{\hat E-M}_F$ over all essential matrices $M$. It is the only
+minimiser if and only if $s_2>s_3$.
 \end{lemma}
 
 \begin{proof}
@@ -315,27 +452,45 @@ The right-hand side is $(s_1-\tau)^2+(s_2-\tau)^2+s_3^2$, a quadratic
 in $\tau$ minimal at $\tau=\bar s$, where it equals
 $(s_1-\bar s)^2+(s_2-\bar s)^2+s_3^2$. This is exactly
 $\norm{\hat E-E^\star}_F^2=\norm{\diag(s_1-\bar s,s_2-\bar s,s_3)}_F^2$,
-and $E^\star$ is an essential matrix by \cref{thm:essential}.
+and $E^\star$ is an essential matrix by \cref{thm:essential}; therefore
+$E^\star$ is a minimiser.
+
+\emph{Uniqueness.} Let $s_2>s_3$ and let $M$ be a minimiser. Then all the
+inequalities above are equalities: $\tau=\bar s$, and
+$(s_2-s_3)(Q_{11}+Q_{22})=2(s_2-s_3)$, so $Q_{11}=Q_{22}=1$. As $\norm{Q}_F^2=
+\norm{D}_F^2=2$, all the other entries of $Q$ are zero, and $Q=D$. Hence
+$M=\tau\,ADB\T=\bar s\,UQV\T=E^\star$. If $s_2=s_3$, the second and
+the third columns of $U$ and of $V$ can be exchanged in the decomposition of
+$\hat E$; this gives another minimiser, with the same $\bar s$.
 \end{proof}
 
 \begin{proposition}{The cubic constraints}{demazure}
-Every essential matrix satisfies $\det E=0$ and the nine cubic equations
+A nonzero real $3\times3$ matrix $E$ is an essential matrix if and only if it
+satisfies the nine cubic equations
 \[
 2\,EE\T E-\tr(EE\T)\,E=0 .
 \]
+It then satisfies $\det E=0$ too.
 \end{proposition}
 
 \begin{proof}
-With $E=U\diag(s,s,0)V\T$ (\cref{thm:essential}), $\det E=0$,
-$EE\T E=s^3U\diag(1,1,0)V\T=s^2E$ and $\tr(EE\T)=2s^2$, so the
-left-hand side is $2s^2E-2s^2E=0$.
+Let $E=U\diag(s_1,s_2,s_3)V\T$ be a singular value decomposition and
+$\Sigma=s_1^2+s_2^2+s_3^2=\tr(EE\T)>0$. As $EE\T
+E=U\diag(s_1^3,s_2^3,s_3^3)V\T$, the equations say $s_i(2s_i^2-\Sigma)=0$ for
+$i=1,2,3$: every nonzero singular value satisfies $s_i^2=\Sigma/2$. If $k$ of
+them are nonzero, the sum of their squares is $\Sigma=k\Sigma/2$, so $k=2$. The
+equations therefore hold if and only if the singular values are $(s,s,0)$ with
+$s>0$, that is, by \cref{thm:essential}, if and only if $E$ is essential. Then
+$\det E=0$, since one singular value is zero.
 \end{proof}
 
 \paragraph{The five-point algorithm.} Five degrees of freedom suggest
 that five correspondences should suffice, and they do. Five equations
-$A\vect{\eta}=\vect0$ leave a four-dimensional null space,
-$E=\beta_1E_1+\beta_2E_2+\beta_3E_3+E_4$; substituting into the
-constraints of \cref{prop:demazure} gives ten cubic equations in
+$A\vect{\eta}=\vect0$ leave in general a four-dimensional null space. Up to
+scale, $E=\beta_1E_1+\beta_2E_2+\beta_3E_3+E_4$ (if the coefficient of $E_4$ is
+not zero); substituting into the
+nine equations of \cref{prop:demazure} and into $\det E=0$ gives ten cubic
+equations in
 $(\beta_1,\beta_2,\beta_3)$, which Nist\'er reduces to a polynomial
 of degree ten. Up to ten real solutions are returned and RANSAC keeps
 the one with the largest consensus. We do not rederive the solver; the
@@ -346,18 +501,23 @@ infeasible RANSAC when many matches are wrong, and the five-point
 algorithm, unlike the eight-point one, uses the constraints of
 \cref{prop:demazure} rather than ignoring them --- which is why planar
 scenes do not wreck it the way they wreck the eight-point algorithm,
-although \cref{sec:degenerate} shows it is not immune either.
+although \cref{sec:degenerate} shows that it is not immune either.
 
 \paragraph{The error to minimise.} The algebraic residual
-$\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1$ has no geometric meaning. A
+$\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1$ is not a distance. With
+$\vect{l}_2=E\tilde{\vect{x}}_1=(l_1,l_2,l_3)$, it is the distance from
+$\vect{x}_2$ to the epipolar line multiplied by $\sqrt{l_1^2+l_2^2}$, a factor
+that changes from point to point. A
 better residual for RANSAC and for refinement is:
 
 \begin{proposition}{Sampson distance}{sampson}
 Let $\epsilon=\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1$ and $\vect{j}\in
 \R^4$ its gradient with respect to $(\vect{x}_1,\vect{x}_2)$,
 $\vect{j}=\bigl((E\T\tilde{\vect{x}}_2)_{1:2},\ (E\tilde{\vect{x}}_1)_{
-1:2}\bigr)$. To first order, the smallest perturbation of the
-correspondence that satisfies the epipolar constraint has norm
+1:2}\bigr)$, where the index $1{:}2$ takes the first two coordinates. Let
+$\vect{j}\neq\vect0$. The smallest perturbation of the
+correspondence that satisfies the epipolar constraint \emph{linearised} at
+$(\vect{x}_1,\vect{x}_2)$ has the norm
 \[
 d_S=\frac{|\epsilon|}{\norm{\vect{j}}}=\frac{|\tilde{\vect{x}}_2\T
 E\tilde{\vect{x}}_1|}{\sqrt{(E\tilde{\vect{x}}_1)_1^2+(E\tilde{
@@ -367,37 +527,76 @@ E\tilde{\vect{x}}_1|}{\sqrt{(E\tilde{\vect{x}}_1)_1^2+(E\tilde{
 \end{proposition}
 
 \begin{proof}
-Linearise: a perturbation $\vect\delta\in\R^4$ changes $\epsilon$ into
+To first order, a perturbation $\vect\delta\in\R^4$ changes $\epsilon$ into
 $\epsilon+\vect{j}\T\vect\delta$. The minimum-norm $\vect\delta$ with
 $\epsilon+\vect{j}\T\vect\delta=0$ is the projection
 $\vect\delta=-\epsilon\vect{j}/\norm{\vect{j}}^2$, of norm $|\epsilon|/
 \norm{\vect{j}}$.
 \end{proof}
 
+\emph{How good is the linearisation?} With $\vect\delta=(\vect\delta_1,
+\vect\delta_2)$, the exact change is $\vect{j}\T\vect\delta+
+\vect\delta_2\T G\vect\delta_1$, where $G$ is the upper left $2\times2$ block of
+$E$. If $E$ has the singular values $(s,s,0)$, the neglected term is at most
+$s\norm{\vect\delta_1}\norm{\vect\delta_2}\le\frac12s\norm{\vect\delta}^2$. The
+approximation is good as long as this is small compared with
+$\norm{\vect{j}}\norm{\vect\delta}$, i.e.\ $\norm{\vect\delta}\ll
+\norm{\vect{j}}/s$. It is bad when both points are close to
+the epipoles, where $\vect{j}$ tends to $\vect0$.
+
+\emph{The threshold.} If the four coordinates carry independent Gaussian errors
+of standard deviation $\sigma$, then to first order $\epsilon=
+\vect{j}\T\vect\delta$ is Gaussian with standard deviation
+$\sigma\norm{\vect{j}}$, and $\epsilon/\norm{\vect{j}}$ has the standard
+deviation $\sigma$. By \cref{prop:threshold}(i), $d_S<1.96\,\sigma$ for $95\,\%$
+of the inliers. In normalised coordinates $\sigma$ is the pixel noise divided by
+the focal length.
+
 \section{Triangulation}
 
 Given $(R,\vect{t})$, a correspondence defines two rays; with noise they
-do not meet. The \emph{linear} (DLT) triangulation stacks the
+do not meet in general. The \emph{linear} (DLT) triangulation stacks the
 constraints $\tilde{\vect{x}}_i\times P_i\tilde{\p}=\vect0$ with
 $P_1=[I\ \vect0]$, $P_2=[R\ \vect{t}]$, keeps two independent rows per
-view and takes the smallest singular vector of the resulting $4\times4$
-system. It is the initial value; the optimal estimate minimises the
+view and takes the right singular vector of the resulting $4\times4$
+matrix for its smallest singular value. For exact data in the case (i) of
+\cref{prop:converse}, the null space is spanned by
+$\tilde\p=(Z_1\tilde{\vect{x}}_1,1)$, the point where the lines meet; in the
+case (ii) it is spanned by $(\tilde{\vect{x}}_1,0)$, a point at infinity. With
+noise the DLT minimises an algebraic error, and it serves as the initial value.
+
+The \emph{optimal} estimate minimises the
 reprojection error in both images with the methods of
-Chapter~\ref{ch:nls}, which is what bundle adjustment (Chapter~8) does
-for all points at once.
+Chapter~\ref{ch:nls}, which is what bundle adjustment (Chapter~\ref{ch:ba}) does
+for all points at once. It is optimal in a precise sense: if the four
+coordinates carry independent Gaussian errors with the same $\sigma$, it is the
+most likely point for the given $(R,\vect{t})$. It is not free of bias. The
+depth is not a linear function of the pixels ($Z=fb/\delta$ for a disparity
+$\delta$), so when the parallax is small, errors of the same size in the pixels
+move the point farther away from the camera than towards it. A second simple
+method, the midpoint of the shortest segment between the two rays, measures the
+error in metres in space and not in pixels; it gives the same weight to a near
+and to a far camera, and we do not use it.
 
 \begin{proposition}{Depth accuracy and parallax}{parallax}
 Let a point at depth $Z$ be seen from two centres a distance $b$ apart,
 with pixel noise $\sigma$ in each image and focal length $f$.
 \begin{enumerate}[label=(\roman*),nosep]
-\item If the baseline is perpendicular to the line of sight, the
-  parallax angle is $\theta\approx b/Z$ and, to first order,
+\item If the point is near the optical axis and the baseline is perpendicular
+  to it, with $b\ll Z$, the
+  parallax angle is $\theta\approx b/Z$ and, to first order in $\sigma$,
   \[
   \frac{\sigma_Z}{Z}\approx\frac{\sqrt2\,\sigma}{f\,\theta} .
   \]
 \item If the camera moves by $b$ along a direction making the angle
-  $\alpha$ with the line of sight of a point at distance $\rho$, the
+  $\alpha$ with the line of sight of a point at distance $\rho\gg b$, the
   parallax is $\theta\approx(b/\rho)\sin\alpha$.
+\item In the situation of (ii), let the motion be known, and let the directions
+  of the two rays in the epipolar plane have independent errors of standard
+  deviation $\sigma_a$ (in radians). For small $\theta$ and to first order in
+  $\sigma_a$, $\sigma_\rho/\rho\approx\sqrt2\,\sigma_a/\theta$. If the
+  epipolar plane contains the optical axis, a ray at the angle $\psi$ from the
+  axis has $\sigma_a=(\sigma/f)\cos^2\psi$.
 \end{enumerate}
 \end{proposition}
 
@@ -413,19 +612,35 @@ By the law of sines, $\sin\theta/b=\sin\alpha/\rho'$. By the triangle
 inequality $|\rho'-\rho|\le b$, so $\rho'=\rho\,(1+O(b/\rho))$ and
 $\sin\theta=(b/\rho)\sin\alpha\,(1+O(b/\rho))$; for $b\ll\rho$,
 $\theta\approx\sin\theta\approx(b/\rho)\sin\alpha$.
+(iii) Let $\alpha'=\pi-\alpha-\theta$ be the angle of the triangle at the second
+centre, opposite to the side $\rho$. The law of sines gives
+$\rho=b\sin\alpha'/\sin\theta$ with $\theta=\pi-\alpha-\alpha'$, hence
+\[
+\frac{\partial\rho}{\partial\alpha}=\rho\cot\theta,\qquad
+\frac{\partial\rho}{\partial\alpha'}=\rho\,(\cot\theta+\cot\alpha').
+\]
+For small $\theta$ and fixed $\alpha$, $\cot\theta\approx1/\theta$ and
+$\cot\alpha'\approx-\cot\alpha$ is negligible beside it: both derivatives are
+close to $\rho/\theta$. The two errors are independent; therefore
+$\sigma_\rho\approx\sqrt2\,\sigma_a\,\rho/\theta$. Finally a ray at the angle
+$\psi$ meets the plane $Z=1$ at the distance $x=\tan\psi$ from the axis, so
+$\mathrm d\psi=\cos^2\psi\,\mathrm dx$, and $x$ has the standard deviation
+$\sigma/f$.
 \end{proof}
 
 \begin{inwords}
-Depth error is inversely proportional to the angle between the two rays
-(\cref{fig:triangulation}, left). And when the camera moves forward ---
+The relative depth error is inversely proportional to the angle between the two
+rays (\cref{fig:triangulation}, left). The error is nearly all \emph{along} the
+ray: across it, the point is known to about $\rho\,\sigma_a$, which is smaller
+by the factor $\theta$. And when the camera moves forward ---
 as a mower does nearly all the time --- the parallax of a point is
-proportional to its angular distance from the direction of motion
+proportional to the sine of its angular distance from the direction of motion
 (the epipole): straight ahead there is none at all
-(\cref{fig:triangulation}, right). Points near the centre of a
-forward-looking image cannot be triangulated from forward motion, however
-far the mower drives. Systems therefore create a new keyframe only when
-enough points have reached a minimum parallax, typically one or two
-degrees.
+(\cref{fig:triangulation}, right). A point exactly in the direction of motion
+cannot be triangulated from this motion, however far the mower drives; a point
+close to this direction must wait until the mower has come near it. Systems
+therefore keep a new point only when its parallax is large enough; about one
+degree is a usual limit.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -449,12 +664,15 @@ Suppose all points lie on a plane $\vect{n}\T\vect{q}_1=d$ ($d>0$) of
 camera~1. Then
 \begin{enumerate}[label=(\roman*),nosep]
 \item every correspondence satisfies $\tilde{\vect{x}}_2\sim H\tilde{
-  \vect{x}}_1$ with $H=R+\vect{t}\vect{n}\T/d$;
+  \vect{x}}_1$ with the $3\times3$ matrix $H=R+\vect{t}\vect{n}\T/d$;
 \item for every $\vect{a}\in\R^3$, the matrix $\hatop{\vect{a}}H$
   satisfies \eqref{eq:epipolar} for all the correspondences. If moreover
   the centre of camera~2 is not on the plane, i.e.\ $\vect{n}\T R\T
-  \vect{t}\neq-d$, then $H$ is invertible and the eight-point system has
-  a null space of dimension at least three: it determines nothing.
+  \vect{t}\neq-d$, then $H$ is invertible, and these matrices form a
+  three-dimensional space of solutions of the eight-point system. If $\vect{t}
+  \neq\vect0$ and the points are not all on one conic of the plane (a line or a
+  pair of lines counts as a conic), there are no
+  other solutions.
 \end{enumerate}
 \end{proposition}
 
@@ -481,25 +699,223 @@ Then the linear map $\vect{a}\mapsto\hatop{\vect{a}}H$ is injective
 ($\hatop{\vect{a}}H=0$ gives $\hatop{\vect{a}}=0$, i.e.\ $\vect{a}=
 \vect0$), so its image is a three-dimensional space of solutions of the
 eight-point system.
+
+\emph{No other solution.} By \cref{prop:quadric} it is enough to show that the
+polynomials of degree at most $2$ that vanish at the points and at both centres
+form a space of dimension $2$. On the plane such a polynomial vanishes
+at points that are not on one conic, so it vanishes on the whole plane, and it
+is the product $(\vect{n}\T\vect{q}-d)\,\ell(\vect{q})$ with $\ell$ of degree at
+most $1$. The first factor is not zero at the two centres; hence
+$\ell$ vanishes at both. The polynomials $\ell$ of degree at most $1$ have four
+coefficients, and vanishing at two different points leaves a space of
+dimension $2$.
 \end{proof}
 
-Calibration helps, but not enough. The true $E$ is of the form
+In the words of \cref{prop:quadric}, the lawn together with any plane that
+contains the path of the camera is a quadric through the points and the two
+centres.
+
+\emph{Calibration helps, but not enough.} The true $E$ is of the form
 $\hatop{\vect{a}}H$ (with $\vect{a}=\vect{t}$: $\hatop{\vect{t}}H=
-\hatop{\vect{t}}R$ since $\hatop{\vect{t}}\vect{t}=\vect0$), and among
-this three-parameter family there are in general \emph{two} essential
-matrices, both compatible with every correspondence and both placing
-every point in front of both cameras (Longuet-Higgins, 1986). The
-five-point algorithm returns one of them. On our simulated lawns it
-returned the wrong ``twin'' in 20 to 33\,\% of the trials, with a
-rotation error of about $20^\circ$, while never failing once the scene
-had 10\,cm of relief (\cref{fig:degeneracy}, left).
+\hatop{\vect{t}}R$ since $\hatop{\vect{t}}\vect{t}=\vect0$). How many other
+relative poses $(R',\vect{t}')$ and planes explain the same images? They
+are the other ways of writing $H$ as a rotation plus a matrix of rank one, and
+they can be computed.
+
+\begin{proposition}{The two readings of a plane}{twin}
+Let $H=R+\vect{u}\vect{n}\T$ with $\vect{u}=\vect{t}/d\neq\vect0$ and
+$\norm{\vect{n}}=1$, and let the two centres be on the same side of the
+plane: $1+\vect{n}\T\vect{w}>0$, where $\vect{w}=R\T\vect{u}$. Put
+$\vect{a}=\vect{w}+\frac12\norm{\vect{w}}^2\vect{n}$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item The middle singular value of $H$ is $1$.
+\item $\vect{a}\neq\vect0$. The triples of a rotation, a vector and a unit
+  vector that give the same $H$ are $(R,\pm\vect{u},\pm\vect{n})$ and
+  $(R',\pm\vect{u}',\pm\vect{n}')$ (the same sign twice), with
+  \[
+  \vect{n}'=\frac{\vect{a}}{\norm{\vect{a}}},\quad
+  \vect{w}'=\norm{\vect{a}}\,\vect{n}-\tfrac12\norm{\vect{w}}^2\,\vect{n}',
+  \quad R'=H\bigl(I+\vect{w}'\vect{n}'^{\mathsf T}\bigr)^{-1},\quad
+  \vect{u}'=R'\vect{w}' .
+  \]
+  Moreover $\norm{\vect{u}'}=\norm{\vect{u}}$, and $R'=R$ if and only if the
+  translation is perpendicular to the plane.
+\item Let the points be in front of both cameras for the true pose. One of the
+  triples $(R',\pm\vect{u}',\pm\vect{n}')$ also places them all in front of
+  both cameras if and only if all the points are nearer to the first centre than
+  to the second, or all are nearer to the second.
+\item If the translation is parallel to the plane, the angle of the rotation
+  $R'^{\mathsf T}R$ is $2\arctan(\norm{\vect{t}}/(2d))$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The rotation disappears from the product $H\T H$, which leaves a problem on
+$\vect{n}$ and $\vect{w}$. This product determines a pair of planes, one
+perpendicular to $\vect{n}$ and one to $\vect{a}$, but not which one is the
+scene. That is the ambiguity.
+
+\emph{Preparation.} Let $(R',\vect{u}',\vect{n}')$ be any triple with
+$R'+\vect{u}'\vect{n}'^{\mathsf T}=H$, and $\vect{w}'=R'^{\mathsf T}\vect{u}'$.
+Then $H=R'(I+\vect{w}'\vect{n}'^{\mathsf T})$ and
+\begin{equation}\label{eq:hth}
+H\T H=(I+\vect{n}'\vect{w}'^{\mathsf T})(I+\vect{w}'\vect{n}'^{\mathsf T})
+=I+\vect{n}'\vect{a}'^{\mathsf T}+\vect{a}'\vect{n}'^{\mathsf T},\qquad
+\vect{a}'=\vect{w}'+\tfrac12\norm{\vect{w}'}^2\vect{n}' .
+\end{equation}
+For the true triple, $\vect{a}'=\vect{a}$. It is not zero: $\vect{a}=\vect0$
+would give $\vect{w}=-\frac12\norm{\vect{w}}^2\vect{n}$, so $\norm{\vect{w}}=2$,
+$\vect{w}=-2\vect{n}$ and $1+\vect{n}\T\vect{w}=-1$, which is excluded.
+
+\emph{(i)} The matrix $\vect{n}\vect{a}\T+\vect{a}\vect{n}\T$ is zero on the
+vectors orthogonal to $\vect{n}$ and $\vect{a}$, and its two other eigenvalues
+are $\vect{n}\T\vect{a}\pm\norm{\vect{a}}$ (eigenvectors
+$\norm{\vect{a}}\vect{n}\pm\vect{a}$, when they are not zero). Since
+$|\vect{n}\T\vect{a}|\le\norm{\vect{a}}$, one is $\ge0$ and the other $\le0$.
+The middle eigenvalue of $H\T H$ is therefore $1$, and so is the middle singular
+value of $H$.
+
+\emph{(ii), which $\vect{n}'$ and $\vect{a}'$.} By \eqref{eq:hth} for both
+triples, $(\vect{n}'^{\mathsf T}\vect{x})(\vect{a}'^{\mathsf T}\vect{x})=
+(\vect{n}\T\vect{x})(\vect{a}\T\vect{x})$ for every $\vect{x}\in\R^3$. The right
+side vanishes exactly on the planes $\vect{n}^\perp$ and $\vect{a}^\perp$, the
+left side on $\vect{n}'^\perp$ and $\vect{a}'^\perp$. Hence the unit vector
+$\vect{n}'$ is $\pm\vect{n}$, with $\vect{a}'=\pm\vect{a}$, or it is
+$\pm\vect{a}/\norm{\vect{a}}$, with $\vect{a}'=\pm\norm{\vect{a}}\vect{n}$.
+
+\emph{(ii), which $\vect{w}'$.} Let $c=\norm{\vect{w}'}^2$. Then
+$\vect{w}'=\vect{a}'-\frac12c\,\vect{n}'$, and taking the squared norm
+$c=\norm{\vect{a}'}^2-c\,\vect{n}'^{\mathsf T}\vect{a}'+\frac14c^2$. In all the
+cases above $\norm{\vect{a}'}=\norm{\vect{a}}$ and $\vect{n}'^{\mathsf T}
+\vect{a}'=\vect{n}\T\vect{a}$, so $c$ is always a root of the same equation
+\[
+\tfrac14c^2-(1+\vect{n}\T\vect{a})\,c+\norm{\vect{a}}^2=0 .
+\]
+One root is $c_1=\norm{\vect{w}}^2$, by the true triple; let $c_2$ be the other
+one. Their sum is $c_1+c_2=4(1+\vect{n}\T\vect{a})$. The determinant decides
+between them: as $\det R'=1$,
+\[
+\det H=1+\vect{n}'^{\mathsf T}\vect{w}'=1+\vect{n}\T\vect{a}-\tfrac12c
+=\tfrac14(c_1+c_2)-\tfrac12c ,
+\]
+which is $\frac14(c_2-c_1)$ for $c=c_1$ and the opposite for $c=c_2$. The
+true triple gives $\det H=1+\vect{n}\T\vect{w}>0$; therefore $c=c_1=
+\norm{\vect{w}}^2$ for every triple. This gives the vectors of the statement,
+and $\norm{\vect{u}'}=\norm{\vect{w}'}=\norm{\vect{w}}=\norm{\vect{u}}$.
+
+\emph{(ii), these are solutions.} With these vectors
+$\norm{\vect{w}'}^2=c_1$, so \eqref{eq:hth} holds, and $\det(I+\vect{w}'
+\vect{n}'^{\mathsf T})=\det H>0$. The matrix $R'=H(I+\vect{w}'\vect{n}'^{\mathsf
+T})^{-1}$ then satisfies $R'^{\mathsf T}R'=I$ and $\det R'=1$: it is a rotation.
+It is equal to $R$ if and only if $\vect{w}'\vect{n}'^{\mathsf
+T}=\vect{w}\vect{n}\T$, that is, if $\vect{n}'=\pm\vect{n}$, i.e.\ if
+$\vect{a}$, or equivalently $\vect{w}$, is parallel to $\vect{n}$.
+
+\emph{(iii)} In front of camera~1 for the plane $\pm\vect{n}'^{\mathsf
+T}\vect{q} =d'$, $d'>0$, means a depth $d'/(\pm\vect{n}'^{\mathsf
+T}\tilde{\vect{x}}_1)>0$, so $\pm\vect{a}\T\vect{q}_1>0$ for the true point
+$\vect{q}_1$. Then the second depth is positive as well: on the new plane the
+coordinates in camera~2 are $H\vect{q}$ with $\vect{q}$ a positive multiple of
+$\vect{q}_1$, hence a positive multiple of the true $\vect{q}_2=H\vect{q}_1$.
+With the second centre $\vect{c}_2=-R\T\vect{t}=-d\,\vect{w}$ and
+$\vect{n}\T\vect{q}_1=d$,
+\[
+\vect{a}\T\vect{q}_1=-\frac{\vect{c}_2\T\vect{q}_1}{d}
++\frac{\norm{\vect{c}_2}^2}{2d}
+=\frac{\norm{\vect{q}_1-\vect{c}_2}^2-\norm{\vect{q}_1}^2}{2d} .
+\]
+This is positive exactly when the point is nearer to the first centre, which is
+the origin. The sign must be the same for all the points.
+
+\emph{(iv)} Now $\vect{n}\T\vect{w}=0$. Let $\kappa=\norm{\vect{w}}$, $\vect{e}=
+\vect{w}/\kappa$ and $\mu=1+\frac14\kappa^2$. Then $\vect{a}=\kappa(\vect{e}+
+\frac12\kappa\vect{n})$, $\norm{\vect{a}}=\kappa\sqrt\mu$ and
+$\vect{n}'=(\vect{e}+\frac12\kappa\vect{n})/\sqrt\mu$. From
+$R(I+\vect{w}\vect{n}\T)=R'(I+\vect{w}'\vect{n}'^{\mathsf T})$ and
+$(I+\vect{w}\vect{n}\T)\vect{e}=\vect{e}$,
+\[
+R'^{\mathsf T}R\,\vect{e}=\vect{e}+(\vect{n}'^{\mathsf T}\vect{e})\,\vect{w}'
+=\vect{e}+\kappa\,\vect{n}-\frac{\kappa^2}{2\mu}\Bigl(\vect{e}+\frac\kappa2
+\vect{n}\Bigr)=\frac{1-\kappa^2/4}{1+\kappa^2/4}\,\vect{e}
++\frac{\kappa}{1+\kappa^2/4}\,\vect{n} .
+\]
+A vector orthogonal to $\vect{e}$ and $\vect{n}$ does not move, so
+$R'^{\mathsf T}R$ is a rotation in the plane of $\vect{e}$ and $\vect{n}$, with
+the cosine and the sine of $2\arctan(\kappa/2)$, and $\kappa=\norm{\vect{t}}/d$.
+\end{proof}
+
+A homography known from the images is known up to a factor. Point (i) gives its
+absolute value, and the condition $\tilde{\vect{x}}_2\T H\tilde{\vect{x}}_1>0$
+at one correspondence gives its sign. A plane thus has at most two readings that
+place the points in front of the cameras, the true one and its \emph{twin}
+(Longuet-Higgins, 1986). By (iii) there are two when the camera moves
+forward, since all that it sees farther ahead than half of the motion is nearer
+to the second centre.
+
+\begin{example}{The twin of a lawn}{twin}
+The camera is $d=0.8$\,m above the lawn and moves $0.3$\,m forward, without
+turning. Then $\kappa=0.3/0.8=0.375$. In the twin, camera~2 is turned by
+$2\arctan(0.1875)=21.2^\circ$ with respect to the true one. For the true motion
+the vector $\vect{w}=-\vect{c}_2/d$ points backwards and $\vect{n}$
+downwards. All the points are nearer to the second centre, so the normal of the
+twin is $-\vect{n}'$, the direction of $-\vect{e}-\frac12\kappa\vect{n}$:
+forward, and $\arctan(0.1875)=10.6^\circ$ upwards. The translation of the twin
+is nearly parallel to $\vect{n}$. The two vectors have exchanged their
+roles: the twin is a camera that sinks in front of a wall (\cref{fig:twin}).
+The angle between the two normals is $90^\circ+10.6^\circ=100.6^\circ$, so a
+rough knowledge of the ground direction is enough to choose.
+\end{example}
+
+\begin{figure}[!ht]
+\noindent
+\begin{tikzpicture}[scale=1.5,>=Stealth,font=\small]
+  \fill[lawngreen!18] (-0.3,-0.95) rectangle (3.5,-0.8);
+  \draw[thick,lawngreen!80!black] (-0.3,-0.8) -- (3.5,-0.8);
+  \foreach \X in {0.85,1.2,1.8,3.2}{
+    \draw[defblue!70] (0,0) -- (\X,-0.8);
+    \draw[propamber] (0.3,0) -- (\X,-0.8);
+    \fill (\X,-0.8) circle (1pt);}
+  \draw[->,very thick,thmred] (0,0) -- (0.27,0);
+  \draw[->,thick,defblue] (0,0.06) -- (0.55,0.06);
+  \fill[defblue] (0,0) circle (1.3pt) node[left] {1};
+  \draw[->,thick,propamber] (0.3,0) -- (0.85,0);
+  \fill[propamber] (0.3,0) circle (1.3pt) node[above=2pt] {2};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.5,>=Stealth,font=\small]
+  \fill[black!12] (1.609,0.1) -- (2.012,-2.05) -- (2.162,-2.05) -- (1.759,0.1)
+    -- cycle;
+  \draw[thick,black!70] (1.609,0.1) -- (2.012,-2.05);
+  \foreach \X/\Y in {1.977/-1.860,1.860/-1.240,1.776/-0.789,1.708/-0.427}{
+    \draw[defblue!70] (0,0) -- (\X,\Y);
+    \draw[propamber] (0.111,-0.590) -- (\X,\Y);
+    \fill (\X,\Y) circle (1pt);}
+  \draw[->,very thick,thmred] (0,0) -- (0.105,-0.56);
+  \draw[->,thick,defblue] (0,0) -- (0.55,0);
+  \fill[defblue] (0,0) circle (1.3pt) node[left] {1};
+  \draw[->,thick,propamber] (0.111,-0.590) -- (0.624,-0.391);
+  \fill[propamber] (0.111,-0.590) circle (1.3pt) node[left] {2};
+\end{tikzpicture}
+\caption{\Cref{ex:twin} from the side; the camera drives to the right.
+Left: the truth. Right: the twin (its size is arbitrary). Cameras 1 (blue) and 2
+(amber) see four points (black); red arrow: motion; other arrows: optical axes.
+Each axis makes the same angles with its rays in both panels, so the images are
+the same.}
+\label{fig:twin}
+\end{figure}
+
+The five-point algorithm returns one of the two, and nothing in the two images
+tells which. On our simulated lawns it
+returned the twin in 20 to 33\,\% of the trials, with a
+rotation error of about $20^\circ$, as in \cref{ex:twin}. It did not
+fail in any trial once the scene had 10\,cm of relief (\cref{fig:degeneracy},
+left).
 
 The remedy is to use the model the data actually obey. A homography is
 estimated from four points with the DLT and RANSAC of
-Chapter~\ref{ch:features}, and decomposed into $(R,\vect{t}/d,\vect{n})$
-(Faugeras and Lustman; Malis and Vargas): there are up to four
-solutions, two of which pass the cheirality test. For a mower the tie is
-broken by prior knowledge: the camera's height and tilt are known, so the
+Chapter~\ref{ch:features}, and decomposed into $(R,\vect{t}/d,\vect{n})$. The
+code uses the algorithm of Malis and Vargas in OpenCV, which returns the four
+triples of \cref{prop:twin}; the depths leave two at most. For a mower the tie
+is broken by prior knowledge: the camera's height and tilt are known, so the
 normal of the ground is known approximately, and the solution whose
 $\vect{n}$ is closest to it is the right one. Which model to use is
 decided by testing whether the homography explains (nearly) all
@@ -512,7 +928,8 @@ version of this test.
 \caption{Relative pose from a mower camera 0.8\,m above the ground,
 0.5\,px noise. Left: percentage of 40 trials with a rotation error above
 $1^\circ$, as the scene goes from a perfect lawn to 1\,m of relief.
-Eight-point fails on anything flat; five-point fails one time in four or
+In these trials the eight-point algorithm always fails on a flat scene; the
+five-point algorithm fails one time in three to
 five on a lawn (the twin solution); the homography, disambiguated by the
 known ground normal, never fails on a lawn but breaks once the scene has
 real relief. Right: median errors of the eight-point (orange) and
@@ -523,12 +940,15 @@ direction of translation.}
 \end{figure}
 
 \subsection{Turning on the spot}
+\label{sec:purerot}
 
 \begin{proposition}{Pure rotation}{purerot}
 If $\vect{t}=\vect0$, then $E=0$ and every correspondence satisfies
 $\tilde{\vect{x}}_2\sim R\tilde{\vect{x}}_1$, whatever the depth of the
-point. The rotation is determined; the translation direction and the
-structure are not.
+point. The rotation is determined by two correspondences whose
+$\tilde{\vect{x}}_1$ are not parallel; the depths are not determined. For
+every $\vect{a}\neq\vect0$ the essential matrix $\hatop{\vect{a}}R$ satisfies
+\eqref{eq:epipolar} for all the correspondences.
 \end{proposition}
 
 \begin{proof}
@@ -542,34 +962,43 @@ $\vect{b}_2=R\vect{b}_1$ (the depths are positive and $R$ preserves the
 norm); if two rotations $R$, $R'$ both map $\vect{b}_1$ to $\vect{b}_2$
 for two correspondences with non-parallel $\vect{b}_1$, $\vect{b}_1^*$,
 then $R'^{\mathsf T}R$ fixes $\vect{b}_1$, $\vect{b}_1^*$ and, being a
-rotation, their cross product: it fixes a basis, so $R=R'$.
+rotation, their cross product: it fixes a basis, so $R=R'$. Finally
+$\tilde{\vect{x}}_2\T\hatop{\vect{a}}R\tilde{\vect{x}}_1=
+\lambda\,\tilde{\vect{x}}_2\T(\vect{a}\times\tilde{\vect{x}}_2)=0$ with
+$R\tilde{\vect{x}}_1=\lambda\tilde{\vect{x}}_2$.
 \end{proof}
 
+An algorithm that estimates $E$ therefore finds $\hatop{\vect{a}}R$ with an
+arbitrary direction $\vect{a}$: the right rotation with a translation that is
+not there.
 Near this configuration, the translation direction becomes very poorly
 determined while the rotation remains good (\cref{fig:degeneracy},
 right: the five-point rotation error stays near $0.2^\circ$ while the
 translation direction error grows from $1^\circ$ to $45^\circ$). The
-right response is to recognise the situation --- the homography $R$
-explains all matches --- and to update only the rotation, without
-triangulating anything.
+right response is to recognise the situation and to update only the rotation,
+without triangulating anything. A homography explains all the matches, as for a
+plane, but here $H\T H$ is a multiple of $I$, whereas for a plane and
+$\vect{t}\neq\vect0$ it is not (\cref{prop:twin}: $\vect{a}\neq\vect0$).
 
 \begin{mower}
 Two-view geometry on the mower:
 \begin{itemize}[nosep]
 \item \emph{Initialise on the ground plane.} On a lawn, the homography
-  model with the known ground normal is the most reliable way to get the
+  model with the known ground normal is the most reliable of the three
+  estimators for the
   first relative pose and the first map; switch to the essential matrix
   as soon as the scene has relief (a hedge, a tree, a building).
-\item \emph{Expect a blind spot ahead.} Forward motion leaves the centre
-  of the image without parallax; points there are tracked but only
-  triangulated once the mower turns or once they drift towards the image
-  border.
+\item \emph{Expect a blind spot ahead.} Forward motion leaves the direction
+  of motion without parallax; points there are tracked but only
+  triangulated once the mower has left its straight line or once they have
+  drifted towards the image border.
 \item \emph{Do not triangulate during turns on the spot}; use them to
-  update the orientation only. The gyroscope of Chapter~12 does that job
-  better anyway.
-\item \emph{Scale is not in the images.} The translation of
-  \cref{prop:decompose} has unit norm; the wheel odometry, the IMU or a
-  stereo rig must supply the metres.
+  update the orientation only. The gyroscope of Chapter~\ref{ch:imu} also
+  measures these turns, and it does not need an image.
+\item \emph{Scale is not in the correspondences.} The translation of
+  \cref{prop:decompose} has unit norm. The metres come from elsewhere: the
+  wheel odometry, the IMU, a stereo rig, or the known height $d$ of the camera
+  above a flat lawn, since the homography gives $\vect{t}/d$.
 \end{itemize}
 \end{mower}
 
@@ -593,7 +1022,7 @@ Code & Formula\\
 \code{essential\_ransac}, \code{five\_point\_ransac} & RANSAC with 8 / 5
   points\\
 \code{homography\_from\_plane}, \code{decompose\_homography} &
-  \cref{prop:planar}\\
+  Propositions \ref{prop:planar}, \ref{prop:twin}\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -612,7 +1041,8 @@ implements the homography-or-essential decision.
 \section*{Further reading and C++ pointers}
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
-Hartley and Zisserman, chapters~9--12, the reference for everything here.
+Hartley and Zisserman, chapters~9 to 13 (two views, triangulation, planes) and
+22 (degenerate configurations).
 H.~C.~Longuet-Higgins, ``A computer algorithm for reconstructing a scene
 from two projections'', \emph{Nature}, 1981 (the essential matrix), and
 ``The reconstruction of a plane surface from two perspective
@@ -638,9 +1068,10 @@ selection at initialisation. In C++: OpenCV's \code{findEssentialMat},
 \item\label{ex:6fdof} Show that $F$ has rank 2 and seven degrees of
   freedom, and explain why a fundamental matrix need not have two equal
   singular values.
-\item\label{ex:6forward} A mower drives 30\,cm straight ahead. Using
-  \cref{prop:parallax}, estimate the parallax and the relative depth
-  error ($f=500$\,px, $\sigma=0.5$\,px) of a tree 6\,m away, $10^\circ$
+\item\label{ex:6forward} A mower drives 30\,cm straight ahead; its camera
+  looks in the direction of motion. Using
+  \cref{prop:parallax}, estimate the parallax and the relative error of the
+  distance ($f=500$\,px, $\sigma=0.5$\,px) of a tree 6\,m away, $10^\circ$
   off the direction of motion; then of the same tree $45^\circ$ off.
 \end{enumerate}
 
@@ -681,12 +1112,19 @@ $\tilde{\vect{u}}_1\sim\vect{q}$, $\tilde{\vect{u}}_2\sim M\vect{q}+
 \tilde{\vect{u}}_1\propto(M\vect{q}+\vect{a})\T(\vect{a}\times
 M\vect{q})=0$. Multiplication by $K_2^{-\mathsf
 T}$ and $K_1^{-1}$ does not preserve singular values (these matrices are
-not orthogonal), so the equal-singular-value property of $E$ is lost:
+not orthogonal in general), so the equal-singular-value property of $E$ is lost:
 it is a property of calibrated cameras.
 
-\textbf{6.4.} At $10^\circ$: $\theta\approx(0.3/6)\sin10^\circ=8.7
-\times10^{-3}$\,rad $=0.50^\circ$. The depth error is of the order of
-\cref{prop:parallax}(i), $\sqrt2\times0.5/(500\times8.7\times10^{-3})
-\approx16\,\%$, i.e.\ about a metre. At $45^\circ$: $\theta\approx
-0.035$\,rad $=2.0^\circ$ and the error is about $4\,\%$, 25\,cm. The same
-tree is four times better triangulated when it is to the side.
+\textbf{6.4.} The motion is along the optical axis, so every epipolar plane
+contains the axis, and a tree at the angle $\alpha$ from the direction of motion
+is seen at $\psi=\alpha$ from the axis. By \cref{prop:parallax}(iii) the
+relative error is $\sqrt2\,(\sigma/f)\cos^2\alpha/\theta$ with
+$\sigma/f=0.5/500=10^{-3}$. At $10^\circ$: $\theta\approx(0.3/6)\sin10^\circ=8.7
+\times10^{-3}$\,rad $=0.50^\circ$, and the error is
+$1.41\times10^{-3}\times0.970/ (8.7\times10^{-3})\approx16\,\%$, i.e.\ about a
+metre. At $45^\circ$: $\theta\approx
+0.035$\,rad $=2.0^\circ$ and the error is
+$1.41\times10^{-3}\times0.5/0.035\approx 2\,\%$, 12\,cm. The same
+tree is eight times better triangulated when it is to the side: four times by
+the parallax, and twice because, far from the axis, a pixel covers a smaller
+angle.
