@@ -10,8 +10,8 @@ only, linked by relative-pose measurements. This chapter returns to the
 factor graphs of Chapter~\ref{ch:slam} with the tools now available,
 derives the Jacobians that pose graphs need (which takes us back to the
 Lie theory of Chapter~\ref{ch:rigid}, on $\SE3$ this time), closes the
-loops of our garden, and then studies the operation that every
-long-running estimator performs and that is easy to get subtly wrong:
+loops of our garden, and then studies the operation by which filters and
+sliding windows forget old variables, and which is easy to get subtly wrong:
 marginalisation.
 
 \section{Factor graphs, once more}
@@ -20,26 +20,30 @@ marginalisation.
 A nonlinear factor graph has variables $\btheta=(\btheta_1,\dots,
 \btheta_N)$, each on a vector space or a Lie group, and factors
 $a\in\mathcal{F}$, each a function of a few variables $\btheta_a$ with a
-residual $\vect{e}_a(\btheta_a)$ and an information matrix $\Omega_a$.
-Its MAP estimate minimises $\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T
-\Omega_a\vect{e}_a\bigr)$.
+residual $\vect{e}_a(\btheta_a)$, an information matrix $\Omega_a$ and a
+kernel $\rho_a$ (the identity if the factor is not robust).
+Its estimate minimises $\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T
+\Omega_a\vect{e}_a\bigr)$. It is the MAP estimate if the noises are Gaussian
+and the kernels are identities.
 \end{definition}
 
 Everything we have solved fits this mould: the linear problem of
 Chapter~\ref{ch:slam}, calibration (Chapter~\ref{ch:nls}), bundle
 adjustment (Chapter~\ref{ch:ba}). What differs from one problem to
 another is the set of factor \emph{types} and the graph's shape. The
-solution method is always Gauss--Newton or Levenberg--Marquardt, and its
-cost is dominated by the factorisation of $H$, whose sparsity is the
+solution method of this course is always Gauss--Newton or
+Levenberg--Marquardt, and in large problems its cost is dominated by the
+factorisation of $H$, whose sparsity is the
 graph (\cref{prop:sparsity}). Solving $H\vect\delta=-\vect{g}$ by
 Cholesky is variable elimination, one variable at a time: each
 elimination is the marginalisation of \cref{lem:schur} and connects the
 eliminated variable's neighbours (\cref{prop:fillin}). The order of
 elimination therefore decides how much fill-in is created; finding the
-order with the least fill-in is NP-complete (Yannakakis, 1981), but
+order with the least fill-in is NP-hard (Yannakakis, 1981), but
 heuristics such as COLAMD do well, and
 in bundle adjustment the obvious order --- points first --- is already
-excellent (\cref{thm:schurba}). Libraries such as GTSAM and g2o are, at
+a good one: its fill-in stays inside the small camera block
+(\cref{prop:rcs}). Libraries such as GTSAM and g2o are, at
 heart, a catalogue of factor types plus this sparse elimination
 machinery.
 
@@ -51,7 +55,8 @@ Jacobian requires the derivative of $\Log$ on $\SE3$, generalising
 
 \begin{theorem}{Right Jacobian of $\SE3$}{jrse3}
 Let $\ad(\bxi)=\bigl(\begin{smallmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
-\hatop{\bphi}\end{smallmatrix}\bigr)$ for $\bxi=(\brho,\bphi)$. Then
+\hatop{\bphi}\end{smallmatrix}\bigr)$ for $\bxi=(\brho,\bphi)$. Then, for
+a continuously differentiable curve $\bxi(t)$,
 $\frac{d}{dt}\Exp(\bxi(t))=\Exp(\bxi)\,\hatop{(J_r(\bxi)\dot\bxi)}$ with
 \begin{equation}\label{eq:jrse3}
 J_r(\bxi)=\sum_{n\ge0}\frac{(-\ad\bxi)^n}{(n+1)!},\qquad
@@ -59,8 +64,10 @@ J_r(\bxi)^{-1}=\sum_{n\ge0}\frac{B_n}{n!}(-\ad\bxi)^n\quad
 (\norm{\bphi}<2\pi),
 \end{equation}
 where $B_n$ are the Bernoulli numbers ($B_0=1$, $B_1=-\frac12$, $B_2=
-\frac16$, $B_3=0$, $B_4=-\frac1{30}$, \dots). Consequently
-$\Log(\Exp(\bxi)\Exp(\vect\delta))\approx\bxi+J_r(\bxi)^{-1}\vect\delta$.
+\frac16$, $B_3=0$, $B_4=-\frac1{30}$, \dots). Consequently, if
+$\norm{\bphi}<\pi$,
+$\Log(\Exp(\bxi)\Exp(\vect\delta))=\bxi+J_r(\bxi)^{-1}\vect\delta
++O(\norm{\vect\delta}^2)$.
 \end{theorem}
 
 \begin{proof}
@@ -138,11 +145,12 @@ The last statement follows as in the proof of \cref{thm:jr}.
 
 The rotation block of $J_r(\bxi)$ is the $\SO3$ right Jacobian of
 \cref{thm:jr}; the series converge fast for the small residuals of a
-pose graph near its optimum, and the code sums twenty terms.
+pose graph near its optimum, and the code sums about twenty terms.
 
 \begin{proposition}{Relative-pose factor}{between}
 Let $Z_{ij}$ measure $T_i^{-1}T_j$, and $\vect{e}_{ij}=\Log(Z_{ij}^{-1}
-T_i^{-1}T_j)$. With right perturbations of $T_i$ and $T_j$,
+T_i^{-1}T_j)$, the rotation of $Z_{ij}^{-1}T_i^{-1}T_j$ having an angle
+smaller than $\pi$. With right perturbations of $T_i$ and $T_j$,
 \[
 \frac{\partial\vect{e}_{ij}}{\partial\bxi_j}=J_r(\vect{e}_{ij})^{-1},
 \qquad
@@ -164,6 +172,14 @@ $T_e\Exp(-\Ad_{T_j^{-1}T_i}\bxi_i)$, and \cref{thm:jrse3} again gives the
 second Jacobian.
 \end{proof}
 
+\emph{Which noise does the information matrix describe?} This residual fits the
+model $Z_{ij}=T_i^{-1}T_j\Exp(\vect{n}_{ij})$, $\vect{n}_{ij}\sim\Normal(
+\vect0,\Omega_{ij}^{-1})$: at the true poses, $\vect{e}_{ij}=\Log(\Exp(
+-\vect{n}_{ij}))=-\vect{n}_{ij}$. The noise is a perturbation on the right, so
+$\Omega_{ij}^{-1}$ is a covariance expressed in the frame of pose $j$, with the
+translation first. A covariance given in the frame of pose $i$ must first
+be transported there by the adjoint of $T_j^{-1}T_i$.
+
 \section{Pose graphs and loop closures}
 
 \begin{definition}{Pose graph}{posegraph}
@@ -178,10 +194,30 @@ A pose graph is what remains of bundle adjustment when the points are
 marginalised out and each pair of keyframes' joint information is
 summarised by a single relative-pose Gaussian. That summary throws
 information away (the true marginal couples many keyframes at once, and
-it is not Gaussian), which is why the result is usually refined
-afterwards by a full BA, as ORB-SLAM does. But the pose graph has a few
+it is not Gaussian), which is why the result is often refined
+afterwards by a full BA, as in ORB-SLAM3. But the pose graph has a few
 hundred variables instead of tens of thousands, and solving it after
 each loop closure takes a fraction of a second.
+
+The cost of a pose graph is not convex, because of the rotations. The starting
+value therefore matters.
+
+\begin{example}{A loop wound once too often}{wound}
+Keep only the headings $\theta_1,\dots,\theta_n$ of $n\ge3$ poses on a loop, and
+let every relative measurement be zero: $\theta_{k+1}=\theta_k$, with
+$\theta_{n+1}=\theta_1$. The cost is $\tfrac12\sum_kd_k^2$, where $d_k$ is the
+difference $\theta_{k+1}-\theta_k$ brought back to $(-\pi,\pi]$. Its minimum is
+$0$, when all the headings are equal.
+
+Now take $\theta_k=2\pi k/n$. Every $d_k$ is $2\pi/n<\pi$ and their sum is
+$2\pi$. Near this configuration the $d_k$ change continuously, and their
+sum, always a multiple of $2\pi$, stays $2\pi$. Among numbers with a given
+sum, $\sum_kd_k^2$ is smallest when they are equal. So this configuration
+is a local minimum, of cost $\tfrac12n(2\pi/n)^2=2\pi^2/n$, and a method
+that decreases the cost by small steps, started near it, stays there. The
+odometry is a good starting value as long
+as its heading drift around the loop is well below $\pi$.
+\end{example}
 
 \paragraph{The garden.} We take the keyframes of the Chapter~\ref{ch:vo}
 VO on the 60\,m mowing pattern, with their 36.5\,cm RMS drift (the run
@@ -189,10 +225,11 @@ of \cref{sec:measuredrift}, noise seed~1: 35\,cm over all its frames, 36.5\,cm
 over
 its 153 keyframes), and add a
 loop closure wherever two keyframes at least twenty keyframes apart see
-at least thirty common structure landmarks. Recognising such places from
+at least thirty common structure landmarks (at most one for each new keyframe,
+with the most landmarks in common). Recognising such places from
 the images is the subject of Chapter~10; here the simulator tells us,
 and the relative pose is measured with 2\,cm and $0.3^\circ$ of noise,
-the accuracy of the PnP of Chapter~\ref{ch:vo}. The mowing pattern
+a cautious value for a PnP against a triangulated map. The mowing pattern
 produces 27 such loops, mostly between neighbouring rows that face the
 same way and see the same fence, house and trees. Optimising the pose
 graph brings the RMS error from 36.5\,cm to 3.5\,cm (\cref{fig:pgo}). For
@@ -215,12 +252,19 @@ odometry factors is a modelling choice with real consequences. The VO's
 keyframe-to-keyframe errors have an empirical spread of 0.6\,cm and
 $0.06^\circ$; using these as the factor's standard deviations gives a
 worse result, 5.6\,cm, than inflating them by three or four (3.5\,cm).
-The reason is that consecutive odometry errors are correlated --- the
-same mis-triangulated map points bias several successive keyframes ---
-whereas the factor graph treats them as independent, and so believes the
-odometry too strongly. Covariances taken from the BA
-(\cref{prop:bacov}) are optimistic for the same reason, and practical
-systems inflate them.
+The reason is that successive odometry errors are correlated. Each keyframe
+renews the map, but every step has the bias found in Chapter~\ref{ch:vo},
+which keeps its sign as long as the scene looks the same: the correlation
+coefficient between the forward errors of two successive steps is
+\cnum{ch07corrone}, and it is still \cnum{ch07corrthree} between steps three
+apart. The factor graph treats the errors as independent, and so believes the
+odometry too strongly. If any two of $n$ errors of standard deviation $s$ have
+the correlation $c$, their sum has the variance $ns^2(1+(n-1)c)$ instead of
+$ns^2$: for $c=0.3$ and a row of $n=30$ steps the standard deviation is three
+times larger. Covariances taken from the BA
+(\cref{prop:bacov}) can be optimistic too: they rest on the same assumption of
+independent errors, and two successive windows share measurements. Inflating
+them is a common remedy.
 
 \section{Robustness to wrong loops}
 \label{sec:pgrobust}
@@ -235,11 +279,17 @@ factor is one block of six residuals), and their more elaborate
 relatives: switchable constraints (Sünderhauf and Protzel), which add
 a weight variable per loop; dynamic covariance scaling (Agarwal et
 al.), which computes that weight in closed form from the residual; and
-graduated non-convexity (Yang et al.), which starts from a
-convex problem and makes it progressively robust. A Cauchy kernel
+graduated non-convexity (Yang et al.), which starts from a cost without
+outlier rejection, convex in the residuals, and makes it progressively robust.
+The first two are kernels in disguise: with $\chi^2$ the squared norm
+$\vect{e}\T\Omega\vect{e}$ of a loop and $\Phi>0$ a constant, minimising
+$w^2\chi^2+\Phi(1-w)^2$ over the weight $w$ gives $w=\Phi/(\Phi+\chi^2)$ and the
+value $\Phi\chi^2/(\Phi+\chi^2)$, which stays below $\Phi$ however wrong the
+loop is. In this experiment a Cauchy kernel
 already absorbs twenty wrong loops; its price is a slightly larger error
-in the clean case, 4.3 instead of 3.5\,cm, because it also down-weights
-the correct loops with the largest residuals.
+in the clean case, 4.3 instead of 3.5\,cm, because it also takes weight from
+correct factors, loops and odometry, most from those with the largest
+residuals.
 
 \begin{figure}[ht]
 \centering
@@ -253,17 +303,17 @@ the Cauchy kernel ignores them.}
 
 \begin{inwords}
 A robust kernel cannot tell a wrong loop from a correct loop that
-disagrees with badly drifted odometry. The correct loops start with
-residuals of eighteen standard deviations (36\,cm of drift against a
-loop noise of 2\,cm), whatever the odometry model, and so with Cauchy
-weights near zero. With the honest odometry model the first iterations
-still bend the trajectory towards them, their residuals shrink, their
+disagrees with badly drifted odometry. Because of the drift the correct loops
+start with whitened residuals of norm \cnum{ch09loopmin} to
+\cnum{ch09loopmax} (median \cnum{ch09loopmed}; at the true poses it would be
+about $\sqrt6\approx2.4$), whatever the odometry model, and so
+with Cauchy weights near zero. With the honest odometry model the first
+iterations still bend the trajectory towards them, their residuals shrink, their
 weights grow, and the optimisation ends at 4.3\,cm. With the
 overconfident odometry of the previous section the trajectory does not
 bend, the weights stay near zero and the correct loops are discarded
-like wrong ones: the error stays at 28\,cm (notebook, section~4). Robust
-estimation works
-only together with an honest noise model, or with a schedule that
+like wrong ones: the error stays at 28\,cm (notebook, section~4). A robust
+kernel needs an honest noise model, a good starting value, or a schedule that
 starts permissive. And it is no substitute for checking loop
 candidates geometrically before they ever enter the graph (Chapter~10).
 \end{inwords}
@@ -320,9 +370,9 @@ factors that touch $\btheta_d$, taken alone, are gauge invariant
 minimisation above still makes sense.
 \end{proof}
 
-The new factor is dense on $\btheta_k$ (\cref{prop:fillin}): in visual--
-inertial sliding windows it connects every variable that the removed
-keyframe saw. More subtly, it is \emph{frozen at a linearisation point},
+The new factor is in general dense on $\btheta_k$ (\cref{prop:fillin}): it
+connects all the variables that shared a factor with the removed ones. More
+subtly, it is \emph{frozen at a linearisation point},
 while the rest of the problem keeps being relinearised as the estimates
 move. That combination breaks something fundamental.
 
@@ -330,8 +380,10 @@ move. That combination breaks something fundamental.
 Suppose every factor's residual is invariant under a gauge group $G$
 (\cref{prop:gauge}), and let $N(\btheta)$ be the tangent space at
 $\btheta$ of the orbit $G\cdot\btheta$, i.e.\ the gauge directions at
-$\btheta$. A factor linearised at $\btheta^a$ has $J\vect{v}=0$ for every
-$\vect{v}\in N(\btheta^a)$. Now let one group of factors, with stacked
+$\btheta$. All directions are written in the coordinates of the increments
+(right perturbations $\bxi_i$ for the poses), so that those at two different
+points can be compared. A factor linearised at $\btheta^a$ has $J\vect{v}=0$
+for every $\vect{v}\in N(\btheta^a)$. Now let one group of factors, with stacked
 Jacobian $J^a$, be linearised at $\btheta^a$ and the others, $J^b$, at
 $\btheta^b$. Then $\ker H=\ker J^a\cap\ker J^b$, and a gauge direction
 $\vect{v}\in N(\btheta^b)$ of the current estimate remains in this null
@@ -346,9 +398,60 @@ $\vect{v}\T H\vect{v}=\norm{J^a\vect{v}}^2+\norm{J^b\vect{v}}^2$
 vanishes exactly when both terms do: $\ker H=\ker J^a\cap\ker J^b$. A
 vector of $N(\btheta^b)$ is in $\ker J^b$, but $\ker J^a$ contains
 $N(\btheta^a)$, not $N(\btheta^b)$, and these subspaces differ when the
-orbit's tangent space varies with $\btheta$, as it does for $\SE3$
-acting on poses (a rotation about the origin moves poses at different
-positions in different directions).
+orbit's tangent space varies with $\btheta$. For $\SE3$ acting on poses it
+does: the common motion $\Exp(\vect\zeta)T_i=T_i\Exp(\Ad_{T_i}^{-1}
+\vect\zeta)$ is the increment $\bxi_i=\Ad_{T_i}^{-1}\vect\zeta$ of pose $i$,
+which depends on $T_i$.
+\end{proof}
+
+For a pose graph we can say exactly how much of the gauge is left.
+
+\begin{proposition}{What is left of the gauge}{gaugeleft}
+In a pose graph without a fixed pose, marginalise some poses, their factors
+being linearised at an estimate $(T_i^a)$, and linearise the other factors at
+the estimate $(T_i^b)$. Let $K$ be the set of the remaining poses that shared a
+factor with a removed one. Suppose that the removed factors form a connected
+graph, and that the other factors connect all the remaining poses. Put
+$D_i=T_i^b(T_i^a)^{-1}$ for $i\in K$, the displacement of pose $i$ between the
+two estimates, seen in the world frame. Then the null space of the information
+matrix has the dimension of
+$\{\vect\zeta\in\R^6:\Ad_{D_i}\vect\zeta=\Ad_{D_k}\vect\zeta\text{ for all }
+i,k\in K\}$. In particular:
+\begin{enumerate}[label=(\roman*),nosep]
+\item it is 6 if and only if all the $D_i$, $i\in K$, are equal;
+\item if $K$ has two poses, with $D_1\neq D_2$ and $D_1^{-1}D_2=(R,\vect{t})$,
+  it is 2 if $R\neq I$ and 4 if $R=I$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\emph{One group of factors.} By \cref{prop:between} the Jacobian of a factor
+vanishes on $(\bxi_i,\bxi_j)$ if and only if $\bxi_j=\Ad_{T_j^{-1}T_i}\bxi_i$,
+that is, $\Ad_{T_j}\bxi_j=\Ad_{T_i}\bxi_i$. If the factors form a connected
+graph, this vector is the same for all its poses: the null space is
+$\{\bxi_i=\Ad_{T_i}^{-1}\vect\zeta,\ \vect\zeta\in\R^6\}$.
+
+\emph{Both groups.} The marginal prior is the minimum over the increments of
+the removed poses, so it vanishes on the increments of $K$ that some choice of
+the removed ones completes to a vector of the null space at $(T_i^a)$: these are
+$\bxi_i=\Ad_{T_i^a}^{-1}\vect\zeta_a$, $i\in K$. The other factors vanish for
+$\bxi_i=\Ad_{T_i^b}^{-1}\vect\zeta_b$, for all the remaining $i$. A vector is in
+both null spaces if and only if $\vect\zeta_b=\Ad_{T_i^b}\Ad_{T_i^a}^{-1}
+\vect\zeta_a=\Ad_{D_i}\vect\zeta_a$ for every $i\in K$. Hence $\vect\zeta_a$
+must be in the space of the statement, and it determines $\vect\zeta_b$.
+
+\emph{(i)} The space is $\R^6$ if and only if $\Ad_{D_i^{-1}D_k}=I$ for all
+$i,k$, that is, $D_i=D_k$.
+
+\emph{(ii)} With $(R,\vect{t})=D_1^{-1}D_2$ and $\vect\zeta=(\brho,\bphi)$, the
+condition $\Ad_{(R,\vect{t})}\vect\zeta=\vect\zeta$ reads $R\bphi=\bphi$ and
+$(R-I)\brho=-\vect{t}\times\bphi$. If $R\neq I$ has the unit axis $\vect{a}$,
+then $\bphi=\alpha\vect{a}$; the right-hand side
+$-\alpha\,\vect{t}\times\vect{a}$ is orthogonal to $\vect{a}$, hence in the
+range of $R-I$, and $\brho$ is determined
+up to a multiple of $\vect{a}$: two free numbers. If $R=I$ and
+$\vect{t}\neq\vect0$, then $\bphi$ is parallel to $\vect{t}$ and $\brho$ is
+free: four.
 \end{proof}
 
 \begin{inwords}
@@ -360,12 +463,19 @@ not exist and becomes overconfident, and in a filter or sliding window
 this shows up as inconsistency and, eventually, drift in exactly the
 unobservable directions. In an 8-node pose graph (\cref{fig:fej}) the
 6-dimensional gauge shrinks to 2 when the marginal prior was computed at
-an estimate 5\,cm away from the current one. The \emph{first-estimate
-Jacobian} (FEJ) remedy: evaluate every Jacobian that involves a variable
-of the prior at that variable's estimate when the prior was formed, so
-that all factors agree on the null space. OKVIS and the filters
+an estimate 5\,cm and $3^\circ$ away from the current one: the removed node had
+two neighbours, and this is the case $R\neq I$ of \cref{prop:gaugeleft}. With
+three neighbours displaced differently, nothing is left in general. The
+\emph{first-estimate
+Jacobian} (FEJ) remedy: in every Jacobian, evaluate a variable
+of the prior at its estimate when the prior was formed, and the other variables
+at their current estimate; the residuals keep the current estimates. Each
+variable then has one linearisation point only, so
+all factors agree on the null space. OKVIS and the filters
 MSCKF~2.0 (Li and Mourikis, 2013) and OpenVINS use FEJ or an
-equivalent; VINS-Mono does not, and accepts the resulting small drift.
+equivalent. The paper of VINS-Mono does not discuss the question: it says that
+fixing the linearisation points early may be suboptimal, and accepts a small
+drift.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -375,7 +485,8 @@ equivalent; VINS-Mono does not, and accepts the resulting small drift.
 pose graph with no fixed node (6 zero eigenvalues: the gauge), and after
 marginalising node~0, with its factors linearised either at the current
 estimate (the gauge survives) or at an estimate perturbed by about
-5\,cm and $3^\circ$ (four spurious eigenvalues appear).}
+5\,cm and $3^\circ$ on each axis (four spurious eigenvalues appear, in
+agreement with \cref{prop:gaugeleft}).}
 \label{fig:fej}
 \end{figure}
 
@@ -389,8 +500,9 @@ cliques obtained from variable elimination --- and, when new factors
 arrive, re-eliminates only the part of the tree they affect;
 variables whose estimates moved by more than a threshold are
 relinearised (``fluid relinearisation''), the rest keep their
-linearisation point. Most updates touch only the top of the tree, and
-the cost per step stays nearly constant, while a loop closure re-solves
+linearisation point. As long as the robot explores, updates touch only the top
+of the tree, and
+the cost per step stays nearly constant; a loop closure re-solves a larger part,
 the loop. GTSAM's \code{ISAM2} class implements it; we do not reimplement
 it here, but every ingredient --- elimination, fill-in, marginalisation,
 relinearisation --- is in this and the previous chapters.
@@ -483,15 +595,18 @@ sum of squares. Odometry alone, a chain, is therefore never corrected by
 optimisation: only loops create redundancy, and redundancy is what an
 optimiser averages.
 
-\textbf{9.2.} With affine residuals, every Jacobian is constant, so the
-normal equations of the removed factors, hence $H'$, do not depend on
-where they are evaluated, and $\vect{g}'$ is affine in the estimate in a
-way consistent with the remaining factors (it is the exact marginal of a
-Gaussian). The null spaces of all Jacobians coincide. In nonlinear
-problems the null space $N(\btheta)$ of the gauge depends on $\btheta$
---- for example the direction of a global rotation about the origin acts
-differently on poses at different positions --- and so does each
-Jacobian.
+\textbf{9.2.} With an affine residual, $\vect{r}(\btheta)=\vect{r}(\btheta^a)+
+J(\btheta-\btheta^a)$ exactly, with a constant $J$. The linearised cost of the
+removed factors is then their exact cost, whatever $\btheta^a$, and so is
+its minimum over $\btheta_d$: the prior is the same function of $\btheta_k$,
+with the same $H'$, for every linearisation point. A gauge direction $\vect{v}$
+satisfies $J\vect{v}=\vect0$ for the Jacobian of every factor; these Jacobians
+are constant, so $\vect{v}$ stays in all the null spaces, wherever each factor
+is linearised. In nonlinear
+problems each Jacobian depends on $\btheta$, and so does the space
+$N(\btheta)$ of the gauge directions
+--- for example a global rotation about the origin acts
+differently on poses at different positions.
 
 \textbf{9.3.} The 3D points and the fact that a point seen by many
 keyframes couples all of them (the marginal on the keyframes is dense on

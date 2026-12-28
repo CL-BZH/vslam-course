@@ -1,6 +1,6 @@
 """Chapter 9 practical: pose graphs, loop closures and marginalisation.
 
-Produces three figures in course/figures:
+Produces three figures and a file of numbers in course/figures:
 
   ch09_pgo.pdf     the keyframes of the Chapter 7 VO before and after
                    pose-graph optimisation with loop closures between rows
@@ -9,6 +9,7 @@ Produces three figures in course/figures:
   ch09_fej.pdf     marginalisation and the linearisation point: the
                    spectrum of the information matrix of a pose graph,
                    with the prior linearised consistently or not
+  numbers-ch09.tex  numbers quoted in the course
 
 Usage:
   python examples/ch09_posegraph.py [--outdir DIR]
@@ -26,6 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import lie, optim, posegraph as pg, robust, sim, vo  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 SIGMA = 0.5
 # per-edge odometry noise. The empirical spread of the VO's keyframe-to-
@@ -81,6 +83,16 @@ def fig_pgo(outdir: Path) -> None:
     loops = pg.covisible_loops(sets, G, np.random.default_rng(0))
     edges = pg.odometry_edges(P, SIG_T, SIG_R) + loops
     Q = optimise(P, edges)
+    # whitened residual norms of the loops before the optimisation
+    res, _ = pg.PoseGraphProblem(loops, len(P)).linearize(P)
+    start = np.linalg.norm(res.reshape(-1, 6), axis=1)
+    num = Numbers("09", outdir)
+    for key, v in [("loopmin", start.min()), ("loopmed", np.median(start)),
+                   ("loopmax", start.max())]:
+        num.put(key, v, "{:.0f}")
+    num.save()
+    print("whitened loop residuals at the start: min, median, max",
+          np.round([start.min(), np.median(start), start.max()], 2))
     # printed at 0.85 of the text width
     fig, ax = plt.subplots(figsize=(0.85 * FIG_W, 4.4))
     s = world.points
