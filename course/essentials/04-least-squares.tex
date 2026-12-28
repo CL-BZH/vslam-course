@@ -5,8 +5,9 @@ fast when the residuals are small at the solution; Levenberg--Marquardt,
 which damps it and adapts the damping from the gain ratio; and
 iteratively reweighted least squares, which makes both robust to wrong
 correspondences. All three work on manifolds once $\x+\vect\delta$ is
-replaced by $\x\oplus\vect\delta$. At the optimum, $H^{-1}$ is the
-covariance and the cost should be near $\tfrac12(m-n)$.}
+replaced by $\x\oplus\vect\delta$. They find stationary points: the start
+matters. At the optimum, $H^{-1}$ approximates the covariance and the cost
+should be near $\tfrac12(m-n)$.}
 
 \esssection{The problem}
 
@@ -30,9 +31,9 @@ $\nabla F=J\T\vect{r}=\vect{g}$ and
 \]
 \esswords{the Hessian has a part $J\T J$ that only needs first
 derivatives, and a part $S$ that needs second derivatives but is
-multiplied by the residuals. When the model explains the data well, the
-residuals are small and so is $S$: every method of the chapter bets on
-that.}
+multiplied by the residuals. Every method of the chapter bets that $S$ is small
+compared with $J\T J$: true when the residuals are nearly affine over the range
+of the errors, or the measurements accurate.}
 \end{essthm}
 
 \esssection{Gauss--Newton}
@@ -73,8 +74,9 @@ let $\varrho$ be its spectral radius.
         $\norm{\x_k-\x^\star}_H\le\beta^k\norm{\x_0-\x^\star}_H$, where
         $\norm{\vect{v}}_H^2=\vect{v}\T H(\x^\star)\vect{v}$.
   \item (ii) If $\vect{r}(\x^\star)=\vect0$ then $S(\x^\star)=0$,
-        $\varrho=0$ and the convergence is superlinear:
-        $\norm{\x_{k+1}-\x^\star}/\norm{\x_k-\x^\star}\to0$.
+        $\varrho=0$ and the convergence is quadratic:
+        $\norm{\x_{k+1}-\x^\star}\le C\norm{\x_k-\x^\star}^2$ for $\x_k$
+        close enough to $\x^\star$, with a constant $C$.
   \item (iii) If $n=1$ and $|\varphi'(x^\star)|>1$, the point $x^\star$
         repels the iteration: a Gauss--Newton sequence converges to
         $x^\star$ only if one of its terms is exactly $x^\star$.
@@ -83,7 +85,9 @@ let $\varrho$ be its spectral radius.
 about $-H^{-1}S$, the dropped part of the Hessian measured against the
 kept one. With zero residuals at the solution this is zero; with large
 residuals Gauss--Newton can be slow, or even pushed away from a
-perfectly good minimum (Example~\bk{ex:mnt}).}
+perfectly good minimum (Example~\bk{ex:mnt}). Where $H+S\succ0$ the
+eigenvalues are below $1$, so this happens only through an eigenvalue
+$\le-1$: the steps are too long.}
 \end{essthm}
 
 \begin{essproof}[2]{Expand the Gauss--Newton map at $\x^\star$}%
@@ -122,11 +126,10 @@ for $c=-2$.}
 \begin{essthm}[2]{Descent and conditioning}{lem:gndescent}
 With the notation of Definition~\bk{def:nls}: if $\vect{g}\neq\vect0$
 and $H\succ0$, the Gauss--Newton step is a descent direction,
-$\vect{g}\T\vect\delta_{\mathrm{gn}}=-\vect{g}\T H^{-1}\vect{g}<0$. The
-condition number of the normal equations is the square of that of the
-Jacobian, $\operatorname{cond}_2(J\T J)=\operatorname{cond}_2(J)^2$
-(for $J$ of full column rank, $\operatorname{cond}_2$ is the ratio of
-the largest to the smallest singular value).
+$\vect{g}\T\vect\delta_{\mathrm{gn}}=-\vect{g}\T H^{-1}\vect{g}<0$. If $J$ has
+full column rank, $\operatorname{cond}_2(J\T J)=\operatorname{cond}_2(J)^2$,
+where the condition number $\operatorname{cond}_2$ is the ratio of the largest
+to the smallest singular value.
 \end{essthm}
 
 \esssection{Levenberg--Marquardt}
@@ -161,9 +164,12 @@ Let $\vect\delta(\lambda)$ be the step of Definition~\bk{def:lm}.
         $\Delta=\norm{\vect\delta(\lambda)}$, and
         $\lambda\mapsto\norm{\vect\delta(\lambda)}$ is nonincreasing,
         and decreasing if $\vect{g}\neq\vect0$.
+  \item (iv) (Gauge.) If $J\vect{v}=\vect0$, then
+        $\vect{v}\T D\,\vect\delta(\lambda)=0$: for $D=I$ the step is
+        orthogonal to the directions that the residuals do not see.
 \end{tight}
 \esswords{the damping is a dial between Gauss--Newton (turned down) and
-small, safe gradient steps (turned up); equivalently, $\lambda$ sets the
+small gradient steps (turned up); equivalently, $\lambda$ sets the
 radius of the region in which the linearisation is trusted.}
 \end{essthm}
 
@@ -173,7 +179,8 @@ Change the units of the unknowns: $\x=C\vect{y}$ with $C$ a diagonal
 matrix with positive entries. With $D=\diag(H)$ and the same $\lambda$,
 the LM step $\vect\delta_y$ computed in the variable $\vect{y}$ and the
 step $\vect\delta$ computed in $\x$ are the same displacement:
-$\vect\delta=C\vect\delta_y$. With $D=I$ this fails. (In a calibration,
+$\vect\delta=C\vect\delta_y$. With $D=I$ this fails in general.
+(In a calibration,
 focal lengths of several hundred pixels sit next to distortion
 coefficients well below one: Marquardt's scaling is the default.)
 \end{essthm}
@@ -212,6 +219,17 @@ a negative ratio means that the step was too ambitious. This is, in
 substance, the algorithm inside Ceres, g2o and GTSAM.
 \end{essmethod}
 
+\begin{essthm}[2]{A damped step is accepted in the end}{prop:lmaccept}
+Let $\vect{g}(\x)\neq\vect0$. The gain ratio $\gamma$ (Lemma~\bk{lem:gain}) of
+the step $\vect\delta(\lambda)$ tends to $1$ as $\lambda\to\infty$.
+Consequently only finitely many steps in a row can be rejected.
+\esswords{LM always finds a step that lowers the cost while the gradient is not
+zero. This does not make the iterates converge to a minimiser: the theorems
+give stationary points, under more hypotheses (bounded level set, Lipschitz
+derivatives, a positive acceptance threshold), and perhaps a local minimum
+only.}
+\end{essthm}
+
 \esssection{Robust kernels}
 
 \begin{essdef}[3]{Robust cost; Huber and Cauchy kernels}{def:robust}
@@ -248,7 +266,18 @@ believes residuals up to $k$ standard deviations fully and gives larger
 ones the weight $k/\norm{\vect{r}}$: their \emph{influence} (weight
 times residual) is capped at $k$. The influence of Cauchy decreases back
 to zero for large residuals (a \emph{redescending} kernel): gross
-outliers are effectively ignored, at the price of a non-convex cost.}
+outliers are effectively ignored, at the price of a cost that is not convex
+even for affine residuals.}
+\end{essthm}
+
+\begin{essthm}[1]{The reweighted cost is an upper bound}{prop:majorise}
+Let $\x_k$ be the current estimate, $w_i=\rho'(s_i(\x_k))$ the frozen weights
+and $G_k(\x)=\tfrac12\sum_iw_i\norm{\vect{r}_i(\x)}^2$. For every $\x$,
+\[
+  F_\rho(\x)-F_\rho(\x_k)\le G_k(\x)-G_k(\x_k):
+\]
+a step that lowers the weighted cost lowers the robust cost by at least as
+much. (Proof: $\rho'$ is nonincreasing, so $\rho(s)-\rho(t)\le\rho'(t)(s-t)$.)
 \end{essthm}
 
 \begin{essmethod}[3]{Solving a robust problem}{prop:irls}
@@ -266,9 +295,10 @@ outliers are effectively ignored, at the price of a non-convex cost.}
 three kernels as a function of the whitened residual norm. Right:
 median position error of a camera pose refined from 100
 correspondences, a growing fraction of which are random pixels (20
-trials per point, LM from a perturbed start). Least squares breaks at
-the first outlier; Huber degrades gracefully; Cauchy is unaffected up
-to 60\,\% of outliers (course, Figure~\bk{fig:robust}).}
+trials per point, LM from a start close to the true pose). With 10\,\% of
+outliers the least-squares error is already near a metre; the error of Huber
+grows slowly; that of Cauchy stays below a centimetre up to 60\,\% of outliers
+(course, Figure~\bk{fig:robust}).}
 
 \esssection{On manifolds}
 
@@ -284,40 +314,59 @@ One iteration of Gauss--Newton or LM computes $\vect\delta$ from $J$
 and $\tilde{\vect{r}}(\vect0)$ exactly as in $\R^n$, then sets
 $\x\leftarrow\x\oplus\vect\delta$.
 \esswords{each iteration solves an ordinary problem in a local chart
-centred on the current estimate. Re-centring the chart at every
-iteration keeps $\vect\delta$ small, so the singularities of a global
+centred on the current estimate. The Jacobian is always taken at the centre of
+the chart, where it is regular, so the singularities of a global
 parametrisation are never met. Stationarity means $J\T\vect{r}=\vect0$
 in that chart.}
 \end{essdef}
 
+\begin{essthm}[1]{Gauss--Newton on a manifold}{prop:gnman}
+Let $\x^\star$ be a stationary point, and $H\succ0$ and $S$ the matrices of
+Proposition~\bk{prop:gradhess} for $\hat{\vect{r}}(\vect{e})=
+\vect{r}(\x^\star\oplus\vect{e})$, of class $C^2$, at $\vect{e}=\vect0$. One
+iteration of Definition~\bk{def:nlsman} takes $\x^\star\oplus\vect{e}$ to
+$\x^\star\oplus\vect{e}_+$ with
+$\vect{e}_+=-H^{-1}S\,\vect{e}+o(\norm{\vect{e}})$, and (i) and (ii) of
+Theorem~\bk{thm:gnrate} hold for the errors
+$\vect{e}_k=\x_k\ominus\x^\star$.
+\end{essthm}
+
 \begin{essthm}[3]{Uncertainty at the optimum}{prop:laplace}
-Assume that the residuals are whitened Gaussian measurement errors, so
-that the posterior is proportional to $e^{-F}$, and let $\x^\star$ be
-the minimiser, with $H=J\T J\succ0$ at $\x^\star$.
+Assume that the residuals are whitened Gaussian measurement errors (and
+priors, if any; the prior is flat otherwise), so
+that the posterior is proportional to $e^{-F}$. Let $\x^\star$ be
+a minimiser, with $H=J\T J$ and $S$ (Proposition~\bk{prop:gradhess}) taken
+at $\x^\star$.
 \begin{tight}
-  \item (i) (Laplace approximation.) Neglecting $S$
-        (Proposition~\bk{prop:gradhess}) and the terms of order three,
-        $\x=\x^\star\oplus\vect\delta$ with
-        $\vect\delta\sim\Normal(\vect0,H^{-1})$.
-  \item (ii) (Consistency check.) For a linear model
+  \item (i) (Laplace approximation.) Write $\x=\x^\star\oplus\vect\delta$. If
+        $H+S\succ0$ and the terms of order three are neglected,
+        $\vect\delta\sim\Normal(\vect0,(H+S)^{-1})$; if $H\succ0$ and $S$ is
+        neglected as well, $\vect\delta\sim\Normal(\vect0,H^{-1})$.
+  \item (ii) (Linear case, exact.) For
         $\vect{r}(\x)=A\x-\vect{b}$ with
         $\vect{b}=A\x_0+\vect\epsilon$,
-        $\vect\epsilon\sim\Normal(\vect0,I_m)$ and $A$ of rank $n$, one
-        has $\E[2F(\x^\star)]=m-n$.
+        $\vect\epsilon\sim\Normal(\vect0,I_m)$ and $A$ of rank $n$,
+        $\x^\star\sim\Normal(\x_0,H^{-1})$, and $2F(\x^\star)$ has a
+        $\chi^2$ law with $m-n$ degrees of freedom: mean $m-n$, variance
+        $2(m-n)$.
 \end{tight}
-\esswords{the matrix already factorised to compute the step is, once
-inverted, the covariance of the answer; and with whitened residuals $F$
-should end near $\tfrac12(m-n)$. A much larger value means that the
-noise model is too optimistic or the model is wrong.}
+\esswords{the matrix of the normal equations, without the damping, is once
+inverted the approximate covariance of the answer; and with whitened residuals
+$2F/(m-n)$ should end near $1$, within a few times $\sqrt{2/(m-n)}$. A much
+larger value means that the noise model is too optimistic, that the model is
+wrong, that there are outliers or that the minimum is a bad local one. A value
+near $1$ proves nothing by itself.}
 \end{essthm}
 
 \begin{essproof}[1]{The residual at the optimum is a projection of the
 noise}{prop:laplace}
-For (ii): $\x^\star=(A\T A)^{-1}A\T\vect{b}$, so the residual at the
+For (ii): $\x^\star=(A\T A)^{-1}A\T\vect{b}=\x_0+(A\T A)^{-1}A\T
+\vect\epsilon$, of covariance $(A\T A)^{-1}$, and the residual at the
 optimum is $-(I-P_A)\vect\epsilon$ with $P_A=A(A\T A)^{-1}A\T$ the
 orthogonal projector onto the range of $A$. $I-P_A$ is an orthogonal
-projector of rank $m-n$, so
-$\E\norm{\vect{r}^\star}^2=\tr(I-P_A)=m-n$.
+projector of rank $m-n$. In an orthonormal basis of its range,
+$\norm{\vect{r}^\star}^2$ is a sum of $m-n$ squares of independent
+$\Normal(0,1)$ variables.
 \end{essproof}
 
 \esssection{Practice: finishing the calibration}
@@ -354,7 +403,7 @@ refinement (Zhang's linear step, distortion ignored) and after.}
 \begin{esspitfall}
 \begin{tight}
   \item A descent direction is not a descent \emph{step}: nothing
-        guarantees $F(\x+\vect\delta_{\mathrm{gn}})<F(\x)$. Use LM, not
+        guarantees $F(\x+\vect\delta_{\mathrm{gn}})<F(\x)$. Prefer LM to
         bare Gauss--Newton: on real data the first linearisation is
         often poor.
   \item The normal equations square the condition number of $J$. Dense
@@ -364,15 +413,17 @@ refinement (Zhang's linear step, distortion ignored) and after.}
         deviations contributes $5000$ to $F$, more than a thousand
         correct ones: wrap every visual residual in a robust kernel.
   \item The Cauchy cost is not convex: it needs a decent starting
-        point (a convex kernel such as Huber first, or a hypothesis
-        from RANSAC).
-  \item With a gauge freedom $H$ is singular: the covariance $H^{-1}$
-        only makes sense after the gauge is fixed.
+        point (the Huber kernel first, or a hypothesis from RANSAC).
+        The threshold $k$ counts standard deviations: it means nothing if
+        the residuals are badly whitened.
+  \item With a gauge freedom $H$ is singular: fix the gauge before
+        inverting, and invert $H$, not the damped $H+\lambda D$.
   \item Nearly collinear columns of $J$ (the coefficients
         $k_1,k_2,k_3$ over a moderate field of view) give huge
-        individual standard deviations: hold $k_3$ at zero.
-  \item Check $2F/(m-n)$ after every optimisation: it should be near
-        $1$.
+        individual standard deviations: hold $k_3$ at zero, unless the
+        lens is strongly distorted.
+  \item Check $2F/(m-n)$, on the inliers, after every optimisation: it
+        should be near $1$.
 \end{tight}
 \end{esspitfall}
 
@@ -385,7 +436,7 @@ refinement (Zhang's linear step, distortion ignored) and after.}
         and $C^1$, and its influence is bounded by $k$ (trains:
         Definition~\bk{def:robust}).
   \item \exr{ex:4cauchy}: the Cauchy cost is convex for $|r|\le k$ and
-        concave for $|r|\ge k$; why a good starting point is needed
+        concave for $|r|\ge k$; why a good starting point is important
         (trains: Proposition~\bk{prop:irls}).
   \item \exr{ex:4k3}: what freeing $k_3$ does to the standard
         deviations of $k_1,k_2,k_3$ (trains:
