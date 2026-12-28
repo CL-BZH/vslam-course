@@ -1307,8 +1307,8 @@ these trials it did not fail once the scene had 10\,cm of relief
 The remedy is to use the model the data actually obey. A homography is
 estimated from four points with the DLT and RANSAC of
 Chapter~\ref{ch:features}, and decomposed into $(R,\vect{t}/d,\vect{n})$. The
-code uses the algorithm of Malis and Vargas in OpenCV, which returns the four
-triples of \cref{prop:twin}; the depths leave two at most. For a mower the tie
+code computes the four triples of \cref{prop:twin} from the eigenvalues and the
+eigenvectors of $H\T H$; the depths leave two at most. For a mower the tie
 is broken by prior knowledge: the camera's height and tilt are known, so the
 normal of the ground is known approximately, and the solution whose
 $\vect{n}$ is closest to it is the right one. Which model to use is
@@ -1435,8 +1435,8 @@ Code & Formula\\
   \cref{prop:parallax}\\
 \code{essential\_ransac}, \code{five\_point\_ransac} & RANSAC with 8 / 5
   points\\
-\code{homography\_from\_plane}, \code{decompose\_homography} &
-  Propositions \ref{prop:planar}, \ref{prop:twin}\\
+\code{homography\_from\_plane} & \cref{prop:planar}\\
+\code{homography\_triples}, \code{decompose\_homography} & \cref{prop:twin}\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1448,7 +1448,8 @@ cheirality selects it, that the Sampson distance is at most the distance to
 the epipolar line in image~2 and more than half of it, eight-point RANSAC with
 30\,\% outliers, the rank 6 of a planar scene and the fit of the five-point
 solution there, the plane-induced homography and its
-decomposition, the homography $R$ of a pure rotation, and the parallax angle.
+decomposition, compared with that of OpenCV and tried on translations
+perpendicular to the plane, the homography $R$ of a pure rotation, and the parallax angle.
 The notebook draws epipolar
 lines, prints the four candidates with their cheirality, compares the
 three estimators on lawns and gardens, exhibits the twin solutions, and

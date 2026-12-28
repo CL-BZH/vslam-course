@@ -1,5 +1,6 @@
 """Tests for vslam.twoview (Chapter 6)."""
 
+import cv2
 import numpy as np
 import pytest
 
@@ -124,6 +125,37 @@ def test_homography_of_a_plane_and_its_decomposition():
     sols = tv.decompose_homography(H, x1, x2)
     assert any(rot_err(Rs, R) < 1e-8 and np.allclose(ts, t / d, atol=1e-8)
                for Rs, ts, _ in sols)
+
+
+def test_homography_triples():
+    rng = np.random.default_rng(6)
+    for k in range(200):
+        R = lie.so3_exp(rng.normal(size=3))
+        n = rng.normal(size=3)
+        n /= np.linalg.norm(n)
+        # every other translation is perpendicular to the plane, away from
+        # it or towards it; det H > 0: the centres are on the same side
+        u = (R @ n * rng.uniform(-0.9, 2.0) if k % 2
+             else rng.normal(size=3))
+        H = R + np.outer(u, n)
+        if np.linalg.det(H) < 0.05:
+            continue
+        sols = tv.homography_triples(-3.0 * H)  # known up to a factor
+        assert len(sols) == (2 if k % 2 else 4)
+        for Rs, us, ns in sols:
+            assert np.allclose(Rs + np.outer(us, ns), H, atol=1e-10)
+            assert np.allclose(Rs @ Rs.T, np.eye(3), atol=1e-10)
+        assert any(np.allclose(Rs, R, atol=1e-6)
+                   and np.allclose(us, u, atol=1e-6)
+                   and np.allclose(ns, n, atol=1e-6) for Rs, us, ns in sols)
+        if k % 2 == 0:  # same triples as OpenCV (Malis and Vargas)
+            _, Rc, tc, nc = cv2.decomposeHomographyMat(H, np.eye(3))
+            for Rs, us, ns in sols:
+                assert any(np.allclose(Rs, a, atol=1e-5)
+                           and np.allclose(us, b.ravel(), atol=1e-5)
+                           and np.allclose(ns, c.ravel(), atol=1e-5)
+                           for a, b, c in zip(Rc, tc, nc))
+    assert tv.homography_triples(R) == []  # a pure rotation
 
 
 def test_pure_rotation_kills_the_essential_matrix():

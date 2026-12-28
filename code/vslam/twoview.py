@@ -205,16 +205,43 @@ def homography_from_plane(R: np.ndarray, t: np.ndarray, n: np.ndarray,
     return R + np.outer(t, n) / d
 
 
+def homography_triples(H: np.ndarray) -> list[tuple[np.ndarray, np.ndarray,
+                                                  np.ndarray]]:
+    """The triples (R, u, n) with H ~ R + u n^T, |n| = 1 and u = t/d, in
+    closed form (Proposition "The two readings of a plane"). Four of them
+    in general, two when the translation is perpendicular to the plane,
+    none for a pure rotation, which shows no plane. The two camera centres
+    are on the same side of the plane, so that det H > 0 fixes the sign."""
+    H = np.asarray(H, float)
+    H = H * np.sign(np.linalg.det(H)) / np.linalg.svd(H, compute_uv=False)[1]
+    # H^T H = I + n a^T + a n^T, with the eigenvalues 1 + n.a -+ |a| and 1
+    lam, V = np.linalg.eigh(H.T @ H - np.eye(3))
+    lo, hi = max(-lam[0], 0.0), max(lam[2], 0.0)
+    if lo + hi < 1e-12:
+        return []
+    na = (hi - lo) / 2.0  # n.a
+    # the unit vectors along n and a, in an unknown order
+    p, q = np.sqrt(hi / (hi + lo)) * V[:, 2], np.sqrt(lo / (hi + lo)) * V[:, 0]
+    pair = (p + q, p - q)
+    # H = R (I + w n^T) with w = a - c n / 2, and det H = 1 + n.a - c / 2
+    half_c = 1.0 + na - np.linalg.det(H)
+    out = []
+    for n, m in (pair, pair[::-1]):
+        if out and abs(n @ out[0][2]) > 1.0 - 1e-12:
+            break  # a is parallel to n: the two readings are the same
+        w = 0.5 * (hi + lo) * m - half_c * n
+        R = H @ np.linalg.inv(np.eye(3) + np.outer(w, n))
+        out += [(R, R @ w, n), (R, -R @ w, -n)]
+    return out
+
+
 def decompose_homography(H: np.ndarray, x1: np.ndarray, x2: np.ndarray
                          ) -> list[tuple[np.ndarray, np.ndarray,
                                          np.ndarray]]:
-    """Physically valid (R, t/d, n) of a homography in normalised
-    coordinates, via OpenCV's decomposition (Malis and Vargas), keeping
-    the solutions with the observed points in front of both cameras."""
-    _, Rs, ts, ns = cv2.decomposeHomographyMat(H, np.eye(3))
+    """The triples (R, t/d, n) of a homography in normalised coordinates
+    that place the observed points in front of both cameras."""
     out = []
-    for R, t, n in zip(Rs, ts, ns):
-        t, n = t.ravel(), n.ravel()
+    for R, t, n in homography_triples(H):
         # plane points: n^T q1 = 1 (t is t/d) => depth of x1 is 1/(n.x1~)
         depth1 = 1.0 / (homog(x1) @ n)
         q1 = homog(x1) * depth1[:, None]
