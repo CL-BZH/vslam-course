@@ -47,7 +47,7 @@ Chapter~\ref{ch:imu}. The camera is attached to the body by the
 extrinsic transformation $T_{BC}=(R_{BC},\vect{t}_{BC})$, so the camera
 pose is $R_c=R_kR_{BC}$, $\vect{c}=\p_k+R_k\vect{t}_{BC}$, and a world
 point $\vect{X}$ has camera coordinates $\vect{q}=R_c\T(\vect{X}-\vect{c})$.
-The stereo projection of $\vect{q}$ is the one of \cref{def:ba}.
+The stereo projection of $\vect{q}$ is the one of \cref{def:stereo}.
 
 \begin{example}{The flower, from the IMU to the pixel}{flowervio}
 The camera of \cref{ex:flowerpix} is now fixed to a mower
@@ -598,7 +598,7 @@ turns.}
   row, and falls during the first turn, after which it stays below
   0.02\,m/s$^2$ (at most \cnum{ch13baafter}\,m/s$^2$).
 \item The tilt error starts at $\cnum{ch13tiltstart}^\circ$, the error of
-  the static initialisation of \cref{prop:staticinit} below. It jumps with
+  the static initialisation of \cref{prop:staticinit}. It jumps with
   the bias at the start, and along the first row it
   drifts to $\cnum{ch13tiltmax}^\circ$ together with the bias, in the ratio
   $g$ of \cref{prop:tiltbias} (at 12\,s the tilt error is

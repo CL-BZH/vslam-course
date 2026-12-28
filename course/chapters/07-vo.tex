@@ -514,7 +514,7 @@ the posts. The map did not move; the mower did.}
 \end{figure}
 
 When the measurements are places, as here, the best pose has a closed form: it
-is the alignment of two sets of points, \cref{prop:umeyama} below. With pixels
+is the alignment of two sets of points, \cref{prop:umeyama}. With pixels
 there is no such formula, and we iterate.
 
 \emph{Start, then refine.} The cost is not convex, so
@@ -675,7 +675,7 @@ long-lived tracks (\cref{fig:vodrift}, right): the frame-to-frame VO adds
 a little noise at every frame and drifts by \cnum{ch07still}\,cm in 20\,s
 without moving, whereas the keyframe VO keeps its map and stays put. A mower
 stops often --- to turn, to empty its basket, to let someone pass. The
-two experiments together say what the next chapter will do: keep
+two experiments together say what Chapter~\ref{ch:ba} will do: keep
 keyframes, but stop treating their map points as exact. Refine them with
 the other keyframes that see them. That is local bundle adjustment.
 
@@ -847,8 +847,8 @@ need not agree: the VO fixes its gauge with its first pose
 (Chapter~\ref{ch:slam}), a motion-capture system or RTK-GNSS uses its
 own. Comparing them therefore starts with an \emph{alignment}: we look for the
 rigid motion that brings the estimated positions as close as possible to the
-true ones, and measure what remains. The same problem closed P3P above, where
-the points $\vect{X}_i$ had to be carried onto the $\vect{q}_i$.
+true ones, and measure what remains. The same problem ends \cref{prop:p3p},
+where the points $\vect{X}_i$ had to be carried onto the $\vect{q}_i$.
 
 \begin{proposition}{Optimal alignment}{umeyama}
 Let $\vect{a}_i$ (estimate) and $\vect{a}^\ast_i$ (truth), $i=1,\dots,

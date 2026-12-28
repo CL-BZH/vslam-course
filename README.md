@@ -2,8 +2,9 @@
 
 A course on visual SLAM, from geometry and optimisation to
 visual-inertial fusion. The running example is a ride-on mower converted
-into an autonomous robot, but the material is general. Each chapter has full derivations in LaTeX and a from-scratch
-Python practical.
+into an autonomous robot, but the material is general. Each chapter has full
+derivations in LaTeX, exercises with solutions, and a from-scratch Python
+practical.
 
 ## Prerequisites
 
@@ -19,12 +20,12 @@ is the natural background for Chapters 2 and 4.
 
 ## Contents
 
-| Part | Chapters | Status |
-|---|---|---|
-| I. Foundations | 1 The SLAM problem · 2 Rigid motion and Lie groups · 3 Cameras · 4 Nonlinear least squares on manifolds | drafted |
-| II. Visual front-end | 5 Features and correspondence · 6 Two-view geometry · 7 Visual odometry | drafted |
-| III. Back-end | 8 Bundle adjustment · 9 Factor and pose graphs · 10 Loop closure · 11 Maps for a mower | drafted |
-| IV. Fusion for the garden | 12 The IMU · 13 Visual-inertial odometry · 14 Wheels and RTK-GNSS · 15 Capstone | drafted |
+| Part | Chapters |
+|---|---|
+| I. Foundations | 1 The SLAM problem · 2 Rigid motion and Lie groups · 3 Cameras · 4 Nonlinear least squares on manifolds |
+| II. The visual front-end | 5 Features and correspondence · 6 Two-view geometry · 7 Visual odometry |
+| III. The back-end | 8 Bundle adjustment · 9 Factor graphs and pose graphs · 10 Loop closure and place recognition · 11 Maps for a mower |
+| IV. Fusion for the garden | 12 The IMU · 13 Visual-inertial odometry · 14 Wheels and satellites · 15 Capstone: a localisation stack for the mower |
 
 ## Layout
 
@@ -66,7 +67,7 @@ pip install jupyter      # for the notebooks
 cd notebooks && jupyter lab
 ```
 
-## Practicals so far
+## Practicals
 
 - `examples/ch01_linear_slam.py` — 1D SLAM as one linear least-squares
   problem: sparsity of the normal equations, fill-in from marginalisation,
@@ -112,11 +113,11 @@ cd notebooks && jupyter lab
   (about 7 minutes).
 - `examples/ch14_fusion.py` — wheel odometry and its drift, the wheel
   factor in a blind turn, RTK-GNSS with canopy and multipath, the
-  lever arm, and the 4-DoF alignment of the VIO to ENU (about 9 minutes).
+  lever arm, and the 4-DoF alignment of the VIO to ENU (about 10 minutes).
 - `examples/ch15_stack.py` — the full localisation stack (VIO + wheels +
   gated RTK-GNSS) evaluated: ATE with the right alignment, RPE, NEES
   consistency, failure cases with the health monitor, and the mowing map
-  and coverage plan from the stack's poses (about 4 minutes).
+  and coverage plan from the stack's poses (about 5 minutes).
 
 ## Notebooks
 

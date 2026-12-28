@@ -61,8 +61,9 @@ at the level of a first graduate course, some Python, and familiarity with
 Bayesian filtering (the Kalman filter and, ideally, the particle filter).
 Filtering is not re-taught: it is \emph{compared} with the
 smoothing/optimisation view that dominates modern SLAM. For a refresher,
-the companion book and notebooks at
-\url{https://github.com/CL-BZH/Bayesian_Filters} derive the grid, Kalman,
+the companion book \emph{Bayesian Filtering for Robot Localisation} and its
+notebooks,
+\url{https://github.com/CL-BZH/Bayesian_Filters}, derive the grid, Kalman,
 extended and unscented Kalman, and particle filters, and compare them on a
 simulated robot mower: the same setting as this course, seen through
 recursive filtering.
@@ -95,7 +96,8 @@ enough to see which question each chapter answers.
     projection.
   \item \textbf{Nonlinear least squares on manifolds.} Gauss--Newton,
     Levenberg--Marquardt, trust regions, robust kernels (Huber, Cauchy) as
-    iteratively reweighted least squares, optimisation with retractions.
+    iteratively reweighted least squares, optimisation with retractions, the
+    uncertainty of the result.
   \end{enumerate}
 \item[Part~\ref{part:frontend} --- The visual
 front-end]\mbox{}\vspace{-\baselineskip}
@@ -108,15 +110,16 @@ front-end]\mbox{}\vspace{-\baselineskip}
     of $E$, triangulation (linear and optimal), degenerate configurations
     (pure rotation, planar scenes --- the lawn!).
   \item \textbf{Visual odometry.} Perspective-$n$-Point, motion-only bundle
-    adjustment, keyframes, a complete stereo VO pipeline, and how its
-    error grows (drift).
+    adjustment, keyframes, a complete stereo pipeline, how its error grows
+    (drift) and how it is measured.
   \end{enumerate}
 \item[Part~\ref{part:backend} --- The back-end]\mbox{}\vspace{-\baselineskip}
   \begin{enumerate}[label=\arabic*.,leftmargin=2em,start=8]
   \item \textbf{Bundle adjustment.} The full problem, sparsity structure,
-    the Schur complement, gauge fixing, covariance recovery.
+    the Schur complement, gauge fixing, covariance recovery, a sliding window
+    of keyframes.
   \item \textbf{Factor graphs and pose graphs.} Pose-graph optimisation,
-    sliding windows, marginalisation and its consistency issues
+    robustness to wrong loops, marginalisation and its consistency issues
     (first-estimate Jacobians), incremental smoothing (iSAM2 ideas).
   \item \textbf{Loop closure and place recognition.} Bags of visual words,
     geometric verification, loops that are still wrong, scale drift of a
@@ -131,13 +134,14 @@ garden]\mbox{}\vspace{-\baselineskip}
   \item \textbf{The IMU.} Sensor model, biases and noise (Allan variance),
     kinematics on $\SO3$, on-manifold preintegration with full derivations.
   \item \textbf{Visual--inertial odometry.} Filtering (MSCKF) versus
-    optimisation (sliding-window VIO), initialisation, observability.
+    optimisation (sliding-window VIO), observability, initialisation, the time
+    offset between the camera and the IMU.
   \item \textbf{Wheels and satellites.} Differential-drive odometry and
     slip, RTK-GNSS factors, alignment of the local map with the
     east--north--up axes, outages under trees.
   \item \textbf{Capstone.} A localisation stack for the mower:
-    assembling the pieces, evaluation (absolute and relative errors of a
-    trajectory), a simulated garden, and the path to the real mower.
+    assembling the pieces, accuracy and consistency, health monitoring, a
+    simulated garden, and the path to the real mower.
   \end{enumerate}
 \end{description}
 
@@ -150,7 +154,9 @@ proofs; worked examples have a box of their own.
 \textcolor{wordsgreen}{Green} \emph{In words} boxes say what a
 formula means and why we want it. Grey \emph{Practice} boxes point to code
 in the companion repository, and \textcolor{lawngreen!70!black}{On the
-lawn} boxes connect the material to the mower.
+lawn} boxes connect the material to the mower. Each chapter ends with exercises
+and their solutions. The tables of Notation, after this Roadmap, collect the
+symbols.
 
 \section*{The companion code}
 
@@ -187,7 +193,7 @@ Every example is then run from \code{code/} as
 \section*{Data}
 
 Synthetic data comes first: each practical generates its own scene, so
-the ground truth (the true trajectory and the true map) is exact and bugs are
+the ground truth (the true poses and map) is exact and bugs are
 easy to localise. Every experiment of
 the course is synthetic; the repository contains no loader for real
 data. The natural next step is to run the same code on the standard

@@ -312,7 +312,8 @@ image leaves one unknown depth for \emph{each} point. A second view taken
 from another place removes these unknowns, except one that is common to all
 the points: the distance between the two places (triangulation,
 Chapter~\ref{ch:twoview}). This last unknown is the monocular scale gauge of
-Chapter~\ref{ch:slam}. A second camera at a known distance (stereo, below) or
+Chapter~\ref{ch:slam}. A second camera at a known distance (a stereo pair,
+\cref{def:stereo}) or
 a motion sensor (Part~\ref{part:fusion}) fixes it, and so does an object of
 known size, such as the checkerboard of this chapter.
 \end{inwords}
@@ -406,7 +407,8 @@ $I$. Therefore, by the inverse function theorem, $d$ is a diffeomorphism between
 neighbourhoods of $\vect0$.
 
 \emph{Step 2: the theorem on Newton's iteration.} We use it
-in the form of the companion book (chapter \emph{The Mean Value
+in the form of \emph{Advanced Calculus for Machine Learning} (in the
+References, chapter \emph{The Mean Value
 Inequality, Contractions and Newton's Method}, theorem \emph{Local
 quadratic convergence}). If $G(\vect{a})=\vect0$, the Jacobian
 $\partial G$ is invertible at $\vect{a}$ with
@@ -1516,16 +1518,16 @@ the projection matrix \eqref{eq:projmat}, and exact recovery of $K$ and
 of every board pose by Zhang's method from noise-free views (three views,
 two with zero skew). \code{look\_at(eye, target)} builds camera poses;
 \code{calib.synthetic\_views} simulates checkerboard images.
-
-The script produces \cref{fig:distortion,fig:zhang,fig:stereo} and the
+\code{python examples/ch03\_cameras.py} draws
+\cref{fig:distortion,fig:zhang,fig:stereo} in about ten seconds and computes the
 numbers quoted in this chapter. The
-notebook goes further: it calibrates a simulated wide-angle camera,
+notebook calibrates a simulated wide-angle camera,
 displays the reprojection residuals of the linear estimate, and checks
 \eqref{eq:projjac} numerically. With $25$ views and a noise of $0.1$\,px in each
 coordinate, the residuals have a root mean
 square (RMS) length of \cnum{ch03reswide}\,px and are
 systematic (neighbouring corners have similar residuals); with an ideal lens
-the same computation leaves \cnum{ch03resideal}\,px, which is the noise.
+only the noise remains, \cnum{ch03resideal}\,px.
 \end{practice}
 
 \section*{Further reading and C++ pointers}
@@ -1533,7 +1535,7 @@ the same computation leaves \cnum{ch03resideal}\,px, which is the noise.
 
 Hartley and Zisserman, chapters~6 and~7 (cameras) and~4 (homographies,
 the DLT and normalisation). Z.~Zhang, ``A flexible new technique for
-camera calibration'', \emph{IEEE TPAMI} 22(11), 2000. In practice:
+camera calibration'', 2000. In practice:
 OpenCV's \code{calibrateCamera} and \code{stereoCalibrate} for
 intrinsics and stereo, and \code{Kalibr} for the camera--IMU calibration
 needed in Part~\ref{part:fusion}.

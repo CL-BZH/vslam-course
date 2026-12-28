@@ -1185,7 +1185,10 @@ In \code{structure\_tensor} the differences \eqref{eq:centraldiff} are averaged
 over three neighbouring lines (the Sobel filter), which makes them less
 sensitive
 to noise.
-The tests check the eigenvalue signature of corners, edges and flat
+\code{python examples/ch05\_features.py} draws
+\cref{fig:textures,fig:matching,fig:lk,fig:ransac} in less than a minute and
+computes the numbers quoted with them. The tests check the eigenvalue
+signature of corners, edges and flat
 regions; that the four corners of a square are found; the covariance of the
 orientation and the rotation invariance
 of steered BRIEF under an exact $90^\circ$ rotation; Hamming distances

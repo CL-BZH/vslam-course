@@ -1443,9 +1443,11 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-The tests check the epipolar constraint, the singular values and cubic
-constraints of $E$, the constraint in pixels and the epipole of $F$ in image~2,
-exact recovery by the eight-point
+\code{python examples/ch06\_twoview.py} draws
+\cref{fig:triangulation,fig:degeneracy} in about ten seconds and computes the
+numbers quoted with them. The tests check the epipolar constraint, the singular
+values and cubic constraints of $E$, the constraint in pixels and the epipole of
+$F$ in image~2, exact recovery by the eight-point
 algorithm, that the four decompositions contain the truth and that
 cheirality selects it, that the Sampson distance is at most the distance to
 the epipolar line in image~2 and more than half of it, eight-point RANSAC with

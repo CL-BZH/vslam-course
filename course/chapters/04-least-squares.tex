@@ -267,7 +267,8 @@ inequality gives on this ball
 \]
 Hence $\varphi$ maps the ball into itself, and by induction the iterates that
 start in the ball satisfy the stated bound. (This is the theorem \emph{Local
-convergence} of the companion book, chapter \emph{The Mean Value
+convergence} of \emph{Advanced Calculus for Machine Learning}, in the
+References, chapter \emph{The Mean Value
 Inequality, Contractions and Newton's Method}.)
 
 \emph{(ii)} $S(\x^\star)=\sum_ir_i(\x^\star)\nabla^2r_i(\x^\star)=0$, so
@@ -1233,16 +1234,18 @@ kernels' weights against $\rho'$, robustness to 30\,\% outliers, and a
 full calibration whose errors are checked against the Laplace standard
 deviations and whose final cost against $\frac12(m-n)$.
 
-The notebook prints LM's damping and gain ratio at each iteration, and shows how
-the final Cauchy weights separate the inliers. It also compares the Laplace
-standard deviations of the calibration with a Monte Carlo over 30 noise draws.
-They agree within $\cnum{ch04mcmain}\,\%$ for the focal lengths, the principal
-point and the tangential coefficients; for $k_1$ and $k_2$ the Monte Carlo
-values are larger by $\cnum{ch04mckone}\,\%$ and $\cnum{ch04mcktwo}\,\%$. This
-is chance: a standard deviation estimated from 30 draws has itself a relative
-error of about $1/\sqrt{60}=13\,\%$, and the errors of $k_1$ and $k_2$ go
-together (their correlation is $\cnum{ch04corrkk}$). With 300 draws (option
-\code{-{}-draws 300} of the script) all eight agree within
+\code{python examples/ch04\_least\_squares.py} draws
+\cref{fig:gnrate,fig:robust,fig:calib} in less than a minute and computes the
+numbers quoted with them. The notebook prints LM's damping and gain ratio at
+each iteration, and shows how the final Cauchy weights separate the inliers. It
+also compares the Laplace standard deviations of the calibration with a Monte
+Carlo over 30 noise draws. They agree within $\cnum{ch04mcmain}\,\%$ for the
+focal lengths, the principal point and the tangential coefficients; for $k_1$
+and $k_2$ the Monte Carlo values are larger by $\cnum{ch04mckone}\,\%$ and
+$\cnum{ch04mcktwo}\,\%$. This is chance: a standard deviation estimated from 30
+draws has itself a relative error of about $1/\sqrt{60}=13\,\%$, and the errors
+of $k_1$ and $k_2$ go together (their correlation is $\cnum{ch04corrkk}$). With
+300 draws (option \code{-{}-draws 300} of the script) all eight agree within
 $\cnum{ch04mcmany}\,\%$.
 \end{practice}
 

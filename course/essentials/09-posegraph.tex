@@ -313,13 +313,13 @@ $\Ad_{T_i}^{-1}\vect\zeta$ of pose $i$, which depends on $T_i$.
 \begin{essthm}[2]{What is left of the gauge}{prop:gaugeleft}
 In a pose graph without a fixed pose, marginalise some poses with their
 factors linearised at $(T_i^a)$, and linearise the other factors at
-$(T_i^b)$. Let $K$ be the set of the remaining poses that shared a factor
-with a removed one, and $D_i=T_i^b(T_i^a)^{-1}$. Suppose that the removed
+$(T_i^b)$. Let $\mathcal{K}$ be the set of the remaining poses that shared a
+factor with a removed one, and $D_i=T_i^b(T_i^a)^{-1}$. Suppose that the removed
 factors form a connected graph and that the others connect all the
 remaining poses. Then the null space of the information matrix has the
 dimension of $\{\vect\zeta\in\R^6:\Ad_{D_i}\vect\zeta=\Ad_{D_k}\vect\zeta
-\text{ for all }i,k\in K\}$. It is 6 if and only if all the $D_i$ are
-equal. If $K$ has two poses with $D_1\neq D_2$ and
+\text{ for all }i,k\in\mathcal{K}\}$. It is 6 if and only if all the $D_i$ are
+equal. If $\mathcal{K}$ has two poses with $D_1\neq D_2$ and
 $D_1^{-1}D_2=(R,\vect{t})$, it is 2 if $R\neq I$ and 4 if $R=I$.
 \esswords{in an 8-node pose graph (course, Figure~\bk{fig:fej}, repeated
 below), node~0 has two neighbours. The 6-dimensional gauge survives a

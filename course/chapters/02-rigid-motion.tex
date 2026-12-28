@@ -168,10 +168,10 @@ $\R^{3\times3}$ to the symmetric matrices, is surjective at every $R$
 with $R\T R=I$: this differential is $A\mapsto A\T R+R\T A$, and it
 reaches any symmetric $S$ at $A=\tfrac12RS$, since
 $\tfrac12(S R\T R+R\T RS)=S$. The set $\{R:R\T R=I\}$ is therefore a
-submanifold of dimension $9-6=3$ (companion book, chapter
-\emph{Submanifolds of an Affine Space}, theorem \emph{Spheres,
-orthogonal groups, Stiefel manifolds}, case $k=n$), and $\SO3$ is its
-open subset $\det R>0$, the determinant being $\pm1$ on it.
+submanifold of dimension $9-6=3$ (\emph{Advanced Calculus for Machine
+Learning}, in the References, chapter \emph{Submanifolds of an Affine Space},
+theorem \emph{Spheres, orthogonal groups, Stiefel manifolds}, case $k=n$), and
+$\SO3$ is its open subset $\det R>0$, the determinant being $\pm1$ on it.
 
 A rotation has thus three degrees of freedom, but there is no global chart:
 $\SO3$ is compact, and an open
@@ -810,7 +810,7 @@ By \eqref{eq:se3exp}, $\Exp(\brho,\bphi)=T$ if and only if
 $\Exp(\bphi)=R$ and $J_l(\bphi)\brho=\vect{t}$. By \cref{prop:log} the
 first equation has exactly one solution with $\norm{\bphi}<\pi$,
 $\bphi=\Log(R)$. For this $\bphi$ the matrix $J_l(\bphi)$ is invertible
-(\cref{prop:jrinv} below, whose proof does not use the present
+(\cref{prop:jrinv}, whose proof does not use the present
 statement), so the second equation has the unique solution
 $\brho=J_l(\bphi)^{-1}\vect{t}$.
 \end{proof}
@@ -1559,7 +1559,8 @@ Lie algebra and is mapped through $\Exp$, its image in the $(x,y)$ plane
 is curved --- the famous ``banana''.
 \end{inwords}
 
-\begin{practice}[\code{vslam/lie.py}, \code{examples/ch02\_banana.py}]
+\begin{practice}[\code{vslam/lie.py}, \code{examples/ch02\_banana.py},
+  \code{notebooks/ch02\_lie\_groups.ipynb}]
 The module \code{vslam.lie} implements the formulas of this chapter,
 with Taylor expansions below $\theta=10^{-3}$ where the closed forms
 suffer from cancellation, and the two precautions described after
@@ -1598,9 +1599,9 @@ Function & Formula\\
   their product with $J_r$ and $J_l$.
 \end{itemize}
 
-\code{examples/ch02\_banana.py} drives the mower $150$ steps of $5$\,cm
-along a gentle left curve with noisy odometry, and compares Monte Carlo
-compounding with the Lie-algebra Gaussian propagated by
+\code{python examples/ch02\_banana.py}, a few seconds, drives the mower $150$
+steps of $5$\,cm along a gentle left curve with noisy odometry, and compares
+Monte Carlo compounding with the Lie-algebra Gaussian propagated by
 \eqref{eq:compound} (\cref{fig:banana}). It also prints the standard
 deviations of the six components of $\Log(\bar T^{-1}T)$ from both methods.
 They agree to within $\cnum{ch02devmax}\,\%$, except along the forward
@@ -1609,7 +1610,8 @@ Carlo $\cnum{ch02fwdmc}$\,m: the neglected second-order term of
 \eqref{eq:bchfirst} matters when the heading uncertainty reaches
 $\cnum{ch02yawstd}$\,rad. Barfoot and Furgale (2014, in the
 References) give a version of the compounding rule that includes the terms of
-degree four.
+degree four. The notebook checks the identities and the Jacobians of this
+chapter on random inputs, then draws the banana.
 \end{practice}
 
 \begin{figure}[ht]

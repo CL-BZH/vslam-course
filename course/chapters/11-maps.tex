@@ -455,12 +455,12 @@ P(l_n\ge0)\le\exp\bigl(-n(1-2\epsilon)^2/2\bigr).
 \begin{proof}
 $l_n=\sum_{i=1}^nX_i$ with independent $X_i\in\{-a,+a\}$ of mean
 $(+a)\epsilon+(-a)(1-\epsilon)=-a(1-2\epsilon)$, a wrong vote
-($+a$) having probability $\epsilon$. Hoeffding's inequality (S.~Boucheron,
-G.~Lugosi and P.~Massart, \emph{Concentration Inequalities}, Oxford
-University Press, 2013, Theorem~2.8) for independent variables that each
-take their values in an interval of length $2a$ gives, for every $s>0$,
-$P\bigl(\sum_iX_i-\E\sum_iX_i\ge s\bigr)\le\exp(-2s^2/(n(2a)^2))$. Take
-$s=na(1-2\epsilon)>0$: then $\E\sum_iX_i+s=0$, the event is $l_n\ge0$,
+($+a$) having probability $\epsilon$. Hoeffding's inequality (W.~Hoeffding,
+1963; in the form of S.~Boucheron, G.~Lugosi and P.~Massart, \emph{Concentration
+Inequalities}, Oxford University Press, 2013, Theorem~2.8) for independent
+variables that each take their values in an interval of length $2a$ gives, for
+every $s>0$, $P\bigl(\sum_iX_i-\E\sum_iX_i\ge s\bigr)\le\exp(-2s^2/(n(2a)^2))$.
+Take $s=na(1-2\epsilon)>0$: then $\E\sum_iX_i+s=0$, the event is $l_n\ge0$,
 and the exponent is $-2n^2a^2(1-2\epsilon)^2/(4na^2)=-n(1-2\epsilon)^2/2$.
 \end{proof}
 

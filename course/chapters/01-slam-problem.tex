@@ -1068,7 +1068,8 @@ The posterior covariance is exactly $(A\T A)^{-1}$, because the model is
 linear and Gaussian.
 \end{example}
 
-\begin{practice}[\code{examples/ch01\_linear\_slam.py}]
+\begin{practice}[\code{examples/ch01\_linear\_slam.py},
+  \code{notebooks/ch01\_linear\_slam.ipynb}]
 The robot drives out along a row of 11 landmarks spaced 1\,m apart and
 comes back, in 40 steps of 0.5\,m, seeing a landmark only when it is within
 0.75\,m; $\sigma_0=0.01$\,m and $\sigma_u=\sigma_z=0.1$\,m. The script
@@ -1085,13 +1086,15 @@ builds $A$ and $\vect{b}$, solves the normal equations, and produces:
   on the diagonal of $H^{-1}$.
 \end{itemize}
 Run it from \code{code/} with
-\code{python examples/ch01\_linear\_slam.py} (the Roadmap explains how to
-install the package first). Then try:
+\code{python examples/ch01\_linear\_slam.py}: it takes a second or two (the
+Roadmap explains how to install the package first). Then try:
 remove the prior row (option \code{-{}-no-prior}) and check numerically that
-$H\vect{1}=\vect{0}$ (the 1D gauge of \cref{prop:gauge}).
+$H\vect{1}=\vect{0}$ (the 1D gauge of \cref{prop:gauge}). The notebook goes
+through the same steps, and also forgets a single pose, as in
+Exercise~\ref{ex:1marg}.
 \end{practice}
 
-\begin{figure}[ht]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch01_sparsity.pdf}
 \caption{Left: sparsity of $H=A\T A$ for the 1D problem (poses first,
@@ -1102,7 +1105,7 @@ landmarks.}
 \label{fig:ch1sparsity}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch01_trajectory.pdf}
 \caption{Filtered (orange) and smoothed (green) $\pm3\sigma$ bands, and
@@ -1118,6 +1121,17 @@ tied to the same landmarks. The last pose
 which carries the prior.}
 \label{fig:ch1traj}
 \end{figure}
+
+\section*{Further reading}
+\addcontentsline{toc}{section}{Further reading}
+
+C.~Cadena et al., ``Past, present, and future of simultaneous localization and
+mapping'' (2016), is a survey of the subject and of its open questions.
+S.~Thrun, W.~Burgard and D.~Fox, \emph{Probabilistic Robotics}, treats SLAM with
+filters, and F.~Dellaert and M.~Kaess, \emph{Factor Graphs for Robot
+Perception}, with factor graphs. X.~Gao and T.~Zhang, \emph{Introduction to
+Visual SLAM}, goes through cameras, Lie groups, optimisation, visual odometry
+and loop closure with programs in C++.
 
 \FloatBarrier
 \section*{Exercises}

@@ -14,6 +14,7 @@
 \usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,fit,
   decorations.pathreplacing,3d}
 \usepackage{enumitem}
+\usepackage{needspace}
 \usepackage{booktabs}
 \usepackage[section]{placeins}
 \usepackage{listings}
@@ -72,6 +73,14 @@
 
 \newenvironment{proof}[1][Proof]{\par\noindent\textit{#1.}\ }
   {\hfill$\square$\par\medskip}
+
+% a table of symbols (chapter Notation): \begin{symbols}{theme} rows of four
+% cells: symbol, meaning, number of the definition or result, name in the code
+\newenvironment{symbols}[1]{\par\medskip\noindent\begin{minipage}{\linewidth}
+  \footnotesize\textbf{#1}\par\smallskip\noindent
+  \begin{tabular}{@{}p{0.16\linewidth}p{0.47\linewidth}p{0.1\linewidth}%
+    p{0.19\linewidth}@{}}\toprule}
+  {\bottomrule\end{tabular}\end{minipage}\par}
 
 % --------------------------------------------------------------- listings
 \lstdefinestyle{py}{language=Python,basicstyle=\ttfamily\small,

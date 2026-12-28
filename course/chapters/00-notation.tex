@@ -1,0 +1,229 @@
+\chapter*{Notation}
+\label{ch:notation}
+\addcontentsline{toc}{chapter}{Notation}
+\markboth{Notation}{Notation}
+
+These pages are to be consulted, not read. The words are explained in the
+chapters.
+
+\emph{Conventions.} A bold lower-case letter is a vector, a column of
+coordinates. $T_{wb}$ takes the coordinates of a point in the frame $b$ to its
+coordinates in the frame $w$: it is the pose of $b$ in $w$. The world frame has
+$z$ up; the body frame has $x$ forward, $y$ to the left, $z$ up; the camera
+frame has $x$ to the right, $y$ down and $z$ forward. Part~\ref{part:fusion}
+writes these frames $W$, $B$, $C$. A small motion is put on the right,
+$T\Exp(\bxi)$, with the translation first, $\bxi=(\brho,\bphi)$; in the state of
+Part~\ref{part:fusion} the rotation comes first,
+$(\delta\bphi,\delta\vect{v},\delta\p)$. A weighted norm carries the covariance
+as its index: $\norm{\vect{e}}^2_\Sigma=\vect{e}\T\Sigma^{-1}\vect{e}$. A star
+marks an optimum (or, in an alignment, a true position), a hat an estimate, a
+bar a mean or a point of linearisation, a tilde homogeneous coordinates
+$\tilde\p=(\p,1)$ or, on the readings of the IMU, a measured value. The
+logarithm $\log$ is the natural one. Lengths are in metres, angles in radians
+and image coordinates in pixels, unless a unit is written.
+
+In the tables, the third column is the number of the definition or of the result
+where the symbol is introduced, and the fourth one its name in the code.
+
+\begin{symbols}{Estimation and probability}
+$\x$, $\btheta$ & unknowns (a pose, all the poses and landmarks) &
+  \ref{def:slamvars} & \code{x}\\
+$\uu_k$, $\z_{kj}$ & control, observation of landmark $j$ at time $k$ &
+  \ref{def:slamvars} & \code{z}\\
+$\vect{e}$, $\vect{r}$ & residual; whitened residual (for the IMU, before
+  whitening) & \ref{prop:mapnls} & \code{r}\\
+$F$ & cost, half the sum of the squared whitened residuals &
+  \ref{prop:mapnls} & \code{cost}\\
+$J$, $\vect{g}$ & Jacobian of $\vect{r}$; gradient $J\T\vect{r}$ &
+  \ref{def:nls} & \code{J}, \code{g}\\
+$H$ & Gauss--Newton matrix $J\T J$ & \ref{def:nls} & \code{H}\\
+$\Sigma$, $P$ & covariance; of a state in a filter & \ref{prop:information} &
+  \code{cov}, \code{P}\\
+$\Lambda$, $\vect\eta$ & information matrix and vector of a Gaussian &
+  \ref{prop:information} & \code{H}, \code{b}\\
+$\Omega$ & information matrix of one measurement & \ref{def:nlfg} &
+  \code{omega}\\
+$\vect\delta$, $\lambda$, $D$ & step; damping; its scaling matrix &
+  \ref{def:lm} & \code{lam}\\
+$\rho$, $k$, $w$ & robust kernel, its threshold, weight $\rho'$ &
+  \ref{def:robust} & \code{robust.Huber}\\
+$\E$, $\Normal$, $\chi^2_n$ & expectation; Gaussian law; law of a sum of $n$
+  squares & \ref{prop:laplace} &\\
+\end{symbols}
+
+\begin{symbols}{Rigid motion}
+$R_{ab}$, $T_{ab}$ & rotation, rigid motion from the frame $b$ to the frame $a$
+&
+  \ref{def:so3}, \ref{def:se3} & \code{R}, \code{T\_wc}\\
+$\vect{t}$ & translation of $T=(R,\vect{t})$ & \ref{def:se3} & \code{t}\\
+$\hatop{\vect{a}}$, $\veeop{(\cdot)}$ & skew matrix of $\vect{a}\times$, its
+  inverse & \ref{def:hat} & \code{hat}, \code{vee}\\
+$\Exp$, $\Log$ & exponential and logarithm of $\SO3$ and $\SE3$ &
+  \ref{thm:rodrigues}, \ref{thm:se3exp} & \code{so3\_exp}, \code{se3\_log}\\
+$\bphi$, $\theta$ & rotation vector; its length, the angle &
+  \ref{thm:rodrigues} & \code{phi}\\
+$\bxi=(\brho,\bphi)$ & twist, translation first & \ref{thm:se3exp} &
+  \code{xi}\\
+$\oplus$, $\ominus$ & $T\Exp(\vect\tau)$; $\Log(T_1^{-1}T_2)$ &
+  \ref{def:plusminus} & \code{retract}\\
+$J_r$, $J_l$ & right and left Jacobian & \ref{thm:jr}, \ref{thm:jrse3} &
+  \code{so3\_right\_jacobian}\\
+$\Ad_T$, $\ad$ & adjoint; its infinitesimal form & \ref{prop:adjoint},
+\ref{thm:jrse3}
+  & \code{se3\_adjoint}\\
+$\bomega$ & angular velocity in the body frame & \ref{prop:tangent} &
+  \code{w}\\
+\end{symbols}
+
+\begin{symbols}{Cameras}
+$\p_w$, $\vect{X}$ & point of the world (Chapters \ref{ch:rigid}--%
+  \ref{ch:twoview}; from Chapter~\ref{ch:vo} on) & \ref{def:se3}, \ref{def:pnp}
+  & \code{p\_w}, \code{X}\\
+$\vect{q}=(X,Y,Z)$ & point in the camera frame, $Z$ its depth &
+  \ref{def:camframe} & \code{q}\\
+$\vect{x}=\pi(\vect{q})$ & normalised coordinates $(X/Z,Y/Z)$ &
+  \ref{def:camframe} & \code{perspective}\\
+$\vect{u}=(u,v)$ & pixel & \ref{def:intrinsics} & \code{u}\\
+$K$; $f_x,f_y$; $c_x,c_y$ & intrinsic matrix, focal lengths, principal point &
+  \ref{def:intrinsics} & \code{K}, \code{fx}, \code{cx}\\
+$d$, $k_i$, $p_i$ & distortion map and its coefficients & \ref{def:distortion} &
+  \code{distort}\\
+$P$ & projection matrix & \ref{prop:projmat} &\\
+$b$, $\delta$ & baseline and disparity of a stereo pair &
+  \ref{def:stereo}, \ref{prop:disparity} & \code{baseline}\\
+$\sigma$, $\sigma_\delta$, $\sigma_Z$ & standard deviation of a pixel, of the
+  disparity, of the depth & \ref{prop:disparity} & \code{sigma\_d}\\
+\end{symbols}
+
+\begin{symbols}{Features and two views}
+$I$, $M$ & image; structure tensor & \ref{prop:stensor} &
+  \code{structure\_tensor}\\
+$\vect\beta$ & binary descriptor ($\vect{d}$ in Chapter~\ref{ch:loop}) &
+  \ref{def:brief} & \code{desc}\\
+$w$, $s$, $N$, $t$ & RANSAC: fraction of inliers, size and number of samples,
+  threshold & \ref{def:ransac} & \code{w}, \code{s}\\
+$(R,\vect{t})$ & motion from camera 1 to camera 2 (Chapter~\ref{ch:twoview}) &
+  \ref{prop:epipolar} & \code{R}, \code{t}\\
+$E$, $F$ & essential and fundamental matrix & \ref{prop:epipolar} &
+  \code{E}, \code{F}\\
+$\vect{e}_1,\vect{e}_2$; $\vect{l}_2$ & epipoles; epipolar line &
+  \ref{def:epipoles} &\\
+$H$; $\vect{n}$, $d$ & homography; plane $\vect{n}\T\vect{q}=d$ &
+  \ref{def:homography}, \ref{prop:planar} & \code{H}\\
+\end{symbols}
+
+\begin{symbols}{Trajectory, graphs and maps}
+$U,V,W$; $S$ & blocks of $H$ in bundle adjustment; reduced matrix &
+  \ref{prop:arrow}, \ref{thm:schurba} & \code{U}, \code{V}, \code{Wk}\\
+$Z_{ij}$ & measured relative pose from $i$ to $j$ & \ref{prop:between} &
+  \code{Z}\\
+$\mathcal{G}$; $G$ & transformations allowed in an alignment; gauge group &
+  \ref{def:atrpe}, \ref{prop:gauge} & \code{alignment}\\
+$\vect{h}$, $\beta$, $\eta$ & bag-of-words vector, score, normalised score &
+  \ref{def:tfidf}, \ref{prop:lonescore} & \code{bow}, \code{score}\\
+$S_{ij}=(s,R,\vect{t})$ & similarity between two keyframes & \ref{def:sim3} &\\
+$m$, $l$ & state of a cell of the map, its log-odds & \ref{def:logodds} &
+  \code{LogOddsGrid}\\
+\end{symbols}
+
+\begin{symbols}{Inertial sensors, wheels and satellites}
+$R$, $\vect{v}$, $\p$ & rotation, velocity and position of the body in the
+  world & \ref{def:imumodel} & \code{R}, \code{v}, \code{p}\\
+$\vect{g}$, $g$ & gravity, its norm & \ref{def:imumodel} & \code{GRAVITY}\\
+$\tilde\bomega$, $\tilde{\vect{a}}$; $\vect{f}$ & readings of the IMU; specific
+  force & \ref{def:imumodel} & \code{gyro}, \code{accel}\\
+$\vect{b}_g$, $\vect{b}_a$ & biases of the gyroscope and the accelerometer &
+  \ref{def:imumodel} & \code{bg}, \code{ba}\\
+$\sigma_g,\sigma_a$; $\sigma_{bg},\sigma_{ba}$ & densities of the noises; of the
+  walks of the biases & \ref{prop:discnoise} & \code{sigma\_g}\\
+$\Delta R_{ij}$, $\Delta\vect{v}_{ij}$, $\Delta\p_{ij}$ & preintegrated
+  measurements & \ref{thm:preint} & \code{dR}, \code{dv}, \code{dp}\\
+$J^R_{ij}$, $J^{v,g}_{ij}$, \dots & their Jacobians with respect to the biases &
+  \ref{prop:preintbias} & \code{J\_R\_bg}\\
+$t_d$ & time offset between the camera and the IMU & \ref{prop:timeoffset} &
+  \code{td}\\
+$v_l$, $v_r$, $b$ & speeds of the wheels, track width & \ref{def:diffdrive} &
+  \code{track}\\
+$\psi$, $\omega$ & heading, yaw rate & \ref{prop:deadreck} & \code{yaw},
+  \code{w}\\
+$\vect{t}_{BC}$, $\vect{t}_{\mathrm{ant}}$ & place of the camera and of the
+  antenna in the body & \ref{prop:gnssfactor} & \code{lever}\\
+$\epsilon$, $\nu$ & NEES, NIS & \ref{prop:nees}, \ref{prop:nis} & \code{nees}\\
+\end{symbols}
+
+\par\medskip
+\emph{Letters with several meanings.} The alphabets are too short for a course
+that joins four subjects, and the usual letters of each subject are kept. A
+change of meaning is announced where it happens. The letters to watch are these;
+the numbers are those of the chapters. The letters $m$, $n$, $N$ count things,
+and $A$, $B$, $C$, $M$, $Q$ are matrices of one proof or one example: they are
+defined on the spot.
+\par\smallskip\noindent{\footnotesize
+\begin{tabular}{@{}p{0.07\linewidth}p{0.89\linewidth}@{}}
+\toprule
+$b$ & baseline (Chapters \ref{ch:cameras}--\ref{ch:maps}); track width
+  (\ref{ch:wheels}); $\vect{b}$: right-hand side of a linear problem
+  (\ref{ch:slam}, \ref{ch:nls}), bearing (\ref{ch:twoview}, \ref{ch:vo}), bias
+  (\ref{ch:imu} on)\\
+$d$ & distortion map (\ref{ch:cameras}); distance of a plane (\ref{ch:twoview},
+  \ref{ch:maps}, with the opposite sign); dimension (\ref{ch:capstone});
+  $\vect{d}$: displacement (\ref{ch:features}), descriptor (\ref{ch:loop})\\
+$D$ & Jacobian of the distortion (\ref{ch:cameras}); scaling of the damping
+  (\ref{ch:nls}, \ref{ch:ba}); distance driven (\ref{ch:wheels})\\
+$E$ & cost of a shift (\ref{ch:features}); essential matrix (\ref{ch:twoview},
+  \ref{ch:loop})\\
+$F$ & cost; fundamental matrix (\ref{ch:twoview} only); transition matrix
+  (\ref{ch:wheels})\\
+$\vect{g}$ & gradient; gravity (\ref{ch:imu} on)\\
+$f$ & motion model (\ref{ch:slam}); focal length; $\vect{f}$: specific force
+  (\ref{ch:imu})\\
+$h$ & observation model; height (\ref{ch:maps}, \ref{ch:wheels}); $\vect{h}$:
+  entries of a homography (\ref{ch:cameras}), bag of words (\ref{ch:loop})\\
+$H$ & Gauss--Newton matrix; homography (\ref{ch:cameras}, \ref{ch:features},
+  \ref{ch:twoview}); $H_x$, $H_f$: Jacobians of the filter (\ref{ch:vio})\\
+$I$ & identity matrix; image (\ref{ch:features}, \ref{ch:loop})\\
+$k$ & index of time; threshold of a kernel; constant of Harris
+  (\ref{ch:features}); number of words (\ref{ch:loop}); $k_1$, $k_2$, $k_3$:
+  distortion\\
+$K$ & last instant (\ref{ch:slam}); skew matrix of a unit axis
+  (\ref{ch:rigid}); intrinsic matrix (from \ref{ch:cameras} on)\\
+$P$ & covariance; projection matrix (\ref{ch:cameras}, \ref{ch:twoview},
+\ref{ch:vo}); $P(\cdot)$:
+  probability\\
+$s$ & skew (\ref{ch:cameras}); squared norm of a residual (\ref{ch:nls}); size
+  of a sample (\ref{ch:features}); scale (\ref{ch:vo}, \ref{ch:loop},
+  \ref{ch:vio}); distance of two rows (\ref{ch:maps}); speed
+  (\ref{ch:wheels})\\
+$S$ & second-order part of the Hessian (\ref{ch:nls}); reduced matrix
+  (\ref{ch:ba}); similarity (\ref{ch:loop}); covariance of an innovation
+  (\ref{ch:capstone})\\
+$t$ & time; threshold (\ref{ch:features}); $\vect{t}$: translation\\
+$u$ & column of a pixel $\vect{u}$; control $\uu_k$ (\ref{ch:slam});
+$\vect{t}/d$
+  (\ref{ch:twoview})\\
+$U,V,W$ & matrices of a singular value decomposition; blocks of $H$
+  (\ref{ch:ba}); $W$: world frame and Wiener process (\ref{ch:imu}
+  on)\\
+$w$ & weight of a residual; fraction of inliers (\ref{ch:features}); index of a
+  word (\ref{ch:loop}); width of a strip (\ref{ch:maps}); $\vect{w}$: noise of
+  the motion (\ref{ch:slam})\\
+$\vect{x}$ & state, unknown; normalised coordinates in the image
+  (\ref{ch:cameras}, \ref{ch:twoview}, \ref{ch:vo}); Earth-fixed coordinates
+  (\ref{ch:wheels})\\
+$X$ & all the poses (\ref{ch:slam}); first coordinate of $(X,Y,Z)$; $\vect{X}$:
+  point of the world (\ref{ch:vo} on)\\
+$\beta$, $\eta$ & descriptor (\ref{ch:features}), score (\ref{ch:loop});
+  information vector $\vect\eta$ (\ref{ch:slam}), normalised score
+  (\ref{ch:loop}), noise $\vect\eta_g$, $\vect\eta_a$ (\ref{ch:imu})\\
+$\lambda$ & factor of a projective equality (\ref{ch:cameras},
+  \ref{ch:twoview}); damping (\ref{ch:nls}, \ref{ch:ba}); eigenvalue; longitude
+  (\ref{ch:wheels})\\
+$\rho$ & robust kernel; $\brho$: translation of a twist; distance of a point
+  (\ref{ch:twoview})\\
+$\sigma$ & standard deviation; density of a noise (\ref{ch:imu} on); singular
+  value $\sigma_i$\\
+$\theta$ & angle of a rotation; orientation of a feature (\ref{ch:features});
+  parallax (\ref{ch:twoview}); heading (\ref{ch:posegraph}); $\btheta$: all the
+  unknowns\\
+\bottomrule
+\end{tabular}}

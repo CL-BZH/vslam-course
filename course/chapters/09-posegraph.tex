@@ -755,17 +755,18 @@ For a pose graph we can say exactly how much of the gauge is left.
 \begin{proposition}{What is left of the gauge}{gaugeleft}
 In a pose graph without a fixed pose, marginalise some poses, their factors
 being linearised at an estimate $(T_i^a)$, and linearise the other factors at
-the estimate $(T_i^b)$. Let $K$ be the set of the remaining poses that shared a
-factor with a removed one. Suppose that the removed factors form a connected
-graph, and that the other factors connect all the remaining poses. Put
-$D_i=T_i^b(T_i^a)^{-1}$ for $i\in K$, the displacement of pose $i$ between the
-two estimates, seen in the world frame. Then the null space of the information
-matrix has the dimension of
+the estimate $(T_i^b)$. Let $\mathcal{K}$ be the set of the remaining poses that
+shared a factor with a removed one. Suppose that the removed factors form a
+connected graph, and that the other factors connect all the remaining poses. Put
+$D_i=T_i^b(T_i^a)^{-1}$ for $i\in\mathcal{K}$, the displacement of pose $i$
+between the two estimates, seen in the world frame. Then the null space of the
+information matrix has the dimension of
 $\{\vect\zeta\in\R^6:\Ad_{D_i}\vect\zeta=\Ad_{D_k}\vect\zeta\text{ for all }
-i,k\in K\}$. In particular:
+i,k\in\mathcal{K}\}$. In particular:
 \begin{enumerate}[label=(\roman*),nosep]
-\item it is 6 if and only if all the $D_i$, $i\in K$, are equal;
-\item if $K$ has two poses, with $D_1\neq D_2$ and $D_1^{-1}D_2=(R,\vect{t})$,
+\item it is 6 if and only if all the $D_i$, $i\in\mathcal{K}$, are equal;
+\item if $\mathcal{K}$ has two poses, with $D_1\neq D_2$ and
+$D_1^{-1}D_2=(R,\vect{t})$,
   it is 2 if $R\neq I$ and 4 if $R=I$.
 \end{enumerate}
 \end{proposition}
@@ -781,13 +782,14 @@ graph, this vector is the same for all its poses: the null space is
 $\{\bxi_i=\Ad_{T_i}^{-1}\vect\zeta,\ \vect\zeta\in\R^6\}$.
 
 \emph{Both groups.} The marginal prior is the minimum over the increments of
-the removed poses, so it vanishes on the increments of $K$ that some choice of
-the removed ones completes to a vector of the null space at $(T_i^a)$: these are
-$\bxi_i=\Ad_{T_i^a}^{-1}\vect\zeta_a$, $i\in K$. The other factors vanish for
-$\bxi_i=\Ad_{T_i^b}^{-1}\vect\zeta_b$, for all the remaining $i$. A vector is in
-both null spaces if and only if $\vect\zeta_b=\Ad_{T_i^b}\Ad_{T_i^a}^{-1}
-\vect\zeta_a=\Ad_{D_i}\vect\zeta_a$ for every $i\in K$. Hence $\vect\zeta_a$
-must be in the space of the statement, and it determines $\vect\zeta_b$.
+the removed poses, so it vanishes on the increments of $\mathcal{K}$ that some
+choice of the removed ones completes to a vector of the null space at $(T_i^a)$:
+these are $\bxi_i=\Ad_{T_i^a}^{-1}\vect\zeta_a$, $i\in\mathcal{K}$. The other
+factors vanish for $\bxi_i=\Ad_{T_i^b}^{-1}\vect\zeta_b$, for all the remaining
+$i$. A vector is in both null spaces if and only if
+$\vect\zeta_b=\Ad_{T_i^b}\Ad_{T_i^a}^{-1} \vect\zeta_a=\Ad_{D_i}\vect\zeta_a$
+for every $i\in\mathcal{K}$. Hence $\vect\zeta_a$ must be in the space of the
+statement, and it determines $\vect\zeta_b$.
 
 \emph{(i)} The space is $\R^6$ if and only if $\Ad_{D_i^{-1}D_k}=I$ for all
 $i,k$, that is, $D_i=D_k$.
@@ -940,7 +942,7 @@ relinearisation --- is in this and the previous chapters.
 \begin{mower}
 For the mower the plan is now complete enough to sketch: the VO with
 local BA runs in real time; every keyframe enters a pose graph; when a
-loop closure is detected (next chapter), the pose graph is re-optimised
+loop closure is detected (Chapter~\ref{ch:loop}), the pose graph is re-optimised
 in a background thread with a robust kernel, and the local map is moved
 with it. The mowing pattern helps: every second row is driven in the same
 direction, past the same fence, house and trees, so loops come often and
