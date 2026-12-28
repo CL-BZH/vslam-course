@@ -76,9 +76,9 @@ B_{ij}\ \cdots\,]$ gives the formulas.
 \caption{Left: $H$ for 7 free cameras moving past 60 points, each seeing
 40\,\% of them; the camera block (top left) is small, the point block
 is a diagonal of $3\times3$ blocks, and $W$ forms the arrowhead's wings.
-Middle: the reduced camera system $S$, banded because neighbouring
-cameras share points. Right: time to solve the dense normal equations
-(the solve alone) versus the whole Schur pipeline, 10 cameras.}
+Middle: the reduced camera system $S$, with zero blocks for the pairs of
+cameras that are too far apart to share a point. Right: time to solve the dense
+normal equations (the solve alone) versus the whole Schur pipeline, 10 cameras.}
 \label{fig:structure}
 \end{figure}
 
@@ -260,9 +260,11 @@ ignored this excess: it localised each frame as if its map points were
 exact. \Cref{fig:covariance} checks
 both formulas against Monte Carlo, for one scene and 200 draws of the
 measurement noise: the camera ellipses match the cloud; the standard
-deviations of the points seen by two cameras or more (2 to 8\,cm) agree
-within 10\,\%, and those of the points seen by a single camera (0.3 to
-1\,m, a depth resting on one 12\,cm baseline) within about 20\,\%, the
+deviations of the points seen by two cameras or more (\cnum{ch08ptsmin} to
+\cnum{ch08ptsmax}\,cm) agree
+within \cnum{ch08ptsdev}\,\%, and those of the points seen by a single camera
+(\cnum{ch08ptonemin} to \cnum{ch08ptonemax}\,m, a depth resting on one 12\,cm
+baseline) within \cnum{ch08ptonedev}\,\%, the
 largest discrepancy being for the most uncertain point, where the
 first-order approximation is the least accurate.
 \end{inwords}
@@ -272,7 +274,8 @@ first-order approximation is the least accurate.
 \includegraphics[width=\linewidth]{figures/ch08_covariance.pdf}
 \caption{Six stereo cameras, 80 points, 0.5\,px noise, first camera
 fixed; one scene, 200 noise draws. Left: position error of the last camera, with
-the 1, 2 and 3$\sigma$ ellipses of $(S^{-1})_{66}$. Right: per-point
+the 1, 2 and 3$\sigma$ ellipses of the translation block of $(S^{-1})_{66}$,
+turned from the frame of the camera to the world frame. Right: per-point
 standard deviation, predicted by \cref{prop:bacov} versus Monte Carlo,
 coloured by the number of cameras that see the point.}
 \label{fig:covariance}
@@ -305,14 +308,15 @@ three ways:
 
 The last change matters: with the Chapter~\ref{ch:vo} criterion,
 consecutive keyframes share too few points, the window is poorly
-connected, and the BA gains much less (in our runs, errors three to
-four times larger).
+connected, and the BA gains much less (in the three runs of
+\cref{fig:bavo}, errors \cnum{ch08fewmin} to \cnum{ch08fewmax} times larger).
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.9\linewidth]{figures/ch08_vo.pdf}
+\includegraphics[width=\linewidth]{figures/ch08_vo.pdf}
 \caption{RMS position error along the 60\,m mowing pattern of
-\cref{fig:vo}, three runs. The local BA divides the error of the
+\cref{fig:vo}, three runs: keyframe VO (orange), frame-to-frame VO (blue),
+keyframe VO with local BA (green). The local BA divides the error of the
 keyframe VO by more than ten and that of the frame-to-frame VO by almost
 four; in the legend, the relative pose error over 5\,m.}
 \label{fig:bavo}
@@ -320,12 +324,13 @@ four; in the legend, the relative pose error over 5\,m.}
 
 \Cref{fig:bavo} is the answer to Chapter~\ref{ch:vo}'s puzzle. Over three
 runs of the garden (three draws of the measurement noise, seeds 1 to 3;
-\cref{fig:vo} showed a fourth one, seed 0, with 32 and 11\,cm): RMS
-error 39\,cm for the keyframe VO, 12.6\,cm for
-frame-to-frame, and 3.4\,cm with the local BA; relative pose error over
-5\,m 1.35\,\%, 0.61\,\% and 0.20\,\%. The same data, the same front-end,
-the same localisation of each frame. What changes is the map and the keyframes
-(\cref{def:localba}): the points are now
+\cref{fig:vo} showed a fourth one, seed 0, with \cnum{ch07rmskf} and
+\cnum{ch07rmsff}\,cm): RMS error \cnum{ch08rmskf}\,cm for the keyframe VO,
+\cnum{ch08rmsff}\,cm for frame-to-frame, and \cnum{ch08rmsba}\,cm with the
+local BA; relative pose error over 5\,m \cnum{ch08rpekf}\,\%,
+\cnum{ch08rpeff}\,\% and \cnum{ch08rpeba}\,\%. The same data, the same
+front-end, the same localisation of each frame. What changes is the map and the
+keyframes (\cref{def:localba}): the points are now
 estimated from all the keyframes of the window that see them, together with the
 poses of these keyframes, instead of being frozen at
 their first triangulation.
@@ -334,7 +339,8 @@ their first triangulation.
 On the mower the BA runs in a separate thread from the tracking (as in
 PTAM and ORB-SLAM): tracking must answer at frame rate, while a window
 optimisation may take a few hundred milliseconds. Our Python version
-needs about a minute for the 60\,m sequence instead of nine seconds;
+needs about a minute for the 60\,m sequence, some ten times more than the VO
+without the BA;
 a C++ implementation with Ceres, g2o or GTSAM is typically one to two
 orders of magnitude faster, enough for a six-keyframe window in real
 time.
@@ -377,10 +383,11 @@ at least halves the error of the plain VO on a 15\,m run.
 
 B.~Triggs, P.~McLauchlan, R.~Hartley and A.~Fitzgibbon, ``Bundle
 adjustment --- a modern synthesis'', 2000 (the reference); Hartley and
-Zisserman, appendix~6; S.~Agarwal, N.~Snavely, S.~Seitz and R.~Szeliski,
-``Bundle adjustment in the large'', ECCV 2010; G.~Klein and D.~Murray,
-``Parallel tracking and mapping for small AR workspaces'' (PTAM), ISMAR
-2007, for the tracking/mapping split; Mur-Artal et al.\ (ORB-SLAM) for
+Zisserman, Section~A6.3 (elimination of the points; Algorithm~A6.2 for the
+covariance) and~A6.6 (bundle adjustment); S.~Agarwal, N.~Snavely, S.~Seitz and
+R.~Szeliski, ``Bundle adjustment in the large'', ECCV 2010; G.~Klein and
+D.~Murray, ``Parallel tracking and mapping for small AR workspaces'' (PTAM),
+ISMAR 2007, for the tracking/mapping split; Mur-Artal et al.\ (ORB-SLAM) for
 local BA over the covisibility graph. In C++: Ceres Solver
 (\code{SPARSE\_SCHUR}), g2o (\code{BlockSolver\_6\_3}), GTSAM
 (\code{GenericProjectionFactor}, \code{GenericStereoFactor}).
