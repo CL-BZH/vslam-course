@@ -73,6 +73,7 @@ $\norm{\vect{r}}\approx1$ gives the maximum useful range
 \[
   Z_{\max}\approx\sqrt{\frac{c\,f_xb}{\sigma_\delta}} .
 \]
+(One standard deviation, not a bound.)
 \esswords{seen from a low camera the ground is at a grazing angle: a
 depth error moves the point mostly horizontally. The height error grows
 like $Z$ and stays small; the horizontal error grows like $Z^2$ and is
@@ -151,18 +152,22 @@ objects are then seen by one camera only (\exr{ex:11range}).
 \begin{essthm}[2]{Total least squares plane}{prop:tlsplane}
 Let $\vect{p}_1,\dots,\vect{p}_m\in\R^3$ have centroid $\bar{\vect{p}}$
 and scatter matrix $M=\sum_a(\vect{p}_a-\bar{\vect{p}})(\vect{p}_a-
-\bar{\vect{p}})\T$. The minimiser of
+\bar{\vect{p}})\T$. A minimiser of
 \[
   \sum_a\bigl(\vect{n}\T\vect{p}_a-d\bigr)^2\quad\text{subject to}\quad
   \norm{\vect{n}}=1
 \]
 is $d=\vect{n}\T\bar{\vect{p}}$ with $\vect{n}$ a unit eigenvector of
 $M$ for its smallest eigenvalue $\lambda_{\min}$, and the minimum is
-$\lambda_{\min}$.
-\esswords{the best plane passes through the centroid, and its normal is
-the direction in which the points are spread the least. Distances are
-measured perpendicular to the plane, which suits points whose noise lies
-along rays and not along one coordinate axis.}
+$\lambda_{\min}$. The plane is unique if and only if this eigenvalue is
+simple (it is not when the points are on one line).
+\esswords{this plane passes through the centroid, and its normal is
+the direction in which the points are spread the least. It is the most
+likely plane if the errors are independent, of the same size and the same in
+all directions. Those of stereo points lie along the rays and grow with the
+depth; the fit that suits them is linear in the disparity,
+$\delta=\vect{a}\T\vect{r}$ with $\vect{a}=f_xb\,\vect{n}/d$
+(\exr{ex:11disp}).}
 \end{essthm}
 
 \begin{essmethod}[2]{Ground plane and kinds of points of a
@@ -178,12 +183,15 @@ keyframe}{fig:frame11}
         $h=\vect{n}\T\vect{q}-d$: \emph{ground} if $|h|<15$\,cm (grass
         blades reach 8\,cm); \emph{obstacle} if $15\,\text{cm}\le h\le
         1.5$\,m; ignored above 1.5\,m (the mower passes under it) and
-        below $-15$\,cm (outliers).
+        below $-15$\,cm (outliers here; in a real garden perhaps a ditch or a
+        pond, that is, an obstacle).
 \end{steps}
 The plane is fitted per keyframe because the world's $z=0$ is not the
-ground of a real, sloping lawn. Its normal is not more accurate than the
-gravity direction of the odometry (off by $0.7^\circ$ on average in the
-run), but it is the ground under the mower, whatever the slope.
+ground of a real, sloping lawn. Its normal is hardly more accurate than the
+gravity direction of the odometry (off by $0.7^\circ$ on average in the run,
+tilted by the gravel, the paving and the foot of the fence;
+$0.2^\circ$ where only lawn is in view), but it is the ground under the
+mower.
 \end{essmethod}
 
 \esssection{Occupancy grids}
@@ -195,8 +203,8 @@ $\z_1,\dots,\z_t$, the \emph{log-odds} of $P(m=1\mid\z_{1:t})$ is
   l_t=\log\frac{P(m=1\mid\z_{1:t})}{1-P(m=1\mid\z_{1:t})}.
 \]
 The prior log-odds is $l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with
-$0<P(m=1)<1$. An \emph{inverse sensor model} $P(m=1\mid\z_t)$ gives the
-probability of the state from one observation alone.
+$0<P(m=1)<1$. An \emph{inverse sensor model} $P(m=1\mid\z_t)\in(0,1)$ gives
+the probability of the state from the prior and one observation alone.
 \end{essdef}
 
 \begin{essthm}[3]{The log-odds update}{prop:logoddsupdate}
@@ -205,10 +213,22 @@ the observations are conditionally independent given $m$, then
 \[
   l_t=l_{t-1}+\log\frac{P(m=1\mid\z_t)}{1-P(m=1\mid\z_t)}-l_0 .
 \]
-\esswords{each observation adds its own log-odds: the Bayes filter of a
-binary cell is a sum. A cell never seen keeps $l=l_0$ (the course takes
-$l_0=0$, that is $P=\frac12$).}
+\esswords{each observation adds its log likelihood ratio
+$\log\frac{p(\z_t\mid m=1)}{p(\z_t\mid m=0)}$: the Bayes filter of a
+binary cell is a sum. The inverse model contains the prior, and $-l_0$ takes
+it out again. A cell never seen keeps $l=l_0$ (the course takes
+$l_0=0$, that is $P=\frac12$). Each cell has its own filter, as if the cells
+were independent, and the poses are taken as exact.}
 \end{essthm}
+
+\begin{essex}[2]{The prior must be counted once}{ex:priortwice}
+$P(m=1)=0.1$, so $l_0=-2.20$; a sensor says ``hit'' with probability $0.64$
+on an obstacle, $0.16$ on a free cell. After one hit $P(m=1)=0.31$, of
+log-odds $-0.81$: the hit has added $-0.81+2.20=1.39=\log4$. After three hits
+$l=-2.20+3\cdot1.39=1.96$, $P=0.88$. Without the term $-l_0$ one finds
+$l=-4.63$, $P=0.01$: three hits have convinced the filter that the cell is
+free.
+\end{essex}
 
 \begin{essproof}[2]{The log-odds update}{prop:logoddsupdate}
 Bayes' rule and conditional independence give $P(m\mid\z_{1:t})\propto
@@ -238,7 +258,7 @@ Two layers are kept per cell: occupancy ($m=1$: obstacle) and lawn
         \emph{unknown} otherwise.
 \end{steps}
 The votes are asymmetric so that obstacles are believed faster than free
-space, the safe bias. A garden chair that is moved away: from the clamp
+space, the cautious choice. A garden chair that is moved away: from the clamp
 $+6$, its cells become mowable again ($P<0.2$, log-odds below $-1.39$)
 after $(6+1.39)/0.85\approx9$ free votes (\exr{ex:11chair}).
 \end{essmethod}
@@ -252,9 +272,11 @@ then after $n$ votes
   P(l_n\ge0)\le\exp\bigl(-n(1-2\epsilon)^2/2\bigr).
 \]
 This follows from Hoeffding's inequality, which the course quotes
-without proof.
+without proof. (With the clamp the probability does not tend to $0$ but
+levels off, near $2\cdot10^{-6}$ for the lawn votes.)
 \esswords{the probability of a wrong label decreases exponentially with
-the number of keyframes that saw the cell. With the grass classifier of
+the number of keyframes that saw the cell. With one point per vote and the
+grass classifier of
 the simulation, correct 90\,\% of the time ($\epsilon=0.1$), ten
 keyframes make a wrong lawn label less likely than
 $\exp(-3.2)\approx4\,\%$, and twenty less than $0.2\,\%$.}
@@ -281,6 +303,27 @@ the true poses, the poses of the visual odometry and those of the pose
 graph corrected by the loops (course, Figure~\bk{fig:maps11}).}
 
 \esssection{From the map to the planner}
+
+\begin{essthm}[3]{Margins for an error of position}{prop:margins}
+The estimated position $\hat{\p}$ of the robot is at most $e$ away from the
+true one.
+\begin{tight}
+  \item A robot that covers a closed disc of radius $r$ touches no point of
+        the closed set $O$ of the obstacles if
+        $\operatorname{dist}(\hat{\p},O)>r+e$. (With an exact position it
+        touches $O$ if and only if its centre is in the Minkowski sum of $O$
+        and the disc.)
+  \item Two parallel rows of width $w$ are planned at the distance $s<w$ and
+        driven with the sideways errors $e_1,e_2$ (at most $\frac s2$ in
+        size, positive from the first row towards the second). No grass is
+        left between them if and only if $e_2-e_1\le w-s$: an overlap
+        $w-s\ge2e$ is always enough.
+\end{tight}
+\esswords{with independent Gaussian sideways errors of standard deviation
+$\sigma$, an overlap of $1.64\sqrt2\,\sigma$ leaves no gap at a given place
+with probability 95\,\%: 10\,cm for the $4.4$\,cm of the pose graph, 85\,cm
+for the visual odometry.}
+\end{essthm}
 
 \begin{essmethod}[2]{Coarsening for the planner}{fig:plan11}
 \begin{steps}
@@ -332,5 +375,8 @@ a second, finer pass along the boundary.
   \item \exr{ex:11pervote}: see why one update per point is wrong
         (trains: the independence hypothesis of
         Proposition~\bk{prop:logoddsupdate}).
+  \item \exr{ex:11disp}: show that a plane is seen as a disparity linear in
+        $\vect{r}$, and fit it (trains: Propositions~\bk{prop:stereocov} and
+        \bk{prop:tlsplane}).
 \end{tight}
 \end{essexercises}

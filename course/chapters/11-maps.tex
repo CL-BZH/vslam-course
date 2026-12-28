@@ -38,7 +38,8 @@ rejected leaves no trace.
 Richer dense maps exist --- point clouds, voxel grids, truncated signed
 distance fields, 2.5D elevation maps --- and Further reading points to
 them. A mower on a lawn needs to know where it can drive, which a 2D
-grid with heights reduced to classes says directly.
+grid with heights reduced to classes says directly. (The grid says nothing
+of slopes; on hilly ground an elevation map would.)
 
 \section{Dense stereo and its errors}
 
@@ -98,7 +99,8 @@ Substitute $\sigma_Z$ from \eqref{eq:stereocov}.
 
 \begin{inwords}
 Seen from 80\,cm above, the ground is viewed at a grazing angle: the
-ray to a point 4\,m away descends only $h_c/Z=0.2$ per metre. A depth
+ray to a point 4\,m away descends only $h_c/Z=0.2$ per metre of depth. A
+depth
 error slides the point along that ray, so it moves mostly
 \emph{horizontally}. The height error grows like $Z$ and stays small
 ($1.7$\,cm at 4\,m with our rig); the horizontal error grows like $Z^2$
@@ -111,8 +113,9 @@ $\norm{\vect{r}}\approx1$ gives a maximum useful range
 Z_{\max}\approx\sqrt{\frac{c\,f_xb}{\sigma_\delta}} .
 \end{equation}
 For $c=10$\,cm, $f_xb=55$\,px\,m and $\sigma_\delta=0.3$\,px this is
-$4.3$\,m. Points further away still carry information, but they smear
-obstacles over several cells.
+$4.3$\,m. This is one standard deviation, not a bound: at $Z_{\max}$ one
+point in three lands more than a cell away from its place. Points further
+away still carry information, but they smear obstacles over several cells.
 
 \section{The ground and the height of things}
 
@@ -120,22 +123,27 @@ To classify a point as ground or obstacle we need its height above the
 ground. The world frame offers one ($z$), but only through the pose:
 the VO's estimate of the gravity direction is off by about $1^\circ$
 in our run (up to $1.4^\circ$), which moves a point 4\,m away by
-7--10\,cm in height. On our flat simulated lawn this is still below
-the obstacle threshold. On a real lawn, which slopes and bumps, the
+7--10\,cm in height. Added to the 8\,cm of the grass, this can just exceed
+the obstacle threshold of 15\,cm used below; on our flat simulated lawn it
+seldom does, for less than 1\,\% of the ground points of any keyframe. On a
+real lawn, which slopes and bumps, the
 plane $z=0$ is not the ground at all. Each keyframe therefore fits its
-own ground plane to its own points.
+own ground plane to its own points. This supposes that the ground is nearly
+flat over the few metres that one keyframe maps.
 
 \begin{proposition}{Total least squares plane}{tlsplane}
 Let $\vect{p}_1,\dots,\vect{p}_m\in\R^3$ with centroid $\bar{\vect{p}}$
 and scatter matrix $M=\sum_a(\vect{p}_a-\bar{\vect{p}})(\vect{p}_a-
-\bar{\vect{p}})\T$. The minimiser of
+\bar{\vect{p}})\T$. A minimiser of
 \begin{equation}\label{eq:tls}
 \sum_a\bigl(\vect{n}\T\vect{p}_a-d\bigr)^2\quad\text{subject to}\quad
 \norm{\vect{n}}=1
 \end{equation}
 is $d=\vect{n}\T\bar{\vect{p}}$ with $\vect{n}$ a unit eigenvector of
 $M$ for its smallest eigenvalue $\lambda_{\min}$, and the minimum is
-$\lambda_{\min}$.
+$\lambda_{\min}$. The plane is unique if and only if $\lambda_{\min}$ is a
+simple eigenvalue; $(\vect{n},d)$ is then unique up to a common change of
+sign.
 \end{proposition}
 
 \begin{proof}
@@ -145,28 +153,44 @@ $-2\sum_a(\vect{n}\T\vect{p}_a-d)$ vanishes at $d=\vect{n}\T
 (\vect{p}_a-\bar{\vect{p}}))^2=\vect{n}\T M\vect{n}$. $M$ is symmetric
 positive semidefinite; writing $\vect{n}$ in an orthonormal eigenbasis,
 $\vect{n}\T M\vect{n}=\sum_k\lambda_kn_k^2\ge\lambda_{\min}\sum_kn_k^2=
-\lambda_{\min}$, with equality for the eigenvector of
-$\lambda_{\min}$.
+\lambda_{\min}$. Equality holds if and only if $n_k=0$ whenever
+$\lambda_k>\lambda_{\min}$, that is, when $\vect{n}$ is an eigenvector for
+$\lambda_{\min}$. If this eigenvalue is simple, the unit eigenvectors are
+$\pm\vect{n}$, and both signs give the same plane. If it is not, there are
+eigenvectors that are not parallel, and each of them gives another plane
+through $\bar{\vect{p}}$.
 \end{proof}
 
+Points on one line are such a degenerate case: $\lambda_{\min}=0$ is then
+double (or triple, if all the points coincide), and every plane that contains
+the line fits exactly. The code chooses the sign for which the camera is
+above the plane: $d<0$, since the camera is the origin.
+
 The distance $\vect{n}\T\vect{p}-d$ is measured perpendicular to the
-plane, so all three coordinates are treated alike. This suits a
-point cloud whose noise does not lie along one coordinate axis (by
-\cref{prop:stereocov} it lies along the rays). Fitting the plane by
+plane, so all three coordinates are treated alike. Fitting the plane by
 ordinary least squares, $Z$ as a function of $X$ and $Y$ say, would
-treat two coordinates as exact.
+treat two coordinates as exact. The total least squares plane is the most
+likely one if the errors of the points are independent, Gaussian, of the
+same size, and the same in all directions. The errors of stereo points are
+not: by \cref{prop:stereocov} they lie along the rays and grow with the
+depth. Exercise~\ref{ex:11disp} gives the fit that suits them, which is
+linear in the disparity. On our run both are about equally good, because
+the noise of the depths is not the main difficulty, as we now see.
 
 \code{maps.ground\_plane} runs RANSAC on three-point planes, keeps only
 planes within $10^\circ$ and 30\,cm of the plane predicted by the camera
 mount, counts as inliers the points within 5\,cm (and 6\,m), and refits
 on the inliers by \cref{prop:tlsplane}. The fitted plane runs over the
 grass a few centimetres above the soil, which is what we want: heights
-are measured from the surface the mower drives on. Its normal is not
+are measured from the surface the mower drives on. Its normal is hardly
 more accurate than the VO's gravity direction: on our run it is off by
-$0.7^\circ$ on average, because the grass tops are an uneven surface
-and the inlier band is the same at 1\,m and at 6\,m (Exercise
-\ref{ex:11thr}). Its advantage is that it is the ground under the
-mower, whatever the slope. Each point within
+$0.7^\circ$ on average. Where only lawn is in view the error is
+$0.2^\circ$. Elsewhere the band of inliers also takes in points that are not
+on the lawn: gravel and paving, on average 4\,cm lower than the
+tops of the grass, and the foot of the fence; they tilt the plane. (The band
+is moreover the same at 1\,m and at 6\,m, Exercise~\ref{ex:11thr}.) The
+advantage of the fitted plane is that it is the ground under the
+mower, on any slope within the $10^\circ$. Each point within
 the maximum range then gets a height $h=\vect{n}\T\vect{q}-d$ and a
 kind (\cref{fig:frame11}):
 \begin{itemize}[nosep]
@@ -175,9 +199,14 @@ kind (\cref{fig:frame11}):
 \item ignored above 1.5\,m (branches, the upper wall of the house), as
   the mower passes under it, and below $-15$\,cm (outliers).
 \end{itemize}
+The last rule is good for our flat garden only. In a real one, points well
+below the plane may be the bottom of a ditch, a pond or a flight of steps,
+which is as dangerous as a wall: many of them together must count as an
+obstacle.
+
 Ground points also carry the answer of a grass classifier, simulated as
 correct 90\,\% of the time. In practice, colour and texture separate
-grass from gravel and paving well in daylight.
+grass from gravel and paving fairly well in daylight.
 
 \begin{figure}[ht]
 \centering
@@ -200,8 +229,8 @@ For a cell with binary state $m\in\{0,1\}$, the \emph{log-odds} of
 $P(m=1\mid\z_{1:t})$ is $l_t=\log\frac{P(m=1\mid\z_{1:t})}
 {1-P(m=1\mid\z_{1:t})}$. The prior log-odds is
 $l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with $0<P(m=1)<1$, and an
-\emph{inverse sensor model} $P(m=1\mid\z_t)$ gives the probability of
-the state from one observation alone.
+\emph{inverse sensor model} $P(m=1\mid\z_t)\in(0,1)$ gives the probability
+of the state from the prior and one observation alone.
 \end{definition}
 
 \begin{proposition}{The log-odds update}{logoddsupdate}
@@ -233,17 +262,54 @@ Taking logarithms gives \eqref{eq:logodds}.
 \end{proof}
 
 The update is a sum, so it is cheap, and a cell never seen keeps
-$l=l_0$ (we take $l_0=0$). Two layers are kept per cell: occupancy
+$l=l_0$. By Bayes' rule the term added is also
+\[
+\log\frac{P(m=1\mid\z_t)}{P(m=0\mid\z_t)}-l_0
+=\log\frac{p(\z_t\mid m=1)}{p(\z_t\mid m=0)} ,
+\]
+the logarithm of a likelihood ratio: what the observation itself says,
+whatever the prior. The inverse sensor model, on the contrary, contains the
+prior, and $-l_0$ takes it out again.
+
+\begin{example}{The prior must be counted once}{priortwice}
+Obstacles are rare, $P(m=1)=0.1$, so $l_0=\log\frac{0.1}{0.9}=-2.20$. A
+sensor answers ``hit'' with probability $0.64$ on an obstacle and $0.16$ on a
+free cell. After one hit
+\[
+P(m=1\mid\text{hit})=\frac{0.1\cdot0.64}{0.1\cdot0.64+0.9\cdot0.16}=0.31,
+\]
+of log-odds $-0.81$. The cell is still probably free, but the hit has added
+$-0.81+2.20=1.39=\log\frac{0.64}{0.16}$. After three hits
+$l=-2.20+3\cdot1.39=1.96$, that is $P=0.88$. If the term $-l_0$ is
+forgotten, $l=-2.20-3\cdot0.81=-4.63$ and $P=0.01$: three hits have
+convinced the filter that the cell is free.
+\end{example}
+
+We take $l_0=0$, that is $P(m=1)=\frac12$, and the term disappears. Two
+layers are kept per cell: occupancy
 ($m=1$: obstacle) and lawn ($m=1$: grass).
 
-The independence assumption fails badly for the points that one
+\emph{What is assumed.} Each cell has its own filter, as if the cells were
+independent of each other. They are not. Suppose that all we know is ``there
+is an obstacle in cell $A$ or in cell $B$'', the depth being too uncertain to
+say which. With the prior $\frac12$ for each, three equally likely cases
+remain, and each cell is occupied with probability $\frac23$. The two numbers
+no longer say that one of the cells must be occupied: their product gives
+the probability $\frac13\cdot\frac13=\frac19$ to ``both are free'', which is
+impossible. The filter also takes the poses of the keyframes as exact; the
+next section shows what this costs.
+
+The other assumption, that the observations are conditionally independent
+given the cell, fails badly for the points that one
 keyframe puts in one cell: they come from the same image, the same
 pose, the same plane fit. Adding one update per point would make a cell
 seen once by twenty points as certain as one seen by twenty keyframes.
 \code{maps.LogOddsGrid} therefore gives each keyframe a single vote
 per cell. The occupancy vote is ``obstacle'' ($P=0.8$) if at least
 30\,\% of the cell's points are obstacles, and ``free'' ($P=0.3$)
-otherwise. The lawn vote is ``grass'' or ``not grass'' ($P=0.75$) by
+otherwise. (With $l_0=0$ these are the likelihood ratios $4$ and
+$\frac37=\frac{0.36}{0.84}$ of the sensor of \cref{ex:priortwice}.) The lawn
+vote is ``grass'' or ``not grass'' ($P=0.75$) by
 majority over the ground points. Votes from successive keyframes are
 not independent either, but they are far less dependent than points
 are.
@@ -270,15 +336,24 @@ $s=na(1-2\epsilon)>0$: then $\E\sum_iX_i+s=0$, the event is $l_n\ge0$,
 and the exponent is $-2n^2a^2(1-2\epsilon)^2/(4na^2)=-n(1-2\epsilon)^2/2$.
 \end{proof}
 
-With the grass classifier ($\epsilon=0.1$), ten keyframes make a wrong
+With one point per vote and the grass classifier ($\epsilon=0.1$), ten
+keyframes make a wrong
 lawn label less likely than $\exp(-3.2)\approx4\,\%$, and twenty less
-than $0.2\,\%$; the bound is loose, and the simulation does better. The
+than $0.2\,\%$. The bound is loose: the exact probability after ten votes is
+$0.16\,\%$. A majority over three points or more, if their errors are
+independent, is moreover wrong less often than one point. The
 occupancy votes are asymmetric ($+1.39$ for a hit, $-0.85$ for a free
 vote), so that obstacles are believed faster than free space, which is
-the safe bias. The log-odds are clamped to $\pm6$ so that the map
+the cautious choice.
+
+The log-odds are clamped to $\pm6$ so that the map
 remains able to change: a garden chair that is moved away needs
 $(6+1.39)/0.85\approx9$ free votes before its cells drop below
-$P=0.2$ and become mowable again.
+$P=0.2$ and become mowable again. The price is that certainty is limited
+too. \Cref{prop:votes} holds without the clamp; with it, the probability of
+a wrong sign no longer tends to $0$ but levels off, at about $2\cdot10^{-6}$
+for lawn votes with $\epsilon=0.1$ ($a=\log3=1.10$): six wrong votes in a
+row are always enough.
 
 A cell is then classified as \emph{obstacle} if $P(m_{\mathrm{occ}}=1)>
 0.7$; \emph{mowable} if $P(m_{\mathrm{occ}}=1)<0.2$ and
@@ -310,12 +385,60 @@ pose graph (4.4\,cm RMS), the map is nearly as good as with the truth:
 96.5\,\% of the lawn found, and again no cell wrongly mowable.
 
 A correct map is still not enough on its own: the planner must also
-keep a margin around obstacles. The robot occupies a region
-of the plane, not a point. Its \emph{configuration space} is obtained
-by growing every obstacle by the robot's footprint (a Minkowski sum)
-and by the uncertainty of its position. For a planner whose cell is the
-blade footprint, this growth is already partly built in: a coarse cell
-is blocked as soon as any of its fine cells is an obstacle.
+keep a margin around obstacles, and an overlap between the rows. The robot
+occupies a region of the plane, not a point, and its position is not known
+exactly.
+
+\begin{proposition}{Margins for an error of position}{margins}
+The estimated position $\hat{\p}\in\R^2$ of the robot is at most $e$ away
+from its true position $\p$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item Let the robot cover the closed disc of centre $\p$ and radius $r$, and
+  let $O\subset\R^2$, closed and not empty, be the set of the obstacles. The
+  robot touches an obstacle if and only if $\p$ belongs to
+  $\{\vect{o}+\vect{b}:\vect{o}\in O,\ \norm{\vect{b}}\le r\}$. If
+  $\operatorname{dist}(\hat{\p},O)>r+e$, it touches none.
+\item Let the mower cut a strip of width $w$ centred on its path, and let two
+  parallel rows be planned at the distance $s<w$, their \emph{overlap} being
+  $w-s$. If the rows driven are shifted sideways by $e_1$ and $e_2$ (at most
+  $\frac s2$ in size), counted
+  positive from the first row towards the second, no grass is left between
+  them if and only if $e_2-e_1\le w-s$. An overlap $w-s\ge2e$ is always
+  enough.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) The disc meets $O$ if and only if some $\vect{o}\in O$ satisfies
+$\norm{\p-\vect{o}}\le r$, that is, $\p=\vect{o}+\vect{b}$ with
+$\norm{\vect{b}}\le r$. If $\operatorname{dist}(\hat{\p},O)>r+e$, then for
+every $\vect{o}\in O$, $\norm{\p-\vect{o}}\ge\norm{\hat{\p}-\vect{o}}-
+\norm{\p-\hat{\p}}>r+e-e=r$, so the disc does not meet $O$.
+
+(ii) Count sideways from the first planned row. The first strip ends at
+$e_1+\frac w2$ and the second one, whose middle $s+e_2$ is not before the
+middle $e_1$ of the first, begins at $s+e_2-\frac w2$. There is no gap
+if and only if $s+e_2-\frac w2\le e_1+\frac w2$, that is, $e_2-e_1\le w-s$.
+Since $|e_1|\le e$ and $|e_2|\le e$, the difference is at most $2e$.
+\end{proof}
+
+The set of~(i), the obstacles grown by the shape of the robot, is a
+\emph{Minkowski sum}; the positions outside it are the free part of the
+\emph{configuration space}. Position errors have no strict bound $e$; one
+takes a few standard deviations. For the rows, suppose the sideways errors
+independent and Gaussian, with the standard deviation $4.4$\,cm (all the
+error of the pose graph counted as sideways). Then $e_2-e_1$ has the standard
+deviation $\sqrt2\cdot4.4=6.2$\,cm, and an overlap of $1.64\cdot6.2=10$\,cm
+leaves no gap at a given place with probability $95\,\%$. With the
+\cnum{ch09before}\,cm of the VO it would take 85\,cm, most of the width of a
+1\,m blade.
+
+For a planner whose cell is the
+blade footprint, the growth of the obstacles is partly built in: a coarse cell
+is blocked as soon as any of its fine cells is an obstacle. A square mower of
+the size of a cell that goes from cell to cell parallel to the axes then stays
+inside the mowable cells. A diagonal step, a turn on the spot or an error of
+position takes it outside: the margin for these has to be added.
 
 \begin{figure}[ht]
 \centering
@@ -328,7 +451,7 @@ mowable.}
 \label{fig:range11}
 \end{figure}
 
-\Cref{fig:range11} checks \eqref{eq:maxrange}. Up to 4\,m, a longer
+\Cref{fig:range11} agrees with \eqref{eq:maxrange}. Up to 4\,m, a longer
 range finds more lawn (92\,\% at 2\,m, 98\,\% at 4\,m). Beyond it, the
 lawn found stays flat or decreases slightly, while the cells wrongly
 marked as obstacles go from 424 at 4\,m to 1304 at 12\,m: obstacles
@@ -377,7 +500,8 @@ hose are not in yesterday's map. The live depth image should be checked
 for obstacles in the mower's path at every frame, independently of the
 map, with a bumper and an emergency stop below that. Third, the map is
 anchored to keyframes, so a loop closure or the RTK-GNSS correction of
-Chapter~14 improves the map for free, by re-fusion.
+Chapter~\ref{ch:wheels} improves the map without a new observation, by
+re-fusion.
 \end{mower}
 
 \begin{practice}[\code{vslam/scene.py}, \code{vslam/maps.py},
@@ -448,6 +572,11 @@ OctoMap, \code{grid\_map}, and Nav2's costmaps in ROS~2.
   \emph{point} in a cell, with 20 points per cell and per keyframe, and
   the points of one keyframe always agree. What would \eqref{eq:logodds}
   then claim after one keyframe, and why is it wrong?
+\item\label{ex:11disp} A pixel of normalised coordinates $\vect{r}=(x,y,1)$
+  sees the ground plane $\vect{n}\T\vect{q}=d$, $d<0$. Show that its
+  disparity is a linear function of $\vect{r}$. Deduce a linear least-squares
+  fit of the plane from the disparities, and say for which noise it is the
+  most likely plane.
 \end{enumerate}
 
 \subsection*{Solutions}
@@ -483,3 +612,26 @@ fit. The twenty points are not independent observations: they share
 the pose, the plane and any systematic error of that keyframe (a wrong
 plane, a shadow misread by the grass classifier). The posterior should
 be close to that of one observation, which one vote per keyframe gives.
+
+\textbf{11.5.} The point is $\vect{q}=Z\vect{r}$, so $Z\,\vect{n}\T\vect{r}
+=d$ and
+\[
+\delta=\frac{f_xb}{Z}=\frac{f_xb}{d}\,\vect{n}\T\vect{r}=\vect{a}\T\vect{r},
+\qquad\vect{a}=\frac{f_xb}{d}\,\vect{n}.
+\]
+A plane is thus seen as a disparity that is affine in $(x,y)$. Given the
+disparities $\delta_i$ measured at the pixels $\vect{r}_i$, minimise
+$\sum_i(\delta_i-\vect{a}\T\vect{r}_i)^2$ over $\vect{a}\in\R^3$: linear
+least squares, with one solution if the pixels are not all on a line of the
+image (then the $\vect{r}_i$ span $\R^3$). The plane follows from
+$\norm{\vect{n}}=1$ and $d<0$: $\norm{\vect{a}}=f_xb/|d|$, hence
+$d=-f_xb/\norm{\vect{a}}$ and $\vect{n}=-\vect{a}/\norm{\vect{a}}$. The
+pixels are known and only the disparities are noisy. If their errors are
+independent and Gaussian with the same $\sigma_\delta$, the negative
+log-likelihood is $\frac1{2\sigma_\delta^2}\sum_i(\delta_i-\vect{a}\T
+\vect{r}_i)^2$ plus a constant, and the fit gives the most likely plane. The
+total least squares plane minimises the heights $\vect{n}\T\vect{q}_i-d$
+instead, with equal weights, although their standard deviation
+$\sigma_h$ grows like $Z$ (\cref{prop:grounderr}). Neither knows that some
+points are not on the lawn: on our run, with the same inliers, the normals
+are off by $0.64^\circ$ and $0.72^\circ$ on average.
