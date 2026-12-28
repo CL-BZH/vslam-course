@@ -1,6 +1,6 @@
 """Chapter 6 practical: two-view geometry and its degeneracies.
 
-Produces two figures in course/figures:
+Produces two figures and a file of numbers in course/figures:
 
   ch06_degeneracy.pdf     relative-pose error of the eight-point and
                           five-point algorithms and of the homography
@@ -9,6 +9,7 @@ Produces two figures in course/figures:
   ch06_triangulation.pdf  (a) depth error versus parallax angle, and
                           (b) the parallax of a forward-moving camera
                           across the image
+  numbers-ch06.tex        numbers quoted in the course
 
 Usage:
   python examples/ch06_twoview.py [--outdir DIR] [--trials N]
@@ -26,6 +27,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+from numbers_file import Numbers  # noqa: E402
 from vslam import lie, twoview as tv  # noqa: E402
 from vslam.camera import look_at  # noqa: E402
 
@@ -36,8 +38,8 @@ SIGMA_PX = 0.5
 # the font sizes below are the sizes on paper. main() applies them; the
 # notebooks, which import this module, keep their own settings.
 FIG_W = 6.3
-RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
-      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
+      "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
       "lines.linewidth": 1.2}
 
 
@@ -106,28 +108,40 @@ def estimate_all(x1, x2, n_ground, rng):
     return out
 
 
-def fig_degeneracy(outdir: Path, trials: int) -> None:
+def fig_degeneracy(outdir: Path, trials: int, num: Numbers) -> None:
     methods = [("eight-point", "tab:orange"), ("five-point", "tab:blue"),
                ("homography", "tab:green")]
     fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.8))
     rng = np.random.default_rng(0)
     reliefs = [0.0, 0.01, 0.03, 0.1, 0.3, 1.0]
     res = {m: [] for m, _ in methods}
+    count = {m: [] for m, _ in methods}  # failures, number of trials
+    twins = []                           # rotation errors of the twin
     for rel in reliefs:
         fails = {m: 0 for m, _ in methods}
         for _ in range(2 * trials):
             x1, x2, R, t, n = mower_scene(rng, rel)
             for m, (Re, te) in estimate_all(x1, x2, n, rng).items():
                 fails[m] += rot_err_deg(Re, R) > 1.0
+                if m == "five-point" and rot_err_deg(Re, R) > 1.0:
+                    twins.append(rot_err_deg(Re, R))
         for m in fails:
+            count[m].append(fails[m])
             res[m].append(100.0 * fails[m] / (2 * trials))
     xs = np.array(reliefs) + 0.003
     for m, col in methods:
         ax[0].semilogx(xs, res[m], "o-", color=col, ms=4, label=m)
     ax[0].set_xlabel("relief: std of point heights [m] (+3 mm)")
-    ax[0].set_ylabel("failures: rotation error > 1 deg [%]")
+    ax[0].set_ylabel("rotation error > 1 deg [% of trials]")
     ax[0].set_ylim(-3, 103)
     ax[0].set_title("forward 30 cm, yaw 3 deg")
+    if trials == 20:  # the numbers quoted belong to the default trials
+        five = count["five-point"][:3]  # relief of 0, 1 and 3 cm
+        num.put("twinmin", min(five))
+        num.put("twinmax", max(five))
+        num.put("twinanglemin", min(twins), "{:.1f}")
+        num.put("twinanglemax", max(twins), "{:.1f}")
+        num.put("homfail", count["homography"][-1])
     ax[0].legend()
 
     forwards = [0.3, 0.1, 0.03, 0.01, 0.003, 0.001]
@@ -144,20 +158,30 @@ def fig_degeneracy(outdir: Path, trials: int) -> None:
         for m in er:
             rot[m].append(np.median(er[m]))
             tra[m].append(np.nanmedian(et[m]))
+    if trials == 20:
+        num.put("rotmax", max(rot["five-point"]), "{:.2f}")
+        num.put("dirfirst", tra["five-point"][0], "{:.1f}")
+        num.put("dirlast", tra["five-point"][-1], "{:.0f}")
+    print("five-point, forward motion to 0: rotation",
+          np.round(rot["five-point"], 2), "direction",
+          np.round(tra["five-point"], 1))
+    print(f"twin: {len(twins)} times, rotation error {min(twins):.1f} to "
+          f"{max(twins):.1f} deg")
     for m, col in methods[:2]:
         ax[1].loglog(forwards, rot[m], "o-", color=col, ms=4, label=m)
         ax[1].loglog(forwards, tra[m], "s--", color=col, ms=4)
     # line styles are explained once, with neutral handles
     ax[1].plot([], [], "o-", color="0.3", ms=4, label="rotation")
     ax[1].plot([], [], "s--", color="0.3", ms=4,
-               label="translation direction")
+               label="direction of $\\mathbf{t}$")
     ax[1].invert_xaxis()
     ax[1].set_xlabel("forward motion between the views [m]")
     ax[1].set_ylabel("median error [deg]")
-    ax[1].set_title("relief 0.3 m, yaw 3 deg: towards pure rotation")
+    ax[1].set_title("relief 0.3 m, yaw 3 deg")
     ax[1].set_ylim(0.05, 5e3)       # room for the legend above the data
-    ax[1].legend(ncol=2, loc="upper center", handlelength=2.6)
-    fig.tight_layout()
+    ax[1].legend(ncol=2, loc="upper center", handlelength=2.6,
+                 columnspacing=1.0)
+    fig.tight_layout(pad=0.2, w_pad=1.5)
     fig.savefig(outdir / "ch06_degeneracy.pdf")
     for m, _ in methods:
         print(f"{m:>12}: failure rate [%] vs relief", np.round(res[m], 1))
@@ -201,11 +225,11 @@ def fig_triangulation(outdir: Path, trials: int) -> None:
     ax[1].contour(np.linspace(0, 640, 161), np.linspace(0, 480, 121),
                   np.degrees(par).reshape(u.shape), levels=[0.5, 1.0, 1.5],
                   colors="k", linewidths=0.6)
-    fig.colorbar(im, ax=ax[1], label="parallax [deg]")
+    fig.colorbar(im, ax=ax[1], label="parallax [deg]", shrink=0.76)
     ax[1].set_title("forward 30 cm, wall at 5 m")
     ax[1].set_xlabel("$u$ [px]")
     ax[1].set_ylabel("$v$ [px]")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.2, w_pad=1.5)
     fig.savefig(outdir / "ch06_triangulation.pdf")
 
 
@@ -218,9 +242,11 @@ def main() -> None:
     args = ap.parse_args()
     args.outdir.mkdir(parents=True, exist_ok=True)
     plt.rcParams.update(RC)
-    fig_degeneracy(args.outdir, args.trials)
+    num = Numbers("06", args.outdir)
+    fig_degeneracy(args.outdir, args.trials, num)
     fig_triangulation(args.outdir, args.trials)
-    print("figures written to", args.outdir)
+    num.save()
+    print("figures and numbers written to", args.outdir)
 
 
 if __name__ == "__main__":

@@ -400,14 +400,17 @@ degree three in $\beta$: this is the \emph{seven-point algorithm}, which gives
 in general one or three fundamental matrices. With this condition the points on
 a quadric through the two centres remain ambiguous only when the quadric
 contains straight lines, such as a hyperboloid of one sheet, a cylinder or two
-planes (Hartley and Zisserman, Section~11.9 and Chapter~22).
+planes (Hartley and Zisserman, Section~11.9.1 and Theorem~22.9).
 
 With noisy data one takes the right singular vector of $A$ for its
 smallest singular value, exactly as in the DLT of
 \cref{prop:dlt}, after Hartley normalisation. When the normalisation has been
 undone, the result $\hat E$ is not
 an essential matrix in general; it is replaced by the closest one in
-Frobenius norm, given by \cref{lem:closestE} below. Since $E$ is defined
+Frobenius norm, given by \cref{lem:closestE} below. (Like Algorithm~11.1 of
+Hartley and Zisserman, our code also sets the smallest singular value to zero
+before it
+undoes the normalisation.) Since $E$ is defined
 up to scale we use $\diag(1,1,0)$ instead of $\diag(\bar s,\bar s,0)$. The
 replacement is a repair, not a second fit: it does not look at the
 correspondences, and ``closest'' is not ``most probable''. A refinement on the
@@ -904,11 +907,12 @@ the same.}
 \end{figure}
 
 The five-point algorithm returns one of the two, and nothing in the two images
-tells which. On our simulated lawns it
-returned the twin in 20 to 33\,\% of the trials, with a
-rotation error of about $20^\circ$, as in \cref{ex:twin}. It did not
-fail in any trial once the scene had 10\,cm of relief (\cref{fig:degeneracy},
-left).
+tells which. On our simulated lawns, flat or with at most 3\,cm of relief, it
+returned the twin in $\cnum{ch06twinmin}$ to $\cnum{ch06twinmax}$ of 40 trials.
+The rotation error was then between $\cnum{ch06twinanglemin}^\circ$ and
+$\cnum{ch06twinanglemax}^\circ$, close to the $21.2^\circ$ of \cref{ex:twin}. In
+these trials it did not fail once the scene had 10\,cm of relief
+(\cref{fig:degeneracy}, left).
 
 The remedy is to use the model the data actually obey. A homography is
 estimated from four points with the DLT and RANSAC of
@@ -928,11 +932,13 @@ version of this test.
 \caption{Relative pose from a mower camera 0.8\,m above the ground,
 0.5\,px noise. Left: percentage of 40 trials with a rotation error above
 $1^\circ$, as the scene goes from a perfect lawn to 1\,m of relief.
-In these trials the eight-point algorithm always fails on a flat scene; the
-five-point algorithm fails one time in three to
-five on a lawn (the twin solution); the homography, disambiguated by the
-known ground normal, never fails on a lawn but breaks once the scene has
-real relief. Right: median errors of the eight-point (orange) and
+In these trials the eight-point algorithm always fails up to 3\,cm of relief;
+the five-point algorithm then fails in $\cnum{ch06twinmin}$ to
+$\cnum{ch06twinmax}$
+trials of 40 (the twin solution); the homography, disambiguated by the
+known ground normal, never fails up to 10\,cm of relief, but fails in
+$\cnum{ch06homfail}$ trials of 40 at 1\,m. Right: median errors, over 20 trials,
+of the eight-point (orange) and
 five-point (blue) estimates as the forward motion shrinks towards a pure
 rotation; solid lines with discs: rotation, dashed lines with squares:
 direction of translation.}
@@ -973,8 +979,12 @@ arbitrary direction $\vect{a}$: the right rotation with a translation that is
 not there.
 Near this configuration, the translation direction becomes very poorly
 determined while the rotation remains good (\cref{fig:degeneracy},
-right: the five-point rotation error stays near $0.2^\circ$ while the
-translation direction error grows from $1^\circ$ to $45^\circ$). The
+right: the median rotation error of the five-point algorithm is at most
+$\cnum{ch06rotmax}^\circ$, while its median error on the direction of
+translation grows from $\cnum{ch06dirfirst}^\circ$ to
+$\cnum{ch06dirlast}^\circ$; the last number changes much with the random draws,
+since it measures an almost arbitrary
+direction). The
 right response is to recognise the situation and to update only the rotation,
 without triangulating anything. A homography explains all the matches, as for a
 plane, but here $H\T H$ is a multiple of $I$, whereas for a plane and
@@ -1013,7 +1023,7 @@ Code & Formula\\
   \cref{prop:epipolar}\\
 \code{eight\_point}, \code{project\_to\_essential} & eight-point
   algorithm\\
-\code{demazure} & \cref{prop:demazure}\\
+\code{demazure} (named after M.~Demazure) & \cref{prop:demazure}\\
 \code{sampson} & \cref{prop:sampson}\\
 \code{decompose\_essential}, \code{recover\_pose} &
   \cref{prop:decompose}\\
@@ -1027,12 +1037,15 @@ Code & Formula\\
 \end{tabular}
 \end{center}
 The tests check the epipolar constraint, the singular values and cubic
-constraints of $E$, the epipole of $F$, exact recovery by the eight-point
+constraints of $E$, the constraint in pixels and the epipole of $F$ in image~2,
+exact recovery by the eight-point
 algorithm, that the four decompositions contain the truth and that
-cheirality selects it, the Sampson distance against the exact distance to
-the epipolar line, eight-point RANSAC with 30\,\% outliers, the rank
-deficiency of a planar scene, the plane-induced homography and its
-decomposition, and the parallax angle. The notebook draws epipolar
+cheirality selects it, that the Sampson distance is at most the distance to
+the epipolar line in image~2 and more than half of it, eight-point RANSAC with
+30\,\% outliers, the rank 6 of a planar scene and the fit of the five-point
+solution there, the plane-induced homography and its
+decomposition, the homography $R$ of a pure rotation, and the parallax angle.
+The notebook draws epipolar
 lines, prints the four candidates with their cheirality, compares the
 three estimators on lawns and gardens, exhibits the twin solutions, and
 implements the homography-or-essential decision.
@@ -1042,12 +1055,20 @@ implements the homography-or-essential decision.
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
 Hartley and Zisserman, chapters~9 to 13 (two views, triangulation, planes) and
-22 (degenerate configurations).
+22 (degenerate configurations); in particular Result~9.17
+(\cref{thm:essential}), Results~9.18 and~9.19 (\cref{prop:decompose}),
+Algorithm~11.1 (eight points), Section~11.1.2 (seven points), Result~11.1
+(\cref{lem:closestE}, stated there without proof), Section~11.4.3 (Sampson
+distance), Section~11.9.2 (points on a plane) and Algorithm~12.1 (the optimal
+triangulation of two views in closed form,
+up to the roots of a polynomial of degree six).
 H.~C.~Longuet-Higgins, ``A computer algorithm for reconstructing a scene
 from two projections'', \emph{Nature}, 1981 (the essential matrix), and
 ``The reconstruction of a plane surface from two perspective
 projections'', \emph{Proc.\ Royal Society B}, 1986; D.~Nist\'er, ``An
 efficient solution to the five-point relative pose problem'', TPAMI 2004;
+M.~Demazure, ``Sur deux probl\`emes de reconstruction'', INRIA report, 1988 (the
+cubic constraints);
 O.~Faugeras and F.~Lustman, 1988, and E.~Malis and M.~Vargas, 2007, for
 homography decomposition; R.~Mur-Artal et al.\ (ORB-SLAM, 2015) for model
 selection at initialisation. In C++: OpenCV's \code{findEssentialMat},

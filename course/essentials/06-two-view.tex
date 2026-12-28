@@ -340,7 +340,7 @@ same tree is eight times
 better triangulated when it is to the side.
 \end{essex}
 
-\essfig[0.72\linewidth]{figures/ch06_triangulation.pdf}{Left: median
+\essfig[\linewidth]{figures/ch06_triangulation.pdf}{Left: median
 relative depth error of DLT triangulation against the parallax angle;
 dots: Monte Carlo, line: the first formula of
 Proposition~\bk{prop:parallax} times $0.67$, the median of
@@ -442,18 +442,21 @@ only the rotation, and triangulate nothing.}
 
 \begin{essex}[3]{A camera on the mower}{fig:degeneracy}
 Camera 0.8\,m above the ground, 0.5\,px of noise, 40 trials per
-setting. On a lawn, flat or nearly, the eight-point algorithm fails in all the
-trials; the five-point algorithm returns the twin in 20 to 33\,\% of
-them, with a rotation error of about $20^\circ$, and in none
+setting (20 for the median errors). On a lawn, flat or nearly, the eight-point
+algorithm fails in all the trials; the five-point algorithm returns the twin in
+$\cnum{ch06twinmin}$ to
+$\cnum{ch06twinmax}$ trials of 40, with a rotation error of
+$\cnum{ch06twinanglemin}^\circ$ to $\cnum{ch06twinanglemax}^\circ$, and in none
 once the scene has 10\,cm of relief; the homography, disambiguated by
-the known ground normal, never fails on a lawn but breaks once the
-scene has real relief. As the forward motion shrinks towards a pure
-rotation, the rotation error of the five-point estimate stays near
-$0.2^\circ$ while the error on the direction of translation grows from
-$1^\circ$ to $45^\circ$.
+the known ground normal, never fails on a lawn but fails in
+$\cnum{ch06homfail}$ trials of 40 with 1\,m of relief. As the forward motion
+shrinks towards a pure rotation, the median rotation error of the five-point
+estimate is at most $\cnum{ch06rotmax}^\circ$, while the one on the direction
+of translation grows from $\cnum{ch06dirfirst}^\circ$ to
+$\cnum{ch06dirlast}^\circ$.
 \end{essex}
 
-\essfig[0.8\linewidth]{figures/ch06_degeneracy.pdf}{Relative pose from
+\essfig[\linewidth]{figures/ch06_degeneracy.pdf}{Relative pose from
 a mower camera 0.8\,m above the ground, 0.5\,px noise (course,
 Figure~\bk{fig:degeneracy}). Left: percentage of 40 trials with a
 rotation error above $1^\circ$, as the scene goes from a perfect lawn
