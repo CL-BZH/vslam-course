@@ -97,7 +97,7 @@ transformations that the system cannot observe.
 Aligning more than the gauge flatters the system. But a legitimate alignment
 hides something too: the stereo VO of
 Chapter~\ref{ch:vo}, started in the true frame, has \cnum{ch13vorms}\,cm of ATE
-without alignment, and 17.6\,cm
+without alignment, and \cnum{ch15voateal}\,cm
 after a 4-DoF alignment that rotates its drifted trajectory back
 (\cref{tab:eval}). The alignment is allowed, since a stereo camera observes
 neither its heading nor its origin; but only the first number says how far
@@ -112,8 +112,9 @@ of the translation of $(T_i^{-1}T_j)^{-1}(\hat T_i^{-1}\hat T_j)$ over $i$.
 The RPE does not depend on a rigid motion of the whole estimate, so that no
 alignment has to be chosen (a scale still has to be, for a single camera). It
 measures drift per
-distance travelled: the median over 5\,m segments is 5.2\,cm for the
-stereo VO and 0.7--0.9\,cm for the systems with an IMU.
+distance travelled: the median over 5\,m segments is \cnum{ch15vorpe}\,cm for
+the stereo VO and \cnum{ch15fullrpe}--\cnum{ch15wheelsrpe}\,cm for the systems
+with an IMU.
 
 Accuracy is not enough. A mower must also know \emph{when} it is wrong,
 to stop before it cuts a flower bed. That is a property of the
@@ -165,17 +166,24 @@ $\epsilon_i$ over time tells the most.
 \cmidrule(lr){2-3}
 system & none & 4-DoF & [cm] & & NEES & \\
 \midrule
-stereo VO (Ch.~\ref{ch:vo}) & 46.0 & 17.6 & 5.2 & -- & -- & --\\
-VIO & 2.5 & 1.6 & 0.8 & 2.82 & 1.93 & 0\,\%\\
-VIO + wheels & 3.0 & 1.8 & 0.9 & 4.80 & 3.77 & 3\,\%\\
-full stack & 0.9 & 0.7 & 0.7 & 2.76 & 2.57 & 0\,\%\\
+stereo VO (Ch.~\ref{ch:vo}) & \cnum{ch15voate} & \cnum{ch15voateal} &
+  \cnum{ch15vorpe} & -- & -- & --\\
+VIO & \cnum{ch15vioate} & \cnum{ch15vioateal} & \cnum{ch15viorpe} &
+  \cnum{ch15vioanees} & \cnum{ch15viomed} & \cnum{ch15vioover}\,\%\\
+VIO + wheels & \cnum{ch15wheelsate} & \cnum{ch15wheelsateal} &
+  \cnum{ch15wheelsrpe} & \cnum{ch15wheelsanees} & \cnum{ch15wheelsmed} &
+  \cnum{ch15wheelsover}\,\%\\
+full stack & \cnum{ch15fullate} & \cnum{ch15fullateal} &
+  \cnum{ch15fullrpe} & \cnum{ch15fullanees} & \cnum{ch15fullmed} &
+  \cnum{ch15fullover}\,\%\\
 \bottomrule
 \end{tabular}
-\caption{The garden drive (65\,m, 68\,s, 263 keyframes). NEES of the
+\caption{The garden drive (65\,m, 68\,s, \cnum{ch15nkf} keyframes). NEES of the
 3-D position: a consistent estimator has mean 3, median 2.37, and 1\,\%
 of its values above $\chi^2_3(0.99)=11.3$. The ANEES interval of
-\cref{prop:nees} for 263 independent samples is $[2.71,3.30]$. Full stack:
-VIO, wheels and RTK-GNSS through the $\chi^2$ gate.}
+\cref{prop:nees} for \cnum{ch15nkf} independent samples is
+$[\cnum{ch15aneeslo},\cnum{ch15aneeshi}]$. Full stack: VIO, wheels and RTK-GNSS
+through the $\chi^2$ gate.}
 \label{tab:eval}
 \end{table}
 
@@ -190,24 +198,26 @@ position for the three systems with a covariance; grey: the central
 
 \Cref{tab:eval} and \cref{fig:eval15} sum up Part~IV.
 \begin{itemize}[nosep]
-\item The \emph{VIO} is almost twenty times more accurate than the
+\item The \emph{VIO} is \cnum{ch15better} times more accurate than the
   stereo VO in the true frame (\cnum{ch13rms}\,cm against
   \cnum{ch13vorms}\,cm). Nothing in its NEES contradicts consistency: its
-  ANEES, 2.82,
+  ANEES, \cnum{ch15vioanees},
   is inside the interval, its median NEES a little below that of
   $\chi^2_3$, and no sample exceeds the 99\,\% quantile. Its NEES does
-  wander slowly over time, between about 0.1 and 10, as successive errors are
-  correlated.
+  wander slowly over time, between about \cnum{ch15neeslo} and
+  \cnum{ch15neeshi}, as successive errors are correlated.
 \item Adding the \emph{wheels} makes it slightly less accurate, and its errors
-  larger than it reports: ANEES 4.80, 3\,\% of the samples beyond the 99\,\%
-  quantile. The wheels' slip in the turns is a bias, which the factor treats as
-  white noise
-  (Chapter~\ref{ch:wheels}). Inflating the
-  covariance of this configuration by 1.6 brings its median NEES to that
-  of $\chi^2_3$. The better fix is to model the slip.
-\item The \emph{full stack} is the most accurate, 0.9\,cm in the true
-  frame, with an ANEES of 2.76. Of its 263 GNSS fixes, the gate
-  rejected 17.
+  larger than it reports: ANEES \cnum{ch15wheelsanees},
+  \cnum{ch15wheelsover}\,\% of the samples beyond the 99\,\% quantile. The
+  wheels' slip in the turns is a bias, which the factor treats as white noise
+  (Chapter~\ref{ch:wheels}). Inflating the covariance of this configuration by
+  \cnum{ch15inflateviowheels} brings its median NEES to that of $\chi^2_3$. The
+  better fix is to model the slip.
+\item The \emph{full stack} is the most accurate, \cnum{ch15fullate}\,cm in the
+  true frame, with an ANEES of \cnum{ch15fullanees}. Of the \cnum{ch15nkf}
+  positions that the receiver delivers, the gate rejects \cnum{ch15reject}: all
+  \cnum{ch15rejectout} multipath outliers, \cnum{ch15rejectfloat} float
+  solutions and no fixed one.
 \end{itemize}
 
 One drive is one draw of the noise. \Cref{tab:drives} repeats the evaluation on
@@ -223,10 +233,18 @@ sensor.
 \cmidrule(lr){2-2}\cmidrule(l){3-5}
 system & range & range & mean & standard deviation\\
 \midrule
-VIO & 1.8--4.0 & 1.7--5.8 & 2.9 & 1.5\\
-VIO + wheels & 2.0--4.1 & 2.1--7.2 & 3.9 & 1.9\\
-VIO + wheels, no slip & 1.8--3.9 & 1.7--5.4 & 2.9 & 1.3\\
-full stack & 0.8--1.2 & 2.0--4.1 & 3.1 & 0.7\\
+VIO & \cnum{ch15drviormslo}--\cnum{ch15drviormshi} &
+  \cnum{ch15drviolo}--\cnum{ch15drviohi} & \cnum{ch15drviomean} &
+  \cnum{ch15drviosd}\\
+VIO + wheels & \cnum{ch15drwheelsrmslo}--\cnum{ch15drwheelsrmshi} &
+  \cnum{ch15drwheelslo}--\cnum{ch15drwheelshi} & \cnum{ch15drwheelsmean} &
+  \cnum{ch15drwheelssd}\\
+VIO + wheels, no slip & \cnum{ch15drnosliprmslo}--\cnum{ch15drnosliprmshi} &
+  \cnum{ch15drnosliplo}--\cnum{ch15drnosliphi} & \cnum{ch15drnoslipmean} &
+  \cnum{ch15drnoslipsd}\\
+full stack & \cnum{ch15drfullrmslo}--\cnum{ch15drfullrmshi} &
+  \cnum{ch15drfulllo}--\cnum{ch15drfullhi} & \cnum{ch15drfullmean} &
+  \cnum{ch15drfullsd}\\
 \bottomrule
 \end{tabular}
 \caption{Six drives with independent draws of the noise (the first one is the
@@ -235,22 +253,27 @@ mean and the standard deviation of the six values.}
 \label{tab:drives}
 \end{table}
 
-The ANEES of the same estimator goes from 1.7 to 5.8. The variance of $\chi^2_3$
-is $2\times3=6$, so the mean of $k$ independent samples has the variance $6/k$.
-The six values of the VIO have the variance $1.5^2$: a drive of 263 keyframes is
-worth about $6/1.5^2\approx3$ independent samples, and the ANEES of one drive
-decides little. For the full stack, whose errors the fixes keep correcting, it
-is worth about $6/0.7^2\approx12$. The six drives together say more.
+The ANEES of the same estimator goes from \cnum{ch15drviolo} to
+\cnum{ch15drviohi}. The variance of $\chi^2_3$ is $2\times3=6$, so the mean of
+$k$ independent samples has the variance $6/k$. The six values of the VIO have
+the variance $\cnum{ch15drviosd}^2$: a drive of \cnum{ch15nkf} keyframes is
+worth about $6/\cnum{ch15drviosd}^2\approx\cnum{ch15drvioworth}$ independent
+samples, and the ANEES of one drive decides little. For the full stack, whose
+errors the fixes keep correcting, it is worth about
+$6/\cnum{ch15drfullsd}^2\approx\cnum{ch15drfullworth}$. These are orders of
+magnitude: the standard deviation of six values is itself uncertain by about
+30\,\%. The six drives together say more.
 \begin{itemize}[nosep]
-\item The means of the VIO, 2.9, and of the full stack, 3.1, are close to the 3
-  of a consistent estimator.
+\item The means of the VIO, \cnum{ch15drviomean}, and of the full stack,
+  \cnum{ch15drfullmean}, are close to the 3 of a consistent estimator.
 \item With the wheels the ANEES is larger than that of the VIO on every one of
   the six drives, with the same noise in the other sensors. Without slip the
   difference disappears, although the radii are still wrong: the slip is what
   makes this configuration overconfident.
 \item The gate changes little here. With every fix accepted, the RMS of the full
-  stack is the same on each drive to 0.1\,mm: the Cauchy kernel already takes
-  their weight from the outliers. The gate says \emph{which} fix is wrong.
+  stack changes by at most \cnum{ch15drgate}\,mm on any drive: the Cauchy kernel
+  already takes their weight from the outliers. The gate says \emph{which} fix
+  is wrong.
 \end{itemize}
 
 \section{Health monitoring}
@@ -289,15 +312,19 @@ with a robust kernel; one that fails is discarded and reported.
 
 The proposition is about \emph{good} fixes. It does not say how many wrong ones
 pass: an error of a few standard deviations does. Nor does it hold for a float
-solution. Its error is larger than reported and wanders slowly, so it is not
-independent of the previous one, nor, once a few such fixes have been used, of
-the error of the estimate. And the gate is only as good as $P$: an
+solution. Its error wanders slowly and can grow well beyond what is reported;
+it is not independent of the previous one, nor, once a few such fixes have been
+used, of the error of the estimate. And the gate is only as good as $P$: an
 overconfident estimator rejects good fixes just when it most needs them, and a
 conservative one lets outliers in. An estimator that has drifted further than
 it reports can lock itself out: it rejects the good fixes as long as its
 covariance stays too small. A few scattered rejections are normal, a long run
 of them is not: then either the receiver or the estimator is wrong, the gate
-cannot say which, and the mower should stop and align anew. The consistency
+cannot say which, and the mower should stop and align anew. In the run of
+\cref{tab:eval} the gate rejects the \cnum{ch15rejectfloat} float solutions one
+after the other, under the tree, from \cnum{ch15rejectfrom} to
+\cnum{ch15rejectto}\,s. There the receiver is wrong, and the status ``float''
+that it reports says so. The consistency
 analysis of the previous section is what makes the gate, and the alarm below,
 meaningful.
 
@@ -332,32 +359,38 @@ this question in mind.
 \begin{itemize}[nosep]
 \item The VIO blind in the first turn drifts to
   \cnum{ch13blindone}\,cm, but its reported
-  $3\sigma$ grows faster, to about a metre: the covariance carries the
-  unresolved accelerometer bias. The alarm goes off at 15.0\,s, when the
-  error is still about 13\,cm, and the mower would stop. But the report is not
-  always honest. At 16.75\,s, a quarter of a
-  second after the images return, the reported $3\sigma$ is back to
-  12\,cm while the error is still 22\,cm; one keyframe later the error
-  (4\,cm) is below it again. The covariance comes from the problem linearised at
-  the estimate, and is not reliable while the estimate jumps by half a metre.
-  The alarm should therefore be latched for some keyframes.
-\item With the wheels, the error stays at 10\,cm; the reported $3\sigma$
-  is 9\,cm at that point, slightly too small, in agreement with the NEES of
-  this configuration. No alarm, and none needed at 15\,cm.
+  $3\sigma$ grows faster, to \cnum{ch15failviosigmax}\,cm: the covariance
+  carries the unresolved accelerometer bias. The alarm goes off at
+  \cnum{ch15failvioalarm}\,s, when the error is still about
+  \cnum{ch15failvioalarmerr}\,cm, and the mower would stop. But the report is
+  not always honest. At \cnum{ch15failviobackt}\,s, a quarter of a second after
+  the images return, the reported $3\sigma$ is back to
+  \cnum{ch15failviobacksig}\,cm while the error is still
+  \cnum{ch15failviobackerr}\,cm; one keyframe later the error
+  (\cnum{ch15failvionexterr}\,cm) is below it again. The covariance comes from
+  the problem linearised at the estimate, and is not reliable while the
+  estimate jumps by half a metre. The alarm should therefore be latched for
+  some keyframes.
+\item With the wheels, the error peaks at \cnum{ch15failwheelserr}\,cm; the
+  reported $3\sigma$ is \cnum{ch15failwheelssig}\,cm at that point, slightly
+  too small, in agreement with the NEES of this configuration. No alarm, and
+  none needed at 15\,cm.
 \item The full stack, blind under the tree with float and multipath
-  GNSS, stays at 5\,cm with a $3\sigma$ of 7\,cm, rejects a multipath
-  outlier at 7\,s (NIS 190), and recovers when the camera returns.
+  GNSS, peaks at \cnum{ch15failfullerr}\,cm with a $3\sigma$ of
+  \cnum{ch15failfullsig}\,cm, rejects a multipath outlier at
+  \cnum{ch15failfullrejectt}\,s (NIS \cnum{ch15failfullnis}), and recovers when
+  the camera returns.
 \end{itemize}
 
 \section{Mowing the lawn}
 
 The map of Chapter~\ref{ch:maps} was fused from the poses of a pose
-graph. Fused instead with the poses of the full stack, it finds 99\,\%
-of the lawn; a single 10\,cm cell of obstacle is classified mowable,
-which is why the planner keeps the margins of
-Chapter~\ref{ch:maps}. The planner grid has 81 mowable cells of 1\,m
-(\cref{fig:map15}). The spanning-tree coverage planner of the Lawnmower
-package covers all of them in 85 moves, with five revisits.
+graph. Fused instead with the poses of the full stack, it finds
+\cnum{ch15lawn}\,\% of the lawn; a single 10\,cm cell of obstacle is classified
+mowable, which is why the planner keeps the margins of Chapter~\ref{ch:maps}.
+The planner grid has \cnum{ch15cells} mowable cells of 1\,m (\cref{fig:map15}).
+The spanning-tree coverage planner of the Lawnmower package covers all of them
+in \cnum{ch15steps} moves, with \cnum{ch15revisits} revisits.
 
 \begin{figure}[ht]
 \centering
@@ -422,9 +455,10 @@ drive in hardware; a limit of the working area that does not rest on the GNSS
 alone; a slope that it can hold and brake on, wet grass included; and a design
 that follows the safety standards. Those that exist do not cover it as it is:
 IEC~60335-2-107 is about robotic mowers powered by batteries, ISO~5395-3 about
-ride-on mowers with a seated operator. A ride-on mower converted to autonomy is
-a heavy machine with rotating blades: treat every autonomous run as a test,
-with nobody else on the lawn and someone ready to stop it.
+ride-on mowers with a combustion engine and a seated operator. A ride-on mower
+converted to autonomy is a heavy machine with rotating blades: treat every
+autonomous run as a test, with nobody else on the lawn and someone ready to
+stop it.
 \end{mower}
 
 \begin{practice}[\code{vslam/stack.py}, \code{vslam/evaluation.py},
@@ -448,7 +482,8 @@ The tests check the alignments of the ATE (a roll is not absorbed by the
 4-DoF alignment), that the RPE ignores a rigid motion of the whole
 trajectory, that the NEES of consistent samples is $\chi^2$, the gate,
 and that the stack rejects a 2\,m multipath jump while accepting the good
-fixes, with a positive definite covariance throughout.
+fixes, with a positive definite covariance throughout and a health flag that
+drops exactly when the reported $3\sigma$ exceeds 15\,cm.
 \end{practice}
 
 \section*{Further reading and C++ pointers}
@@ -470,14 +505,14 @@ navigation in ROS~2.
 
 \begin{enumerate}[label=\textbf{15.\arabic*},ref=15.\arabic*]
 \item\label{ex:15align} The stereo VO has an ATE of \cnum{ch13vorms}\,cm without
-  alignment and 17.6\,cm with a 4-DoF alignment. What does each number
-  measure? Which alignment is fair for a VIO, and which for a system with
-  RTK-GNSS?
+  alignment and \cnum{ch15voateal}\,cm with a 4-DoF alignment. What does each
+  number measure? Which alignment is fair for a VIO, and which for a system
+  with RTK-GNSS?
 \item\label{ex:15gate} With the gate at $1-\alpha=0.999$ and fixes at
   4\,Hz, how many good fixes does a consistent stack reject in an hour
   of mowing? Is that a problem?
 \item\label{ex:15corr} If the NEES of the drive were
-  correlated over about 5\,s, the 263 samples would be worth about 13
+  correlated over about 5\,s, the \cnum{ch15nkf} samples would be worth about 13
   independent ones. Compute the 95\,\% ANEES interval for 13 samples, and
   decide again for the three systems of \cref{tab:eval}. And with the 3 samples
   suggested by \cref{tab:drives}?
@@ -508,12 +543,13 @@ covariance is overconfident.
 
 \textbf{15.3.} For 13 samples of $\chi^2_3$, the interval is
 $[\chi^2_{39}(0.025),\chi^2_{39}(0.975)]/13=[1.82,4.47]$. The VIO
-(2.82) and the full stack (2.76) are well inside; VIO + wheels
-(4.80) is still outside, overconfident. For 3 samples the interval is
+(\cnum{ch15vioanees}) and the full stack (\cnum{ch15fullanees}) are well
+inside; VIO + wheels (\cnum{ch15wheelsanees}) is still outside, overconfident.
+For 3 samples the interval is
 $[\chi^2_9(0.025),\chi^2_9(0.975)]/3=[0.90,6.34]$, and the three systems are
 inside: this drive alone does not show that the wheels make the estimator
-overconfident. The comparison over six drives does (\cref{tab:drives}). An ANEES
-inside the interval is no proof of consistency either; it only fails to
+overconfident. The comparison over six drives does (\cref{tab:drives}). An
+ANEES inside the interval is no proof of consistency either; it only fails to
 contradict it.
 
 \textbf{15.4.} The gate's $S$ grows, so it accepts larger innovations,

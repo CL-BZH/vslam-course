@@ -12,6 +12,9 @@ and the RTK receiver. Produces in course/figures:
                     gate's decisions)
   ch15_map.pdf      the mowing map fused with the stack's poses, and the
                     planner grid with a coverage path
+  numbers-ch15.tex  the numbers quoted in the chapter; those of the
+                    repeated drives come from --drives 6 only, and the
+                    other options keep them
 
 Usage:
   python examples/ch15_stack.py [--outdir DIR]
@@ -38,6 +41,7 @@ from ch13_vio import setup, stereo_vo, CAM_RATE, KF_EVERY  # noqa: E402
 from ch14_fusion import sensors, LEVER, ENC_RATE  # noqa: E402
 from ch11_maps import keyframe_clouds, scores, draw, SPEC, EXTENT  # noqa
 from ch11_maps import CMAP  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 # Figures are drawn at the size at which they are printed (the text is
 # 6.3 in wide), so that their lettering is read at its nominal size.
@@ -97,9 +101,10 @@ def summary(m, st):
     return t, e, evaluation.nees(e, C), sig_h
 
 
-def drives(n: int) -> None:
+def drives(n: int, out: Path) -> None:
     """ATE and ANEES of the systems on n drives: same path, other draws of
-    the biases and of the noise of every sensor."""
+    the biases and of the noise of every sensor. The course quotes n = 6:
+    only then are the numbers written."""
     systems = [("VIO", dict(wheels=False, gnss=False), {}),
                ("VIO + wheels", dict(wheels=True, gnss=False), {}),
                ("VIO + wheels, no slip", dict(wheels=True, gnss=False),
@@ -118,6 +123,9 @@ def drives(n: int) -> None:
                               ne.mean()))
             print(f"drive {seed}, {name}: RMS {res[name][-1][0]:.2f} cm, "
                   f"ANEES {res[name][-1][1]:.2f}", flush=True)
+    num = Numbers("15", out)
+    key = {"VIO": "drvio", "VIO + wheels": "drwheels",
+           "VIO + wheels, no slip": "drnoslip", "full stack": "drfull"}
     for name, r in res.items():
         r = np.array(r)
         sd = r[:, 1].std(ddof=1) if n > 1 else np.nan
@@ -126,6 +134,25 @@ def drives(n: int) -> None:
               f"ANEES {r[:, 1].min():.1f}-{r[:, 1].max():.1f}, mean "
               f"{r[:, 1].mean():.1f}, standard deviation {sd:.1f}: a drive "
               f"is worth {6 / sd ** 2:.1f} independent samples")
+        if name in key:
+            k = key[name]
+            num.put(k + "rmslo", r[:, 0].min(), "{:.1f}")
+            num.put(k + "rmshi", r[:, 0].max(), "{:.1f}")
+            num.put(k + "lo", r[:, 1].min(), "{:.1f}")
+            num.put(k + "hi", r[:, 1].max(), "{:.1f}")
+            num.put(k + "mean", r[:, 1].mean(), "{:.1f}")
+            num.put(k + "sd", sd, "{:.1f}")
+            num.put(k + "worth", 6 / sd ** 2, "{:.0f}")
+    a = {name: np.array(r) for name, r in res.items()}
+    print("ANEES with the wheels above that of the VIO on",
+          np.sum(a["VIO + wheels"][:, 1] > a["VIO"][:, 1]), "of", n,
+          "drives, without slip on",
+          np.sum(a["VIO + wheels, no slip"][:, 1] > a["VIO"][:, 1]))
+    gate = 10 * np.abs(a["full stack"] - a["full stack, no gate"])[:, 0]
+    print(f"gate or no gate: the RMS changes by at most {gate.max():.2f} mm")
+    num.put("drgate", gate.max(), "{:.2f}")
+    if n == 6:
+        num.save()
 
 
 def main() -> None:
@@ -136,11 +163,12 @@ def main() -> None:
     ap.add_argument("--drives", type=int, default=0,
                     help="only repeat the evaluation on this many drives")
     args = ap.parse_args()
-    if args.drives:
-        drives(args.drives)
-        return
     out = args.outdir
     out.mkdir(parents=True, exist_ok=True)
+    if args.drives:
+        drives(args.drives, out)
+        return
+    num = Numbers("15", out)            # the numbers quoted in the course
 
     m, P, data, S, Tbc, ts, frames = setup()
     sens = sensors(m)
@@ -182,18 +210,54 @@ def main() -> None:
     for name, r in rows.items():
         print(f"{name:14s} {r[0]:8.1f}c {r[1]:8.1f}c {r[2]:7.1f}c "
               f"{r[3]:6.2f} {r[4]:8.2f} {r[5]:4.0f}% {r[6]:5.0f}")
+    for name, k in [("stereo VO", "vo"), ("VIO", "vio"),
+                    ("VIO + wheels", "wheels"), ("full stack", "full")]:
+        r = rows[name]
+        num.put(k + "ate", r[0], "{:.1f}")
+        num.put(k + "ateal", r[1], "{:.1f}")
+        num.put(k + "rpe", r[2], "{:.1f}")
+        if name != "stereo VO":
+            num.put(k + "anees", r[3], "{:.2f}")
+            num.put(k + "med", r[4], "{:.2f}")
+            num.put(k + "over", r[5], "{:.0f}")
+    num.put("better", rows["stereo VO"][0] / rows["VIO"][0], "{:.0f}")
     lo, hi = evaluation.anees_bounds(len(res["VIO"][1][2]), 3)
+    num.put("nkf", len(res["VIO"][1][2]))
+    num.put("aneeslo", lo, "{:.2f}")
+    num.put("aneeshi", hi, "{:.2f}")
+    ne = res["VIO"][1][2]
+    print(f"NEES of the VIO between {ne.min():.2f} and {ne.max():.1f}")
+    num.put("neeslo", ne.min(), "{:.1f}")
+    num.put("neeshi", ne.max(), "{:.0f}")
     print(f"ANEES 95 % bounds (independent samples): [{lo:.2f}, {hi:.2f}]; "
           f"median of chi2(3): {chi2.ppf(0.5, 3):.2f}")
     st_full = res["full stack"][0]
     dec = [r.gnss for r in st_full.reports]
     print(f"GNSS decisions: {dec.count('accepted')} accepted, "
           f"{dec.count('rejected')} rejected")
+    # what the receiver was doing at the rejected fixes
+    st_at = [sens["status"][int(round(r.t * sens["rx"].rate))]
+             for r in st_full.reports]
+    rej = [s for s, d in zip(st_at, dec) if d == "rejected"]
+    print(f"  rejected: {rej.count(0)} fixed, {rej.count(1)} float, "
+          f"{rej.count(2)} multipath of {st_at.count(2)}; (t, status):",
+          [(float(r.t), int(s)) for r, s in zip(st_full.reports, st_at)
+           if r.gnss == "rejected"])
+    num.put("reject", len(rej))
+    num.put("rejectfloat", rej.count(1))
+    num.put("rejectout", rej.count(2))
+    # here all the outliers, no fixed solution, and the float ones follow
+    # each other
+    k = [i for i, d in enumerate(dec) if d == "rejected" and st_at[i] == 1]
+    num.put("rejectfrom", st_full.reports[k[0]].t, "{:.2f}")
+    num.put("rejectto", st_full.reports[k[-1]].t, "{:.2f}")
     # inflation that brings the median NEES of VIO + wheels to that of chi2
     for name in ("VIO", "VIO + wheels"):
         ne = res[name][1][2]
         print(f"{name}: inflation for a median NEES of chi2(3): "
               f"{np.median(ne) / chi2.ppf(0.5, 3):.2f}")
+        num.put("inflate" + name.replace(" + ", "").lower(),
+                np.median(ne) / chi2.ppf(0.5, 3), "{:.1f}")
 
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.9),
                            layout="constrained")
@@ -221,7 +285,8 @@ def main() -> None:
     gs = fig.add_gridspec(2, 2)
     ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]),
           fig.add_subplot(gs[1, :])]
-    for a_, (name, kw, blind, t_end) in zip(ax, [
+    for a_, key, (name, kw, blind, t_end) in zip(
+            ax, ("failvio", "failwheels", "failfull"), [
             ("VIO, blind in the first turn",
              dict(wheels=False, gnss=False), (12.5, 16.5), 20.0),
             ("VIO + wheels, blind in the first turn",
@@ -241,8 +306,8 @@ def main() -> None:
         if kw["gnss"]:
             for r in st.reports:
                 if r.gnss == "rejected":
-                    a_.plot(r.t, 100 * np.sqrt(r.cov_p[0, 0]) * 3, "kx",
-                            ms=6)
+                    a_.plot(r.t, 300 * sh[np.argmin(np.abs(t - r.t))],
+                            "kx", ms=6)
             a_.plot([], [], "kx", label="GNSS fix rejected by the gate")
         a_.set_title(name)
         a_.set_xlabel("time [s]")
@@ -259,6 +324,19 @@ def main() -> None:
               f"{alarm.min() if len(alarm) else 'never'}"
               + (f" to {alarm.max()}, error {100 * eh[~healthy][0]:.1f} cm"
                  f" at its start" if len(alarm) else ""))
+        num.put(key + "err", 100 * eh[kb].max(), "{:.0f}")
+        num.put(key + "sig", 300 * sh[kb][np.argmax(eh[kb])], "{:.0f}")
+        num.put(key + "sigmax", 300 * sh.max(), "{:.0f}")
+        if len(alarm):
+            num.put(key + "alarm", alarm.min(), "{:.1f}")
+            num.put(key + "alarmerr", 100 * eh[~healthy][0], "{:.0f}")
+            # the images return at blind[1]: that keyframe only creates new
+            # landmarks; the next one, and the one after it
+            k = int(np.argmax(t >= blind[1] + 0.1))
+            num.put(key + "backt", t[k], "{:.2f}")
+            num.put(key + "backsig", 300 * sh[k], "{:.0f}")
+            num.put(key + "backerr", 100 * eh[k], "{:.0f}")
+            num.put(key + "nexterr", 100 * eh[k + 1], "{:.0f}")
         print("  after the blackout (t, error, reported 3 sigma [cm]):",
               ", ".join(f"({t[k]:.2f}, {100 * eh[k]:.1f}, "
                         f"{300 * sh[k]:.1f})"
@@ -267,6 +345,8 @@ def main() -> None:
         for r in st.reports:
             if r.gnss == "rejected":
                 print(f"  t = {r.t:5.2f} s: fix rejected, NIS {r.nis:.1f}")
+                num.put(key + "rejectt", r.t, "{:.0f}")
+                num.put(key + "nis", r.nis, "{:.0f}")
     h_, l_ = ax[2].get_legend_handles_labels()
     fig.legend(h_, l_, loc="outside lower center", ncol=3)
     fig.savefig(out / "ch15_failure.pdf")
@@ -282,6 +362,7 @@ def main() -> None:
     cls = maps.fuse(SPEC, T_est, clouds).classes()
     sc = scores(cls, truth)
     print("map from the stack's poses:", sc)
+    num.put("lawn", 100 * sc["lawn found"], "{:.0f}")
     mow = maps.coarsen(cls, 10)
     text = maps.to_lawn_text(mow, start=(3, 3))
     fig, ax = plt.subplots(1, 2, figsize=(TEXTWIDTH, 3.0),
@@ -305,12 +386,16 @@ def main() -> None:
                         f"{md['coverage_%']:.0f} % covered in {md['steps']} "
                         f"moves")
         print("STC:", r.metrics.as_dict())
+        num.put("steps", md["steps"])
+        num.put("revisits", md["revisits"])
     except ImportError:
         ax[1].set_title("planner grid (1 m cells)")
     ax[1].set_xlabel("x [m]")
     ax[1].set_ylabel("y [m]")
     fig.savefig(out / "ch15_map.pdf")
     print(f"{mow.sum()} mowable planner cells")
+    num.put("cells", mow.sum())
+    num.save()
     print("figures written to", out)
 
 
