@@ -62,12 +62,12 @@ corresponding unit vectors are in the null space, in addition to the
 true solution.
 \end{proof}
 
-Six or more points do not guarantee the rank 11. Two families of
-configurations are degenerate: the points lie on the union of a plane and
-one line through the camera centre (the planar case is a part of it), or
+Six or more points do not guarantee the rank 11. The two most important
+degenerate configurations are these: the points lie on the union of a plane
+and one line through the camera centre (the planar case is a part of it), or
 the points and the camera centre lie on one twisted cubic, a space curve
-of degree three (Hartley and Zisserman, Sections~7.1 and~22.1, where the
-complete list is given). A lawn is exactly the planar case, and it would be
+of degree three (Hartley and Zisserman, Section~7.1; the complete list is
+their Result~22.5). A lawn is exactly the planar case, and it would be
 with any world frame, since the degeneracy is a property of the point
 set. The planar
 problem is a homography problem instead: for points on the plane $Z=0$,
@@ -135,8 +135,9 @@ a polynomial of degree at most four in $\nu$, since $N$ and $\gamma$ have
 degree at most two and $D$ degree at most one. A root $\nu>0$ with
 $D(\nu)\neq0$ gives $\mu=N(\nu)/D(\nu)$. If $\mu>0$, then
 $s_1=d_{13}/\sqrt{\gamma(\nu)}$, $s_2=\mu s_1$ and $s_3=\nu s_1$ solve the
-three equations; if $\mu\le0$, the root gives a point behind the camera and is
-rejected. So there is at most one solution per root of this kind.
+three equations; if $\mu\le0$, then $s_2=\mu s_1\le0$: the second point is at
+the centre or behind the camera, and the root is rejected. So there is at most
+one solution per root of this kind.
 
 A root $\nu_0$ with $D(\nu_0)=0$ is left. The polynomial is then
 $d_{13}^2N(\nu_0)^2=0$, so $N(\nu_0)=0$, and $\mu$ is only bound by the first of
@@ -154,9 +155,10 @@ Modern solvers (Kneip et al., 2011; Persson and Nordberg's Lambda Twist,
 2018) obtain the same solutions faster. Some positions of the camera are
 bad for all of them: if the optical centre lies on the cylinder that stands
 on the circle through the three points, perpendicular to their plane (the
-\emph{danger cylinder}), two solutions coincide, and to first order an
-arbitrarily small error of the bearings moves the pose arbitrarily far
-(see the review of Haralick et al., 1994). With more points, the refinement
+\emph{danger cylinder}), two solutions coincide. The equations \eqref{eq:p3p}
+linearised at this double solution are singular, and an error of size
+$\varepsilon$ in the bearings moves the pose in general by an amount of order
+$\sqrt\varepsilon$ instead of $\varepsilon$. With more points, the refinement
 of the next section repairs the poor accuracy of such a sample.
 
 
@@ -165,9 +167,9 @@ The three known distances make a rigid triangle, and the three bearings are
 three rays from the camera. There can be up to four ways to place the triangle
 with one corner on each ray. A fourth
 point decides between them, which is why our RANSAC samples four points:
-three for the solver, one to choose. The notebook shows an example,
-with one solution 18\,m away from the truth that reprojects the fourth
-point 84 pixels wrong.
+three for the solver, one to choose. The notebook shows an example with two
+solutions: the wrong one is \cnum{ch07ptpfar}\,m away from the truth and
+reprojects the fourth point \cnum{ch07ptppx} pixels wrong.
 \end{inwords}
 
 \section{Motion-only bundle adjustment}
@@ -198,24 +200,29 @@ refinement on all points with a redescending kernel. (When the camera
 moves little between two frames, a system can also start from the pose
 predicted by the last motion.) Each step matters
 (\cref{fig:pnp}, left; notebook, section~3): with 35\,\% outliers, the
-RANSAC pose is 4\,cm off; least-squares refinement from it ends 5\,m
-away, dragged by the outliers RANSAC rejected; the Cauchy refinement
-ends at 9\,mm. The refinement uses all the points and not only the inliers
-of RANSAC: these were chosen by an inaccurate pose, which may have rejected
-good points; the kernel chooses again at each iteration.
+RANSAC pose is \cnum{ch07refransac}\,cm off; least-squares refinement from it
+ends \cnum{ch07reflsq}\,m away, dragged by the outliers RANSAC rejected; the
+Cauchy refinement ends at \cnum{ch07refcauchy}\,mm. The refinement uses all the
+points and not only the inliers of RANSAC: these were chosen by an inaccurate
+pose, which may have rejected good points; the kernel chooses again at each
+iteration.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch07_pnp.pdf}
 \caption{Camera position from 100 known points, 0.5\,px noise (median
-of 20 trials). Left: with outliers; the linear PnP is already broken at
-10\,\%, P3P in RANSAC is not, and the robust refinement divides its error
-by two to six. Right: as the scene flattens, the linear PnP degrades and fails
-on a plane; P3P is unaffected.}
+of 20 trials). Left: with outliers; the linear PnP (orange) is already broken at
+10\,\%, P3P in RANSAC (blue) is not, and the robust refinement (green) divides
+its error by \cnum{ch07gainmin} to \cnum{ch07gainmax}. Right: the heights of the
+points are $|r\,n|$ with $n\sim\Normal(0,1)$; as the scene flattens
+($r\to0$), the linear PnP degrades and fails on a plane; P3P is unaffected. An
+orange point is missing where most trials gave no pose at all (70\,\% of
+outliers, and $r=0$).}
 \label{fig:pnp}
 \end{figure}
 
 \section{A stereo visual odometry}
+\label{sec:stereovo}
 
 \paragraph{The pipeline.} Our stereo VO (\code{vslam.vo.StereoVO}) is
 deliberately minimal:
@@ -240,14 +247,15 @@ images, the right image matched along the epipolar line (a row, after
 rectification), new corners detected where the image has few. Here they
 come from \code{vslam.sim}, which simulates that front-end's output
 geometrically: noisy stereo measurements of the landmarks of a garden,
-tracks that end at random --- after 9 frames in median, sooner on grass
+tracks that end at random --- after \cnum{ch07tracklen} frames in median,
+sooner on grass
 --- and a few wrong measurements (2\,\% on structure, 10\,\% on grass).
 A landmark that is seen again after its track ended gets a new
 identifier: the VO cannot recognise places, it can only follow tracks.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/ch07_vo.pdf}
+\includegraphics[width=\linewidth]{figures/ch07_vo.pdf}
 \caption{The simulated garden (grey: fence, house wall, shed and tree
 trunks; green: points on the lawn) and 60\,m of mowing in five rows at
 5\,cm per frame. Camera 0.8\,m high, pitched down $15^\circ$, stereo
@@ -258,18 +266,18 @@ frame).}
 \end{figure}
 
 \paragraph{What happens.} Both variants follow the rows without a single
-tracking failure, and both drift (\cref{fig:vo}): after 60\,m the RMS
-position error is 32\,cm for the keyframe VO and 11\,cm for the
-frame-to-frame one. That the keyframe version does \emph{worse} deserves
-an explanation, because it contradicts the usual advice. Its map is
-triangulated once, from a 12\,cm baseline, and then used unchanged for
-up to a metre of motion. By \cref{prop:disparity}, with a disparity
-that combines two independent pixel errors ($\sigma_\delta=\sqrt2\times
-0.5$\,px, as in \cref{prop:parallax}) and $f_x=459$\,px, a point 5\,m
-away has a depth error $\sigma_Z=25\times0.71/(459\times0.12)\approx
-0.3$\,m, and every frame localised against it inherits an
-error that grows with the distance from the keyframe and is common to
-all those frames. This error is not zero in the mean: the
+tracking failure, and both drift (\cref{fig:vo}): over the 60\,m the RMS
+position error is \cnum{ch07rmskf}\,cm for the keyframe VO and
+\cnum{ch07rmsff}\,cm for the frame-to-frame one. That the keyframe version does
+\emph{worse} deserves an explanation, because it contradicts the usual advice.
+Its map is triangulated once, from a 12\,cm baseline, and then used unchanged
+until the next keyframe, \cnum{ch07kfstep}\,cm further on average. By
+\cref{prop:disparity}, with a disparity that combines two independent pixel
+errors ($\sigma_\delta=\sqrt2\times 0.5$\,px, as in \cref{prop:parallax}) and
+$f_x=459$\,px, a point 5\,m away has a depth error
+$\sigma_Z=25\times0.71/(459\times0.12)\approx 0.3$\,m, and every frame localised
+against it inherits an error that grows with the distance from the keyframe and
+is common to all those frames. This error is not zero in the mean: the
 estimator takes the stored points for exact, and this wrong model gives a bias
 of second order in the pixel noise. At each step from one keyframe to
 the next, the VO finds a motion about \cnum{ch07short}\,\% too short and turns a
@@ -285,8 +293,8 @@ the map, and partly cancels.
 
 The usual advice is not wrong, though. Let the mower stand still, with
 long-lived tracks (\cref{fig:vodrift}, right): the frame-to-frame VO adds
-a little noise at every frame and drifts by 4\,cm in 20\,s without
-moving, whereas the keyframe VO keeps its map and stays put. A mower
+a little noise at every frame and drifts by \cnum{ch07still}\,cm in 20\,s
+without moving, whereas the keyframe VO keeps its map and stays put. A mower
 stops often --- to turn, to empty its basket, to let someone pass. The
 two experiments together say what the next chapter will do: keep
 keyframes, but stop treating their map points as exact. Refine them with
@@ -463,9 +471,10 @@ whole path hides the unknown scale, but not its drift along the path.
 
 For our keyframe VO on the full run, with another draw of
 the measurement noise than in \cref{fig:vo} (seed 1 instead of 0, which
-is why the first number is not the 32\,cm of that figure): 35\,cm RMS
-error without alignment, 13\,cm ATE after alignment, and an RPE of
-1.8\,\% over 1\,m and 0.9\,\% over 20\,m (notebook, section 7).
+is why the first number is not the \cnum{ch07rmskf}\,cm of that figure):
+\cnum{ch07noalign}\,cm RMS error without alignment, \cnum{ch07ate}\,cm ATE
+after alignment, and an RPE of \cnum{ch07rpeone}\,\% over 1\,m and
+\cnum{ch07rpetwenty}\,\% over 20\,m (notebook, section 7).
 
 \begin{mower}
 One per cent of drift sounds small. At a 0.6\,m cutting width the mower
@@ -477,10 +486,10 @@ rows that go back and forth undo a part of the heading error
 rows. VO alone cannot keep the stripes straight.
 Three things will fix it, and they are the rest of the course:
 \begin{itemize}[nosep]
-\item \emph{local bundle adjustment} (Chapter~8) to stop treating map
+\item \emph{local bundle adjustment} (Chapter~\ref{ch:ba}) to stop treating map
   points as exact and to make keyframes pay off;
-\item \emph{loop closure} (Chapter~10): the mower passes the same fence
-  and the same tree at every row, and recognising them removes most of
+\item \emph{loop closure} (Chapter~\ref{ch:loop}): the mower passes the same
+  fence and the same tree at every row, and recognising them removes most of
   the accumulated error;
 \item \emph{fusion} (Part~IV): the IMU fixes roll and pitch and slows the
   heading drift, the wheels constrain short motions, and RTK-GNSS anchors
@@ -503,7 +512,7 @@ Code & Formula\\
 \code{pnp.p3p}, \code{pnp.pnp\_ransac} & \cref{prop:p3p}, RANSAC\\
 \code{pnp.MonoPoseProblem}, \code{StereoPoseProblem} & \cref{def:mba},
   vectorised\\
-\code{vo.StereoVO} & the pipeline of Section 7.3\\
+\code{vo.StereoVO} & the pipeline of Section~\ref{sec:stereovo}\\
 \code{sim.garden}, \code{boustrophedon}, \code{GardenSim} & the
   simulated garden\\
 \code{metrics.align}, \code{ate}, \code{rpe} & \cref{prop:umeyama},
@@ -526,6 +535,8 @@ simulated garden, the drift law against Monte Carlo, and ATE versus RPE.
 \section*{Further reading and C++ pointers}
 \addcontentsline{toc}{section}{Further reading and C++ pointers}
 
+Hartley and Zisserman, Chapter~7 (the linear and the refined camera matrix) and
+Section~22.1 (its critical configurations);
 D.~Scaramuzza and F.~Fraundorfer, ``Visual odometry'', part I, and
 F.~Fraundorfer and D.~Scaramuzza, part II, \emph{IEEE Robotics and
 Automation Magazine}, 2011--2012 (the tutorial);

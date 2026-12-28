@@ -70,9 +70,9 @@ def pnp_ransac(X: np.ndarray, x: np.ndarray, threshold: float,
                p: float = 0.99, rng: np.random.Generator | None = None
                ) -> RansacResult:
     """P3P inside RANSAC: each sample has four points, three for the
-    solver and the fourth to choose among its solutions. The final model
-    is refitted on the inliers with the DLT (if they are not coplanar) or
-    left to the nonlinear refinement. Threshold in normalised units."""
+    solver and the fourth to choose among its solutions. The model is
+    returned as the best sample gave it: the refit on the inliers is left
+    to the nonlinear refinement. Threshold in normalised units."""
 
     def fit(idx):
         if len(idx) == 4:
