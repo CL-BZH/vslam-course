@@ -88,8 +88,9 @@ class LoopDetector:
         """Descriptor matching, five-point RANSAC, then a two-keyframe
         bundle adjustment started from the five-point pose.
 
-        Between neighbouring lawn rows the shared landmarks are the far
-        ones (the fence across the lawn, the house), which one stereo
+        Between two lawn rows driven in the same direction (every second
+        row) the shared landmarks are mostly the far ones (the fence
+        across the lawn, the house), which one stereo
         keyframe triangulates badly (sigma_Z grows like Z^2, Chapter 3):
         seen from a viewpoint metres away, their reprojection errors reach
         tens of pixels, and PnP against them fails. The inliers are
