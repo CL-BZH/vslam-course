@@ -127,32 +127,36 @@ below $\pi$.
 \end{essex}
 
 \begin{essex}[3]{Closing the loops of the garden}{fig:pgo}
-The 153 keyframes of the keyframe VO on the 60\,m mowing pattern have
-an RMS error of 36.5\,cm. A loop closure is added wherever two
-keyframes at least twenty keyframes apart see at least thirty common
-structure landmarks (at most one for each new keyframe), its relative pose
-measured with 2\,cm and $0.3^\circ$ of noise: 27 loops, mostly between
-neighbouring rows that face the same way. With odometry factors of standard
+The \cnum{ch09nkf} keyframes of the keyframe VO on the 60\,m mowing pattern have
+an RMS error of \cnum{ch09before}\,cm. Loop closures are added between
+keyframes at least twenty keyframes apart that see at least thirty common
+structure landmarks (at most one with an older keyframe for each new one), the
+relative pose measured with 2\,cm and $0.3^\circ$ of noise: \cnum{ch09nloops}
+loops, between rows driven in the same direction (every second row) and at the
+turns. With odometry factors of standard
 deviation 2\,cm and $0.23^\circ$, optimising the pose graph brings the RMS
-error from 36.5\,cm to 3.5\,cm (course, Figure~\bk{fig:pgo}; the same garden is
-shown in Chapter~\bk{ch:loop} of this volume). For the 353 keyframes
-of the VO with local BA (odometry factors of 1\,cm and $0.11^\circ$),
-it goes from 4.2 to 3.0\,cm with 72 loops.
+error to \cnum{ch09after}\,cm (course, Figure~\bk{fig:pgo}; the same garden is
+shown in Chapter~\bk{ch:loop} of this volume). For the \cnum{ch09bankf}
+keyframes of the VO with local BA (odometry factors of 1\,cm and $0.11^\circ$),
+it goes from \cnum{ch09babefore} to \cnum{ch09baafter}\,cm with
+\cnum{ch09banloops} loops.
 \end{essex}
 
 \begin{essex}[2]{How much to trust the odometry}{fig:pgo}
 The keyframe-to-keyframe errors of the VO have an empirical spread of
-0.6\,cm and $0.06^\circ$. Using these as the standard deviations of the
-odometry factors gives a worse result (5.6\,cm) than inflating them by
-three or four (3.5\,cm). Successive odometry errors are correlated,
-because every step has the bias of the VO, which keeps its sign: the
-correlation coefficient of the forward errors is \cnum{ch07corrone} between
-successive steps, and still \cnum{ch07corrthree} between steps three apart.
+\cnum{ch09spreadt}\,cm and $\cnum{ch09spreadr}^\circ$. Using these as the
+standard deviations of the odometry factors gives a worse result
+(\cnum{ch09over}\,cm) than inflating them by three or four
+(\cnum{ch09after}\,cm). Successive odometry errors are not independent of zero
+mean, because every step has the bias of the VO: over 20 steps the errors along
+the optical axis add up to \cnum{ch07sumreal}\,cm (RMS), and not to the
+\cnum{ch07sumindep}\,cm of independent errors with the same spread. Without
+their mean they still have the correlation \cnum{ch07corrone} between successive
+steps and \cnum{ch07corrthree} between steps three apart.
 The factor graph treats them as independent and so
-believes the odometry too strongly. A sum of $n$ errors of standard
+believes the odometry too strongly. A sum of $n$ errors of mean zero, standard
 deviation $s$ and mutual correlation $c$ has the variance
-$ns^2(1+(n-1)c)$: with $c=0.3$ and $n=30$, three times the standard
-deviation of independent errors. Covariances taken from the BA
+$ns^2(1+(n-1)c)$. Covariances taken from the BA
 (Proposition~\bk{prop:bacov}) can be optimistic too; inflating them is a
 common remedy.
 \end{essex}
@@ -160,12 +164,14 @@ common remedy.
 \esssection{Robustness to wrong loops}
 
 \begin{essex}[3]{One wrong loop, and the Cauchy kernel}{sec:pgrobust}
-In the garden pose graph of the box above (27 correct loops, 3.5\,cm),
-a single wrong loop closure entered as a Gaussian factor bends the
-whole trajectory towards it: the RMS error jumps to over a metre. With
+In the garden pose graph of the box above (\cnum{ch09nloops} correct loops,
+\cnum{ch09after}\,cm), a single wrong loop closure entered as a Gaussian factor
+bends the whole trajectory towards it: the RMS error jumps to
+\cnum{ch09lsone}\,m. With
 a Cauchy kernel applied per factor (a loop factor is one block of six
 residuals), twenty wrong loops are absorbed; the price is a slightly
-larger error in the clean case, 4.3 instead of 3.5\,cm, because the
+larger error in the clean case, \cnum{ch09cauchyzero} instead of
+\cnum{ch09after}\,cm, because the
 kernel also takes weight from correct factors, most from those with the
 largest residuals.
 More elaborate relatives: switchable constraints and dynamic covariance
@@ -173,9 +179,10 @@ scaling (a weight per loop, which amounts to a bounded kernel), graduated
 non-convexity.
 \end{essex}
 
-\essfig[0.6\linewidth]{figures/ch09_robust.pdf}{Adding wrong loop
-closures (random pairs of keyframes declared to be within about 30\,cm
-and $3^\circ$ of each other) to the 27 correct ones; median over 10
+\essfig[\linewidth]{figures/ch09_robust.pdf}{Adding wrong loop
+closures (random pairs of keyframes declared to be at the same place, up to
+random offsets of standard deviation 30\,cm and $3^\circ$ on each axis) to the
+\cnum{ch09nloops} correct ones; median over 10
 draws. Least squares is ruined by the first one; the Cauchy kernel
 ignores them (course, Figure~\bk{fig:pgrobust}).}
 
@@ -188,10 +195,10 @@ start with whitened residuals of norm \cnum{ch09loopmin} to
 the true poses), hence with Cauchy weights near zero.
 With the honest odometry model (2\,cm, $0.23^\circ$) the first
 iterations still bend the trajectory towards them, their residuals
-shrink, their weights grow, and the optimisation ends at 4.3\,cm. With
-the overconfident model (0.6\,cm, $0.06^\circ$) the trajectory does not
-bend, the weights stay near zero and the correct loops are discarded
-like wrong ones: the error stays at 28\,cm.
+shrink, their weights grow, and the optimisation ends at
+\cnum{ch09cauchyzero}\,cm. With the overconfident model (0.6\,cm, $0.06^\circ$)
+the trajectory does not bend, the weights stay near zero and the correct loops
+are discarded like wrong ones: the error stays at \cnum{ch09overcauchy}\,cm.
 \end{essex}
 
 \esssection{Marginalisation}
@@ -290,7 +297,7 @@ prior was computed at another estimate. With three neighbours displaced
 differently, nothing is left in general.}
 \end{essthm}
 
-\essfig[0.6\linewidth]{figures/ch09_fej.pdf}{Smallest eigenvalues of
+\essfig[\linewidth]{figures/ch09_fej.pdf}{Smallest eigenvalues of
 the information matrix of an 8-node pose graph with no fixed node (6
 zero eigenvalues: the gauge), and after marginalising node~0 with its
 factors linearised either at the current estimate (the gauge survives)

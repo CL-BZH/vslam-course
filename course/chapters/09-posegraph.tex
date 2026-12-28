@@ -220,48 +220,56 @@ as its heading drift around the loop is well below $\pi$.
 \end{example}
 
 \paragraph{The garden.} We take the keyframes of the Chapter~\ref{ch:vo}
-VO on the 60\,m mowing pattern, with their 36.5\,cm RMS drift (the run
-of \cref{sec:measuredrift}, noise seed~1: 35\,cm over all its frames, 36.5\,cm
-over
-its 153 keyframes), and add a
-loop closure wherever two keyframes at least twenty keyframes apart see
-at least thirty common structure landmarks (at most one for each new keyframe,
-with the most landmarks in common). Recognising such places from
-the images is the subject of Chapter~10; here the simulator tells us,
+VO on the 60\,m mowing pattern, with their \cnum{ch09before}\,cm RMS drift (the
+run of \cref{sec:measuredrift}, noise seed~1: \cnum{ch07noalign}\,cm over all
+its frames, \cnum{ch09before}\,cm over
+its \cnum{ch09nkf} keyframes), and add
+loop closures between keyframes at least twenty keyframes apart that see
+at least thirty common structure landmarks. Each new keyframe is linked to the
+older one with which it shares the most landmarks, unless that one already has
+a loop with an earlier keyframe. Recognising such places from
+the images is the subject of Chapter~\ref{ch:loop}; here the simulator tells us,
 and the relative pose is measured with 2\,cm and $0.3^\circ$ of noise,
 a cautious value for a PnP against a triangulated map. The mowing pattern
-produces 27 such loops, mostly between neighbouring rows that face the
-same way and see the same fence, house and trees. Optimising the pose
-graph brings the RMS error from 36.5\,cm to 3.5\,cm (\cref{fig:pgo}). For
-the keyframes of the VO with local bundle adjustment (353 keyframes,
-odometry factors of 1\,cm and $0.11^\circ$), it goes from 4.2 to
-3.0\,cm with 72 loops.
+produces \cnum{ch09nloops} such loops. Of these, \cnum{ch09looprows} join two
+different rows, always rows driven in the same direction (every second row),
+where the camera sees the same fence, house and trees; \cnum{ch09loopturns}
+involve a turn. Optimising the pose graph brings the RMS error from
+\cnum{ch09before}\,cm to \cnum{ch09after}\,cm (\cref{fig:pgo}). For
+the keyframes of the VO with local bundle adjustment (\cnum{ch09bankf}
+keyframes, odometry factors of 1\,cm and $0.11^\circ$), it goes from
+\cnum{ch09babefore} to \cnum{ch09baafter}\,cm with \cnum{ch09banloops} loops.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/ch09_pgo.pdf}
-\caption{Pose-graph optimisation of the 153 keyframes of the keyframe VO
-of Chapter~\ref{ch:vo} (orange), with 27 loop closures (red, drawn
-between the true positions) and odometry factors of standard deviation
+\includegraphics[width=\linewidth]{figures/ch09_pgo.pdf}
+\caption{Pose-graph optimisation of the \cnum{ch09nkf} keyframes of the keyframe
+VO of Chapter~\ref{ch:vo} (orange), with \cnum{ch09nloops} loop closures (red,
+drawn between the true positions) and odometry factors of standard deviation
 2\,cm and $0.23^\circ$. Green: the optimised keyframes.}
 \label{fig:pgo}
 \end{figure}
 
 \paragraph{How much to trust the odometry.} The information of the
 odometry factors is a modelling choice with real consequences. The VO's
-keyframe-to-keyframe errors have an empirical spread of 0.6\,cm and
-$0.06^\circ$; using these as the factor's standard deviations gives a
-worse result, 5.6\,cm, than inflating them by three or four (3.5\,cm).
-The reason is that successive odometry errors are correlated. Each keyframe
-renews the map, but every step has the bias found in Chapter~\ref{ch:vo},
-which keeps its sign as long as the scene looks the same: the correlation
-coefficient between the forward errors of two successive steps is
-\cnum{ch07corrone}, and it is still \cnum{ch07corrthree} between steps three
-apart. The factor graph treats the errors as independent, and so believes the
-odometry too strongly. If any two of $n$ errors of standard deviation $s$ have
-the correlation $c$, their sum has the variance $ns^2(1+(n-1)c)$ instead of
-$ns^2$: for $c=0.3$ and a row of $n=30$ steps the standard deviation is three
-times larger. Covariances taken from the BA
+keyframe-to-keyframe errors have an empirical spread of \cnum{ch09spreadt}\,cm
+and $\cnum{ch09spreadr}^\circ$; using these as the factor's standard deviations
+gives a worse result, \cnum{ch09over}\,cm, than inflating them by three or four
+(\cnum{ch09after}\,cm).
+The reason is that successive odometry errors are not independent errors of zero
+mean. Each keyframe renews the map, but every step has the bias found in
+Chapter~\ref{ch:vo}. Over 20 successive steps, about one row, the errors along
+the optical axis add up to \cnum{ch07sumreal}\,cm (RMS over the five runs of
+\cref{fig:vodrift}); independent errors of zero mean with the same spread would
+give \cnum{ch07sumindep}\,cm. One part of the excess is the mean of the bias.
+The other part is its slow variation with the scene: when the mean has been
+subtracted, the correlation coefficient between the errors of two successive
+steps is still \cnum{ch07corrone}, and it is \cnum{ch07corrthree} between steps
+three apart. The factor graph treats the errors as independent, and so believes
+the odometry too strongly. If any two of $n$ errors of mean zero and standard
+deviation $s$ have the correlation $c$, their sum has the variance
+$ns^2(1+(n-1)c)$ instead of $ns^2$: for $c=0.3$ and $n=10$, a standard deviation
+$\sqrt{3.7}\approx1.9$ times larger. Covariances taken from the BA
 (\cref{prop:bacov}) can be optimistic too: they rest on the same assumption of
 independent errors, and two successive windows share measurements. Inflating
 them is a common remedy.
@@ -273,31 +281,36 @@ A loop closure is a claim that two images show the same place. On a
 lawn, where fence sections and rows look alike, some of these claims
 will be wrong, and a single wrong loop closure entered as a Gaussian
 factor bends the whole trajectory towards it (\cref{fig:pgrobust}): the
-RMS error jumps from 3.5\,cm to over a metre. The remedies are the
-robust kernels of Chapter~\ref{ch:nls}, applied per factor (a loop
+RMS error jumps from \cnum{ch09after}\,cm to \cnum{ch09lsone}\,m. The remedies
+are the robust kernels of Chapter~\ref{ch:nls}, applied per factor (a loop
 factor is one block of six residuals), and their more elaborate
 relatives: switchable constraints (Sünderhauf and Protzel), which add
 a weight variable per loop; dynamic covariance scaling (Agarwal et
 al.), which computes that weight in closed form from the residual; and
 graduated non-convexity (Yang et al.), which starts from a cost without
 outlier rejection, convex in the residuals, and makes it progressively robust.
-The first two are kernels in disguise: with $\chi^2$ the squared norm
-$\vect{e}\T\Omega\vect{e}$ of a loop and $\Phi>0$ a constant, minimising
-$w^2\chi^2+\Phi(1-w)^2$ over the weight $w$ gives $w=\Phi/(\Phi+\chi^2)$ and the
+The first two are kernels in disguise. Let $\chi^2$ be the squared norm
+$\vect{e}\T\Omega\vect{e}$ of a loop and $\Phi>0$ a constant. A switchable
+constraint replaces $\chi^2$ by $w^2\chi^2+\Phi(1-w)^2$; minimising over the
+weight $w$ gives $w=\Phi/(\Phi+\chi^2)$ and the
 value $\Phi\chi^2/(\Phi+\chi^2)$, which stays below $\Phi$ however wrong the
-loop is. In this experiment a Cauchy kernel
-already absorbs twenty wrong loops; its price is a slightly larger error
-in the clean case, 4.3 instead of 3.5\,cm, because it also takes weight from
+loop is. Dynamic covariance scaling uses twice this weight, cut at $1$:
+$w=\min(1,\,2\Phi/(\Phi+\chi^2))$, so that a loop with $\chi^2\le\Phi$ keeps its
+full weight. In this experiment a Cauchy kernel
+already absorbs twenty wrong loops (\cnum{ch09cauchytwenty}\,cm); its price is a
+slightly larger error in the clean case, \cnum{ch09cauchyzero} instead of
+\cnum{ch09after}\,cm, because it also takes weight from
 correct factors, loops and odometry, most from those with the largest
 residuals.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.8\linewidth]{figures/ch09_robust.pdf}
+\includegraphics[width=\linewidth]{figures/ch09_robust.pdf}
 \caption{Adding wrong loop closures (random pairs of keyframes declared
-to be within about 30\,cm and $3^\circ$ of each other) to the 27 correct
-ones; median over 10 draws. Least squares is ruined by the first one;
-the Cauchy kernel ignores them.}
+to be at the same place, up to random offsets of standard deviation 30\,cm and
+$3^\circ$ on each axis) to the \cnum{ch09nloops} correct
+ones; median over 10 draws. Least squares (orange) is ruined by the first one;
+the Cauchy kernel (green) ignores them. Dotted: the VO without loops.}
 \label{fig:pgrobust}
 \end{figure}
 
@@ -309,13 +322,15 @@ start with whitened residuals of norm \cnum{ch09loopmin} to
 about $\sqrt6\approx2.4$), whatever the odometry model, and so
 with Cauchy weights near zero. With the honest odometry model the first
 iterations still bend the trajectory towards them, their residuals shrink, their
-weights grow, and the optimisation ends at 4.3\,cm. With the
+weights grow, and the optimisation ends at \cnum{ch09cauchyzero}\,cm. With the
 overconfident odometry of the previous section the trajectory does not
 bend, the weights stay near zero and the correct loops are discarded
-like wrong ones: the error stays at 28\,cm (notebook, section~4). A robust
+like wrong ones: the error stays at \cnum{ch09overcauchy}\,cm (notebook,
+section~4). A robust
 kernel needs an honest noise model, a good starting value, or a schedule that
 starts permissive. And it is no substitute for checking loop
-candidates geometrically before they ever enter the graph (Chapter~10).
+candidates geometrically before they ever enter the graph
+(Chapter~\ref{ch:loop}).
 \end{inwords}
 
 \section{Marginalisation}
@@ -463,7 +478,8 @@ not exist and becomes overconfident, and in a filter or sliding window
 this shows up as inconsistency and, eventually, drift in exactly the
 unobservable directions. In an 8-node pose graph (\cref{fig:fej}) the
 6-dimensional gauge shrinks to 2 when the marginal prior was computed at
-an estimate 5\,cm and $3^\circ$ away from the current one: the removed node had
+an estimate that differs from the current one by about 5\,cm and $3^\circ$ on
+each axis: the removed node had
 two neighbours, and this is the case $R\neq I$ of \cref{prop:gaugeleft}. With
 three neighbours displaced differently, nothing is left in general. The
 \emph{first-estimate
@@ -480,13 +496,14 @@ drift.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.8\linewidth]{figures/ch09_fej.pdf}
+\includegraphics[width=\linewidth]{figures/ch09_fej.pdf}
 \caption{Smallest eigenvalues of the information matrix of an 8-node
-pose graph with no fixed node (6 zero eigenvalues: the gauge), and after
+pose graph with no fixed node (grey; 6 zero eigenvalues: the gauge), and after
 marginalising node~0, with its factors linearised either at the current
-estimate (the gauge survives) or at an estimate perturbed by about
-5\,cm and $3^\circ$ on each axis (four spurious eigenvalues appear, in
-agreement with \cref{prop:gaugeleft}).}
+estimate (green; the gauge survives) or at an estimate perturbed by about
+5\,cm and $3^\circ$ on each axis (orange; four spurious eigenvalues appear, in
+agreement with \cref{prop:gaugeleft}). Values below $10^{-18}$ of the largest
+eigenvalue are drawn at $10^{-18}$.}
 \label{fig:fej}
 \end{figure}
 
@@ -512,11 +529,12 @@ For the mower the plan is now complete enough to sketch: the VO with
 local BA runs in real time; every keyframe enters a pose graph; when a
 loop closure is detected (next chapter), the pose graph is re-optimised
 in a background thread with a robust kernel, and the local map is moved
-with it. The mowing pattern helps: every row sees the same fence, house
-and trees as its neighbours, so loops come often and early. And the pose
+with it. The mowing pattern helps: every second row is driven in the same
+direction, past the same fence, house and trees, so loops come often and
+early. And the pose
 graph is also where the satellites will enter: an RTK-GNSS fix is just
 one more factor --- a unary factor on a single pose --- added to the
-same graph in Chapter~14.
+same graph in Chapter~\ref{ch:wheels}.
 \end{mower}
 
 \begin{practice}[\code{vslam/posegraph.py}, \code{vslam/lie.py},
@@ -538,8 +556,9 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-The tests check the $\SE3$ Jacobian and its inverse against finite
-differences, $\ad$ against the commutator, the factor Jacobians, exact
+The tests check the $\SE3$ Jacobian against finite differences and its inverse
+against the Jacobian, $\ad$ against the commutator, the factor Jacobians against
+finite differences, exact
 recovery of a noise-free graph, the 6-dimensional gauge without a fixed
 node, a loop closure removing most of the drift of a biased odometry
 around a square, a Cauchy kernel surviving a wrong loop that ruins least
@@ -561,6 +580,8 @@ covariance scaling'', ICRA 2013; H.~Yang, P.~Antonante, V.~Tzoumas and
 L.~Carlone, ``Graduated non-convexity for robust spatial perception'',
 RA-L 2020; G.~P.~Huang, A.~I.~Mourikis and S.~I.~Roumeliotis, on
 first-estimate Jacobians and observability (ISER 2008, IJRR 2010);
+M.~Li and A.~I.~Mourikis (IJRR 2013) and S.~Leutenegger et al.\ (IJRR 2015)
+for first estimates in a visual--inertial filter and in a sliding window;
 M.~Yannakakis, ``Computing the minimum fill-in is NP-complete'', 1981. In
 C++: GTSAM (\code{BetweenFactor<Pose3>}, \code{ISAM2}), g2o
 (\code{EdgeSE3}), Ceres with a \code{Manifold} for $\SE3$.

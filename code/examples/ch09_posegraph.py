@@ -40,8 +40,8 @@ SIG_T, SIG_R = 0.02, 0.004
 # the font sizes below are the sizes on paper. main() applies them; the
 # notebooks, which import this module, keep their own settings.
 FIG_W = 6.3
-RC = {"font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
-      "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
+RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
+      "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
       "lines.linewidth": 1.2}
 
 
@@ -78,7 +78,30 @@ def optimise(P, edges, kernel=None):
                                      P, kernel=kernel).x
 
 
-def fig_pgo(outdir: Path) -> None:
+def spread(P, G) -> tuple[float, float]:
+    """Standard deviations (m, rad) of the errors between successive
+    keyframes: root mean square over the three axes."""
+    e = np.array([lie.se3_log(lie.se3_inv(lie.se3_inv(a) @ b)
+                              @ lie.se3_inv(p) @ q)
+                  for a, b, p, q in zip(G[:-1], G[1:], P[:-1], P[1:])])
+    v = e.var(axis=0)
+    return np.sqrt(v[:3].mean()), np.sqrt(v[3:].mean())
+
+
+def count_loops(loops, G) -> tuple[int, int]:
+    """Loops between two different straight rows, and loops with at least
+    one keyframe in a turn."""
+    y = np.array([T[1, 3] for T in G])
+    row = np.round((y - 1.0) / 1.5).astype(int)
+    row[np.abs(y - (1.0 + 1.5 * row)) > 0.02] = -1          # in a turn
+    pairs = [(row[ed.i], row[ed.j]) for ed in loops]
+    turns = sum(1 for a, b in pairs if min(a, b) < 0)
+    rows = [(a, b) for a, b in pairs if min(a, b) >= 0 and a != b]
+    assert all((a - b) % 2 == 0 for a, b in rows)   # same direction
+    return len(rows), turns
+
+
+def fig_pgo(outdir: Path, num: Numbers) -> None:
     world, P, G, sets = keyframe_graph()
     loops = pg.covisible_loops(sets, G, np.random.default_rng(0))
     edges = pg.odometry_edges(P, SIG_T, SIG_R) + loops
@@ -86,15 +109,27 @@ def fig_pgo(outdir: Path) -> None:
     # whitened residual norms of the loops before the optimisation
     res, _ = pg.PoseGraphProblem(loops, len(P)).linearize(P)
     start = np.linalg.norm(res.reshape(-1, 6), axis=1)
-    num = Numbers("09", outdir)
     for key, v in [("loopmin", start.min()), ("loopmed", np.median(start)),
                    ("loopmax", start.max())]:
         num.put(key, v, "{:.0f}")
-    num.save()
+    over = pg.odometry_edges(P, 0.006, 0.001) + loops   # overconfident
+    st, sr = spread(P, G)
+    for key, v, fmt in [
+            ("nkf", len(P), "{}"), ("nloops", len(loops), "{}"),
+            ("before", 100 * rms(P, G), "{:.1f}"),
+            ("after", 100 * rms(Q, G), "{:.1f}"),
+            ("spreadt", 100 * st, "{:.1f}"),
+            ("spreadr", np.degrees(sr), "{:.2f}"),
+            ("over", 100 * rms(optimise(P, over), G), "{:.1f}"),
+            ("overcauchy", 100 * rms(optimise(P, over, robust.Cauchy(1.0)),
+                                     G), "{:.0f}")]:
+        num.put(key, v, fmt)
+    rows, turns = count_loops(loops, G)
+    num.put("looprows", rows)
+    num.put("loopturns", turns)
     print("whitened loop residuals at the start: min, median, max",
           np.round([start.min(), np.median(start), start.max()], 2))
-    # printed at 0.85 of the text width
-    fig, ax = plt.subplots(figsize=(0.85 * FIG_W, 4.4))
+    fig, ax = plt.subplots(figsize=(FIG_W, 3.55))
     s = world.points
     ax.scatter(s[~world.grass, 0], s[~world.grass, 1], s=1, color="0.75")
     g = np.array([T[:3, 3] for T in G])
@@ -104,20 +139,22 @@ def fig_pgo(outdir: Path) -> None:
         ax.plot(g[[ed.i, ed.j], 0], g[[ed.i, ed.j], 1], color="tab:red",
                 lw=0.6, alpha=0.6)
     ax.plot([], [], color="tab:red", lw=0.6, label=f"{len(loops)} loop "
-            "closures (between true poses)")
+            "closures\n(between true poses)")
     ax.plot(g[:, 0], g[:, 1], "k", lw=2, label="truth")
     ax.plot(p[:, 0], p[:, 1], ".-", color="tab:orange", ms=3, lw=0.8,
-            label=f"VO keyframes: RMS {100 * rms(P, G):.0f} cm")
+            label=f"VO keyframes:\nRMS {100 * rms(P, G):.1f} cm")
     ax.plot(q[:, 0], q[:, 1], ".-", color="tab:green", ms=3, lw=0.8,
-            label=f"after pose-graph optimisation: RMS {100 * rms(Q, G):.1f}"
-                  " cm")
+            label=f"after optimisation:\nRMS {100 * rms(Q, G):.1f} cm")
     ax.set_aspect("equal")
     ax.set_xlim(-4, 16)
-    ax.set_ylim(-4, 16.5)           # room for the legend above the garden
+    ax.set_ylim(-4, 12.6)
+    ax.set_xticks(range(-4, 17, 2))
+    ax.set_anchor("W")
     ax.set_xlabel("x [m]")
     ax.set_ylabel("y [m]")
-    ax.legend(loc="upper right")
-    fig.tight_layout()
+    ax.legend(loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False,
+              borderaxespad=0.3, labelspacing=0.9)
+    fig.tight_layout(pad=0.2)
     fig.savefig(outdir / "ch09_pgo.pdf")
     print(f"keyframe VO: {len(P)} keyframes, {len(loops)} loops, "
           f"RMS {100 * rms(P, G):.1f} -> {100 * rms(Q, G):.1f} cm")
@@ -126,9 +163,14 @@ def fig_pgo(outdir: Path) -> None:
     Q2 = optimise(P2, pg.odometry_edges(P2, SIG_T / 2, SIG_R / 2) + loops2)
     print(f"VO + local BA: {len(P2)} keyframes, {len(loops2)} loops, "
           f"RMS {100 * rms(P2, G2):.1f} -> {100 * rms(Q2, G2):.1f} cm")
+    for key, v, fmt in [("bankf", len(P2), "{}"),
+                        ("banloops", len(loops2), "{}"),
+                        ("babefore", 100 * rms(P2, G2), "{:.1f}"),
+                        ("baafter", 100 * rms(Q2, G2), "{:.1f}")]:
+        num.put(key, v, fmt)
 
 
-def fig_robust(outdir: Path, trials: int = 10) -> None:
+def fig_robust(outdir: Path, num: Numbers, trials: int = 10) -> None:
     world, P, G, sets = keyframe_graph()
     loops = pg.covisible_loops(sets, G, np.random.default_rng(0))
     odo = pg.odometry_edges(P, SIG_T, SIG_R)
@@ -150,17 +192,23 @@ def fig_robust(outdir: Path, trials: int = 10) -> None:
                 vals[name].append(rms(optimise(P, edges, k), G))
         for k in res:
             res[k].append(np.median(vals[k]))
-    # printed at 0.8 of the text width
-    fig, ax = plt.subplots(figsize=(0.8 * FIG_W, 2.7))
+    ls, cauchy = res["least squares"], res["Cauchy, $k=1$"]
+    print("medians [cm]: least squares", np.round(100 * np.array(ls), 1),
+          "Cauchy", np.round(100 * np.array(cauchy), 1))
+    num.put("lsone", ls[1], "{:.1f}")                       # m
+    num.put("cauchyzero", 100 * cauchy[0], "{:.1f}")        # cm
+    num.put("cauchytwenty", 100 * cauchy[-1], "{:.1f}")
+    fig, ax = plt.subplots(figsize=(FIG_W, 2.7))
     for (name, v), col in zip(res.items(), ["tab:orange", "tab:green"]):
         ax.semilogy(n_false, 100 * np.array(v), "o-", color=col, label=name)
+    ax.set_xticks(n_false)
     ax.axhline(100 * rms(P, G), color="0.5", ls=":", lw=0.8)
     ax.text(4, 100 * rms(P, G) * 1.15, "VO without loops", color="0.4")
     ax.set_xlabel(f"wrong loop closures added (to {len(loops)} correct "
                   "ones)")
     ax.set_ylabel("median RMS error [cm]")
     ax.legend(loc="center right")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.2)
     fig.savefig(outdir / "ch09_robust.pdf")
 
 
@@ -201,8 +249,7 @@ def fej_spectra():
 
 def fig_fej(outdir: Path) -> None:
     full, marg = fej_spectra()
-    # printed at 0.8 of the text width
-    fig, ax = plt.subplots(figsize=(0.8 * FIG_W, 2.9))
+    fig, ax = plt.subplots(figsize=(FIG_W, 2.9))
     k = np.arange(1, 13)
 
     def shown(ev):
@@ -223,8 +270,8 @@ def fig_fej(outdir: Path) -> None:
     ax.set_xlabel("eigenvalue index (smallest first)")
     ax.set_ylabel("eigenvalue / largest")
     ax.set_ylim(1e-19, 1)
-    ax.legend(loc="center right")
-    fig.tight_layout()
+    ax.legend(loc="lower right")
+    fig.tight_layout(pad=0.2)
     fig.savefig(outdir / "ch09_fej.pdf")
     for name, ev in [("full", full)] + list(marg.items()):
         print(f"{name:>12}: zero eigenvalues "
@@ -242,9 +289,12 @@ def main() -> None:
     plt.rcParams.update(RC)
     if not args.skip_fej:
         fig_fej(args.outdir)
-    fig_pgo(args.outdir)
-    fig_robust(args.outdir)
-    print("figures written to", args.outdir)
+    num = Numbers("09", args.outdir)
+    fig_pgo(args.outdir, num)
+    num.save()
+    fig_robust(args.outdir, num)
+    num.save()
+    print("figures and numbers written to", args.outdir)
 
 
 if __name__ == "__main__":
