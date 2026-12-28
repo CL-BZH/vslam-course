@@ -4,7 +4,7 @@ assumptions the posterior of the whole trajectory and map is a product
 of small local factors; with Gaussian noise its maximum is a weighted
 nonlinear least-squares problem whose sparsity is the factor graph.
 Forgetting a variable (filtering) connects all its neighbours, which is
-why visual SLAM keeps the past poses (smoothing). Measurements that only
+why most visual SLAM keeps past poses (smoothing). Measurements that only
 see relative geometry leave a gauge freedom, and the Hessian is then
 singular.}
 
