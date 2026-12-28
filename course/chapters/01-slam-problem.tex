@@ -4,11 +4,11 @@
 A mower drives across the lawn. At each instant it knows two things: what
 its wheels (or IMU) say it did since the last instant, and what its camera
 sees now. It wants two things: where it is, and what the garden looks like.
-Neither can be had without the other. To localise you need a map; to build
+With the camera, each needs the other. To localise you need a map; to build
 a map you need to know where you were when you saw each part of it. SLAM
 solves both jointly. This chapter writes that joint problem down precisely,
 shows that under Gaussian noise it is a nonlinear least-squares problem
-whose structure is a sparse graph, and explains why modern visual SLAM
+whose structure is a sparse graph, and explains why most modern visual SLAM
 \emph{smooths} that graph instead of \emph{filtering} it, as Kalman and
 particle filters do.
 
@@ -38,6 +38,11 @@ treats the geometry of $\SE3$; for now the state space is abstract and,
 where we need to subtract states, we pretend it is a vector space. The
 whole point of Chapter~\ref{ch:rigid} is to make that pretence legitimate.
 
+The set $\mathcal{O}$ is given too: which landmark each observation shows is
+supposed known. Finding it out is the \emph{data association} problem
+(Chapter~\ref{ch:features}). Not seeing a landmark also says something about
+where the robot is; we leave that aside.
+
 \begin{definition}{Motion and observation models}{models}
 A \emph{motion model} and an \emph{observation model} are functions
 \begin{align}
@@ -46,8 +51,9 @@ A \emph{motion model} and an \emph{observation model} are functions
   \z_{kj} &= h(\x_k,\m_j) + \vect{v}_{kj},
   & \vect{v}_{kj} &\sim \Normal(\vect{0},\,R_{kj}),\label{eq:obs}
 \end{align}
-with all noises mutually independent and independent of the initial state
-$\x_0\sim\Normal(\check{\x}_0,P_0)$.
+where $\x_0\sim\Normal(\check{\x}_0,P_0)$, $M$, $U$ and all the noises are
+mutually independent, and the covariances $P_0$, $Q_k$, $R_{kj}$ are symmetric
+positive definite.
 \end{definition}
 
 For a camera, $h$ is ``transform the point into the camera frame, then
@@ -76,12 +82,49 @@ worth naming, because every factorisation below rests on them.
 \end{enumerate}
 \end{definition}
 
-Assumption \ref{A4} holds when the controls are chosen in advance, or
-are measurements (wheel odometry, IMU) whose noise is independent of
-everything else. It can fail for a feedback controller, whose commands
-depend on the estimated poses; we do not consider that case.
+\begin{proposition}{Independent noises give the four assumptions}{indep}
+Under the models of \cref{def:models}, with $p(M)$ flat or factorised,
+\ref{A1}--\ref{A4} hold.
+\end{proposition}
+
+\begin{proof}
+\ref{A3} and the first part of \ref{A4} are the independence of $\x_0$,
+$M$ and $U$. Next, $\x_{0:k-1}$ is a function of $\x_0$, $U$ and
+$\vect{w}_{1:k-1}$. The noise $\vect{w}_k$ is independent of these
+variables and of $M$; thus, given $\x_{0:k-1}$, $M$ and $U$, the state
+$\x_k=f(\x_{k-1},\uu_k)+\vect{w}_k$ has the density of
+$\Normal(f(\x_{k-1},\uu_k),Q_k)$, which depends on $\x_{k-1}$ and $\uu_k$
+only. This is \ref{A1}, and the second part of \ref{A4}. Finally, the
+noises $\vect{v}_{kj}$ are independent of each other and of $(X,M,U)$; so,
+given $X$, $M$ and $U$, the observations are independent, $\z_{kj}$ with the
+density of $\Normal(h(\x_k,\m_j),R_{kj})$: this is \ref{A2}.
+\end{proof}
+
+Two points about the hypotheses need care.
+
+\emph{The landmark prior.} A flat prior is not a probability density. With
+it, the posterior below is a density only if the right-hand side of
+\eqref{eq:posterior} has a finite integral. This fails, for instance, when a
+landmark is seen in one image of one camera only: its distance is then free.
+
+\emph{The controls.} They are independent of $\x_0$ and $M$ when they are
+chosen in advance. When $\uu_k$ is a \emph{measurement} of the displacement
+between two poses (wheel odometry, IMU), \eqref{eq:motion} holds with a noise
+$\vect{w}_k$ independent of $\uu_k$ if the measurement error is independent
+of everything else and nothing is known beforehand about the displacement (a
+flat prior). When something is known, the factor of step $k$ is the
+likelihood $p(\uu_k\mid\x_{k-1},\x_k)$, and what is known about the motion
+is a factor of its own. Finally, when the commands are computed during the
+run from the measurements, as on a mower that steers from its estimated
+pose, \ref{A4} fails, but \cref{prop:feedback} below shows that the
+posterior is the same.
 
 \section{The full posterior and its factorisation}
+
+What the data tell about the unknowns is their conditional distribution given
+the data, the \emph{posterior} $p(X,M\mid U,Z)$. The four assumptions turn
+this distribution, on a space of very large dimension, into a product of simple
+factors.
 
 \begin{proposition}{Factorisation of the SLAM posterior}{factorisation}
 Under \ref{A1}--\ref{A4},
@@ -114,13 +157,41 @@ $p(\x_k\mid\x_{0:k-1},M,U)=p(\x_k\mid\x_{0:k-1},M,\uu_{1:k})$, and then
 pieces gives \eqref{eq:posterior}.
 \end{proof}
 
+\begin{proposition}{Commands computed during the run}{feedback}
+Let $Z_k$ be the observations made at time $k$. Suppose that each command is
+computed from the data already received, $\uu_k=\pi_k(\uu_{1:k-1},
+Z_{0:k-1})$ for some rule $\pi_k$. Suppose \ref{A3}, and that for every $k$
+\begin{align*}
+  p(\x_k\mid\x_{0:k-1},M,\uu_{1:k},Z_{0:k-1})&=p(\x_k\mid\x_{k-1},\uu_k),\\
+  p(Z_k\mid\x_{0:k},M,\uu_{1:k},Z_{0:k-1})
+  &=\prod_{j:(k,j)\in\mathcal{O}}p(\z_{kj}\mid\x_k,\m_j).
+\end{align*}
+Then \eqref{eq:posterior} still holds, $\uu_k$ being the computed command.
+\end{proposition}
+
+\begin{proof}
+Apply the chain rule in the order $(\x_0,M)$, $Z_0$, $\x_1$, $Z_1$, \dots,
+$\x_K$, $Z_K$:
+\[
+  p(X,M,Z)=p(\x_0,M)\,p(Z_0\mid\x_0,M)\prod_{k=1}^K
+  p(\x_k\mid\x_{0:k-1},M,Z_{0:k-1})\,p(Z_k\mid\x_{0:k},M,Z_{0:k-1}).
+\]
+Once $Z_{0:k-1}$ is given, the rules determine $\uu_{1:k}$; adding
+$\uu_{1:k}$ behind the bar therefore changes nothing, and the two hypotheses
+give the factors. With \ref{A3}, $p(X,M,Z)$ is the right-hand side of
+\eqref{eq:posterior}. Since $U$ is a function of $Z$,
+$p(X,M\mid U,Z)=p(X,M\mid Z)=p(X,M,Z)/p(Z)$, and $p(Z)$ does not depend on
+$(X,M)$.
+\end{proof}
+
 \begin{inwords}
 The posterior over \emph{everything} is a product of small local pieces:
 one per odometry step, one per pixel observation, one prior. Each piece
-only ``touches'' the few variables it involves. This locality is the single
-most important structural fact in SLAM: it is what makes problems with
-thousands of poses and hundreds of thousands of points solvable in real
-time.
+only ``touches'' the few variables it involves. This locality is what
+all the solvers of this course live on: it makes problems with thousands of
+poses and hundreds of thousands of points solvable on an ordinary
+computer, where the full matrix of the problem would not even fit in the
+memory.
 \end{inwords}
 
 \section{From MAP to nonlinear least squares}
@@ -132,9 +203,10 @@ Mahalanobis norm.
 
 \begin{proposition}{MAP is weighted nonlinear least squares}{mapnls}
 Under the Gaussian models of \cref{def:models}, a flat landmark prior and
-\ref{A1}--\ref{A4},
+\ref{A1}--\ref{A4}, a point $\btheta^\star$ maximises the posterior
+\eqref{eq:posterior} if and only if it minimises $F$:
 \begin{equation}\label{eq:nls}
-\btheta^\star=\arg\min_{\btheta}\;F(\btheta),\quad
+\btheta^\star\in\arg\min_{\btheta}\;F(\btheta),\quad
 F(\btheta)=\tfrac12\norm{\vect{e}_0}_{P_0}^2
  +\tfrac12\sum_{k=1}^{K}\norm{\vect{e}^{u}_k}_{Q_k}^2
  +\tfrac12\sum_{(k,j)\in\mathcal{O}}\norm{\vect{e}^{z}_{kj}}_{R_{kj}}^2,
@@ -158,8 +230,8 @@ landmark prior contributes a constant. Taking $-\log$ of
 
 \begin{inwords}
 Each residual is ``what the model predicts versus what we measured'', and
-each is divided by how much we trust that measurement. A pixel measured to
-within half a pixel weighs a lot; a wheel odometry step on wet grass
+each is divided by the standard deviation of that measurement. A pixel
+measured to within half a pixel weighs a lot; a wheel odometry step on wet grass
 weighs little. MAP estimation is just ``find the trajectory and map that
 best explain all the evidence, each piece weighted by its reliability''.
 \end{inwords}
@@ -167,8 +239,25 @@ best explain all the evidence, each piece weighted by its reliability''.
 It is convenient to whiten the residuals. If $\Sigma=LL\T$ is a Cholesky
 factorisation, then $\norm{\vect{e}}_\Sigma^2=\norm{L^{-1}\vect{e}}^2$.
 Stacking all whitened residuals into $\vect{r}(\btheta)$ gives the compact
-form $F(\btheta)=\tfrac12\norm{\vect{r}(\btheta)}^2$, which is what every
-solver in Chapter~4 minimises.
+form $F(\btheta)=\tfrac12\norm{\vect{r}(\btheta)}^2$, on which the solvers of
+Chapter~\ref{ch:nls} work.
+
+\emph{What the MAP estimate is, and is not.} It is the highest point of the
+posterior. If $f$ and $h$ are affine and the minimiser of $F$ is unique, the
+posterior is Gaussian; its highest point is then also its mean, and its
+covariance is known exactly (\cref{sec:linear}). In general $f$ and $h$ are
+nonlinear: the posterior is not Gaussian, the MAP estimate differs from the
+posterior mean, $F$ can have several local minima, of which a solver finds
+one, and the covariance computed at the end is an approximation
+(\cref{prop:laplace}).
+
+\emph{Singular covariances.} \Cref{prop:mapnls} divides by $Q_k$, which must
+be invertible. Take a planar robot whose wheels cannot slip sideways, with a
+noise on the distance driven and a noise on the turn: two noises for the three
+coordinates of a pose. To first order the covariance $Q_k$ has rank $2$, and
+the transition has no density. One then either adds a small variance in the
+missing direction (which is also more honest: wheels do slip), or keeps the
+condition as an exact constraint.
 
 \section{Factor graphs}
 
@@ -186,8 +275,8 @@ For Gaussian factors, $\varphi_a(\btheta_a)=
 $-\log\varphi=\sum_a\tfrac12\norm{\vect{e}_a}^2_{\Sigma_a}=F$.
 \end{definition}
 
-\Cref{prop:factorisation} says that the SLAM posterior \emph{is} a factor
-graph, drawn in \cref{fig:fg}.
+\Cref{prop:factorisation} says that the SLAM posterior is represented, up to
+a constant factor, by a factor graph, drawn in \cref{fig:fg}.
 
 \begin{figure}[ht]
 \centering
@@ -229,8 +318,8 @@ per factor).
 
 \begin{proposition}{The factor graph is the sparsity pattern}{sparsity}
 The block $H_{ij}$ can be nonzero only if variables $i$ and $j$ are both
-connected to at least one common factor. In particular $H$ has the
-sparsity pattern of the adjacency matrix of the graph obtained from the
+connected to at least one common factor. In other words, every nonzero block
+of $H$ off the diagonal is an edge of the graph obtained from the
 factor graph by connecting any two variables that share a factor.
 \end{proposition}
 
@@ -251,6 +340,12 @@ handful of poses. So $H$ is overwhelmingly zero, with a very characteristic
 \end{inwords}
 
 \section{Filtering versus smoothing}
+
+The distribution $p(X,M\mid U,Z)$ of the whole trajectory and the map is
+called the \emph{full SLAM} posterior; the distribution $p(\x_K,M\mid U,Z)$
+of the last pose and the map, in which the earlier poses have been integrated
+out, is the \emph{online SLAM} posterior. A smoother works with the first, a
+filter with the second.
 
 A Kalman filter keeps only the current state: at each step it
 \emph{marginalises out} the previous one. EKF-SLAM does the same with the
@@ -308,9 +403,21 @@ $(\Lambda_{ba}\x_a)\T\Lambda_{bb}^{-1}\vect{\eta}_b
 =\x_a\T\Lambda_{ab}\Lambda_{bb}^{-1}\vect{\eta}_b$.
 \end{proof}
 
+In covariance form marginalising costs nothing: the covariance of $\x_a$ is
+the block $\Sigma_{aa}$ of the covariance $\Sigma=\Lambda^{-1}$ of
+$(\x_a,\x_b)$. The two forms agree, $\Sigma_{aa}=(\Lambda')^{-1}$; but
+$\Sigma$ is in general dense when $\Lambda$ is sparse.
+
+For the next result, call a factor graph \emph{linear Gaussian} when its
+factors are Gaussian with affine residuals. The function that it represents
+is then proportional to
+$\exp(-\tfrac12\btheta\T\Lambda\btheta+\vect\eta\T\btheta)$ with $\Lambda=H$,
+the matrix of \cref{prop:sparsity}. A nonlinear problem is brought to this
+form by linearising its residuals at the current estimate.
+
 \begin{proposition}{Marginalisation creates fill-in}{fillin}
-Marginalise a variable $\x_b$ out of a Gaussian factor graph with
-information matrix $\Lambda$, and call \emph{neighbours} of $\x_b$ the
+Marginalise a variable $\x_b$ out of a linear Gaussian factor graph with
+information matrix $\Lambda\succ0$, and call \emph{neighbours} of $\x_b$ the
 variables that share a factor with it. For $i,j\neq b$, the block
 $(i,j)$ of the new information matrix is
 $\Lambda_{ij}-\Lambda_{ib}\Lambda_{bb}^{-1}\Lambda_{bj}$. The correction
@@ -343,18 +450,21 @@ Forgetting a pose does not forget what it saw: its information is pushed
 onto everything it was connected to, and those things now all ``know about
 each other''. In EKF-SLAM, each old pose is forgotten as soon as the next
 one arrives, so the landmark block of the information matrix becomes
-dense and the filter costs $O(N^2)$ per step in the number of landmarks.
+dense. The EKF itself stores the covariance matrix, which is dense as well,
+and every observation changes all its entries: the filter costs $O(N^2)$ per
+step in the number $N$ of landmarks.
 Keeping the past poses (\emph{smoothing}) keeps the graph sparse. This is
-the main argument of Strasdat, Montiel and Davison's ``Visual SLAM: why
-filter?'' (2012, in the References): for the same computation, optimisation
-over many keyframes and many points beats filtering over few. Filters are
-not dead, though: the MSCKF of Chapter~13 is a filter that cleverly avoids
+behind the conclusion of Strasdat, Montiel and Davison's ``Visual SLAM: why
+filter?'' (2012, in the References): in their simulations, optimising over a
+few keyframes with many points gives more accuracy for the same computing
+time than a filter, which can afford fewer points. Filters are
+not dead, though: the MSCKF of Chapter~13 is a filter that avoids
 putting landmarks in its state.
 \end{inwords}
 
 There is a second, subtler cost of filtering. An EKF linearises each
 measurement once, at the estimate available at that moment, and never
-revisits that choice. A smoother re-linearises the whole trajectory at
+revisits that choice. A smoother re-linearises all the poses that it keeps at
 each iteration, so errors made early can be corrected later. On a lawn,
 where the first metres of a run may be poorly constrained, this matters.
 
@@ -368,7 +478,8 @@ Let the unknowns $\btheta$ range over a vector space (the pretence of
 this chapter), and let a group $G$ act on poses and landmarks,
 $\btheta\mapsto g\cdot\btheta$. Suppose every residual
 except the prior is invariant: $\vect{r}_a(g\cdot\btheta_a)=
-\vect{r}_a(\btheta_a)$ for all $g\in G$. Remove the prior on $\x_0$. Then:
+\vect{r}_a(\btheta_a)$ for all $g\in G$. Remove the prior on $\x_0$, and let
+$\vect{r}$ be differentiable. Then:
 \begin{enumerate}[label=(\roman*),nosep]
 \item $F(g\cdot\btheta)=F(\btheta)$ for all $g\in G$. If $\btheta^\star$
   is a minimiser of $F$, so is every $g\cdot\btheta^\star$; the minimiser
@@ -378,7 +489,8 @@ except the prior is invariant: $\vect{r}_a(g\cdot\btheta_a)=
   $g(0)=e$ (the neutral element) such that
   $t\mapsto g(t)\cdot\btheta$ is differentiable at $t=0$. Then
   $\vect{v}=\tfrac{d}{dt}\bigl(g(t)\cdot\btheta\bigr)|_{t=0}$ satisfies
-  $J(\btheta)\vect{v}=0$, hence $H(\btheta)\vect{v}=0$.
+  $J(\btheta)\vect{v}=0$, hence $H(\btheta)\vect{v}=0$: if
+  $\vect{v}\neq\vect0$, then $H(\btheta)$ is singular.
 \end{enumerate}
 \end{proposition}
 
@@ -399,6 +511,16 @@ In the gauge groups of the table below, $g(t)$ is for instance a
 translation by $t\vect{a}$ or a rotation by the angle $t$ about a fixed
 axis.
 
+The hypothesis has to be verified for each kind of residual. What a camera
+sees of a point depends only on the position of the point in the camera frame,
+so its residuals are invariant under every rigid motion of the world. An
+odometry residual is invariant too if it compares the measured displacement
+with the displacement written in the frame of the robot, as in
+Chapter~\ref{ch:posegraph}. The additive form $\x_k-f(\x_{k-1},\uu_k)$, whose
+components are along the axes of the world, is not: a rotation of the world
+turns the residual, and changes its weighted norm unless the weights are the
+same in all directions.
+
 The dimension of the gauge depends on the sensors:
 
 \begin{center}
@@ -414,6 +536,12 @@ Camera + IMU + GNSS & none (GNSS fixes the world frame) & 0\\
 \end{tabular}
 \end{center}
 
+These are the numbers for a scene with enough points and a motion that is rich
+enough; in special cases more directions are lost. With an IMU, for instance,
+a camera that moves along a straight line at constant speed does not fix the
+scale, and with GNSS positions the yaw is fixed only once the robot has moved
+horizontally (\cref{prop:align4}). Chapter~\ref{ch:vio} studies such cases.
+
 The fix is either to add a prior (as in \eqref{eq:nls}), to hold some
 variables constant, or to let the solver's damping handle the null space.
 We return to this in Chapter~8.
@@ -423,8 +551,10 @@ A lawn is close to the worst case for pure vision. (i) The grass is a
 repetitive texture: feature matching produces many wrong correspondences
 (\emph{perceptual aliasing}), so robust estimation (Chapter~5) is
 mandatory. (ii) The ground is nearly a plane, and points on a plane make
-two-view geometry degenerate (Chapter~6). (iii) Monocular scale drifts
-(the 7th gauge dimension is only fixed locally). (iv) Lighting and
+two-view geometry degenerate or ambiguous, depending on the algorithm
+(Chapter~6). (iii) Monocular scale (the 7th gauge dimension) is not only
+unknown, it drifts: each new part of the map takes its scale from the
+previous one, with an error. (iv) Lighting and
 shadows change on the scale of minutes. (v) The grass itself changes
 \emph{because the mower cuts it}. The fusion table above is our way out:
 the IMU fixes roll, pitch and metric scale, wheels constrain short-term
@@ -439,7 +569,8 @@ Before the geometry gets in the way, here is the whole story on a line.
 
 \begin{example}{One-dimensional SLAM}{oned}
 A robot moves along a line. Its positions are $x_k\in\R$, landmarks are
-$m_j\in\R$. Odometry and range-like measurements are linear:
+$m_j\in\R$, each seen at least once. The odometry and the measurements of the
+signed distance from the robot to a landmark are linear:
 \[
 x_k=x_{k-1}+u_k+w_k,\quad w_k\sim\Normal(0,\sigma_u^2),\qquad
 z_{kj}=m_j-x_k+v_{kj},\quad v_{kj}\sim\Normal(0,\sigma_z^2),
@@ -483,23 +614,25 @@ remove the prior row and check numerically that $H\vect{1}=\vect{0}$
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=\linewidth]{figures/ch01_sparsity.pdf}
+\includegraphics[width=0.92\linewidth]{figures/ch01_sparsity.pdf}
 \caption{Left: sparsity of $H=A\T A$ for the 1D problem (poses first,
 then landmarks). Right: the landmark information matrix after
-marginalising every pose --- dense, as predicted.}
+marginalising every pose, in a logarithmic scale: every entry is nonzero, as
+predicted, but decreases fast with the distance between the landmarks.}
 \label{fig:ch1sparsity}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.9\linewidth]{figures/ch01_trajectory.pdf}
+\includegraphics[width=0.8\linewidth]{figures/ch01_trajectory.pdf}
 \caption{Filtered (orange) and smoothed (green) $\pm3\sigma$ bands, and
 the smoothed MAP error. The filtered uncertainty grows while the robot
-meets only new landmarks and shrinks on the way back as it re-observes
-known ones: a one-dimensional loop closure. Away from the two ends the
-smoothed uncertainty depends practically only on the distance from the
-start (the values at steps $k$ and $40-k$ agree to three digits for
-$4\le k\le36$), since every pose benefits from both legs. The last pose
+meets only new landmarks and shrinks, apart from small rises, on the way back
+as it re-observes known ones: a one-dimensional loop closure. Away from the
+two ends the smoothed uncertainty depends practically only on the distance
+from the start (the values at steps $k$ and $40-k$ differ by less than
+$0.5\,\%$ for $4\le k\le36$), since the two poses at one place are tied to the
+same landmarks. The last pose
 ($\sigma=0.108$\,m) is less certain than the first ($\sigma=0.010$\,m),
 which carries the prior.}
 \label{fig:ch1traj}
@@ -517,9 +650,10 @@ which carries the prior.}
 \item\label{ex:1gauge} Remove the prior on $x_0$ in \cref{ex:oned}. Show
   that $\vect{1}=(1,\dots,1)\T$ spans the null space of $H$, provided the
   factor graph is connected. Interpret.
-\item\label{ex:1marg} In \cref{ex:oned}, marginalise $x_k$ only. Using
-  \cref{lem:schur}, write the new factors explicitly and check that they
-  connect $x_{k-1}$, $x_{k+1}$ and all landmarks seen at time $k$.
+\item\label{ex:1marg} In \cref{ex:oned}, marginalise $x_k$ only, for one
+  $k$ with $0<k<K$. Write the new factors explicitly, and check with
+  \cref{lem:schur} that they connect $x_{k-1}$, $x_{k+1}$ and all landmarks
+  seen at time $k$.
 \end{enumerate}
 
 \subsection*{Solutions}
@@ -597,23 +731,56 @@ in place of the scalars.
 $(\dots,-1,\dots,+1,\dots)/\sigma$, with entries summing to zero, so
 $A\vect{1}=\vect{0}$ and $H\vect{1}=\vect{0}$. Conversely, if
 $H\btheta=0$ then $\btheta\T H\btheta=\norm{A\btheta}^2=0$, so every
-factor forces equal values on its two variables; on a connected graph all
-components are equal, and $\btheta\in\operatorname{span}(\vect{1})$.
+factor forces equal values on its two variables; on a connected graph any two
+variables are joined by a chain of factors, so all components are equal, and
+$\btheta\in\operatorname{span}(\vect{1})$.
 Interpretation: translating the whole world along the line changes no
 relative measurement --- the 1D gauge group is $(\R,+)$, of dimension 1.
 
-\textbf{1.3.} Let $L_k$ be the set of landmarks seen at time $k$. The
-blocks of $\Lambda$ touching $x_k$ are $\Lambda_{kk}=2\sigma_u^{-2}+
-|L_k|\sigma_z^{-2}$ (if $0<k<K$), $\Lambda_{k,k\pm1}=-\sigma_u^{-2}$ and
-$\Lambda_{k,j}=-\sigma_z^{-2}$ for $j\in L_k$. The correction
-$\Lambda_{\cdot k}\Lambda_{kk}^{-1}\Lambda_{k\cdot}$ is the outer product
-of the column $\vect{\ell}=\Lambda_{\cdot k}$ with itself divided by
-$\Lambda_{kk}$, and $\vect{\ell}$ is nonzero exactly on
-$\{x_{k-1},x_{k+1}\}\cup L_k$. Hence these variables become pairwise
-connected by one new dense factor of information
-$\vect{\ell}\vect{\ell}\T/\Lambda_{kk}$, subtracted from the original
-blocks. All the entries of $\vect{\ell}$ on that set are nonzero, so
-every product $\ell_i\ell_j/\Lambda_{kk}$ is nonzero: two of these
-variables that shared no factor before ($\Lambda_{ij}=0$), for instance
-$x_{k-1}$ and $x_{k+1}$, are connected afterwards, as
+\textbf{1.3.} Let $L_k$ be the set of landmarks seen at time $k$. Each
+factor that touches $x_k$ says where $x_k$ is, seen from one other variable:
+\[
+  y_-=x_{k-1}+u_k,\qquad y_+=x_{k+1}-u_{k+1},\qquad
+  y_j=m_j-z_{kj}\quad(j\in L_k),
+\]
+with the weights $w_-=w_+=\sigma_u^{-2}$ and $w_j=\sigma_z^{-2}$. Let $i$ run
+over the set $S=\{-,+\}\cup L_k$, and put $W=\sum_iw_i=2\sigma_u^{-2}+
+|L_k|\,\sigma_z^{-2}$. The product of these factors is
+$\exp\bigl(-\tfrac12\sum_iw_i(x_k-y_i)^2\bigr)$.
+
+\emph{Integration.} With $\bar y=\frac1W\sum_iw_iy_i$, completing the square
+gives
+\[
+  \sum_iw_i(x_k-y_i)^2=W(x_k-\bar y)^2+\sum_iw_iy_i^2
+  -\frac1W\Bigl(\sum_iw_iy_i\Bigr)^2 .
+\]
+The integral over $x_k$ of the exponential of the first term does not depend
+on the other variables. The rest is a sum over the pairs:
+\[
+  \sum_{i<j}\frac{w_iw_j}{W}(y_i-y_j)^2
+  =\frac1{2W}\sum_{i,j}w_iw_j(y_i^2+y_j^2-2y_iy_j)
+  =\sum_iw_iy_i^2-\frac1W\Bigl(\sum_iw_iy_i\Bigr)^2 .
+\]
+
+\emph{The new factors.} There is therefore one new factor for each pair of
+elements of $S$, with the residual $y_i-y_j$ and the information $w_iw_j/W$:
+\begin{itemize}[nosep]
+\item between the two poses: $x_{k+1}-x_{k-1}-(u_k+u_{k+1})$, with the
+  information $\sigma_u^{-4}/W$;
+\item between $x_{k-1}$ and $m_j$: $m_j-x_{k-1}-(u_k+z_{kj})$, and between
+  $x_{k+1}$ and $m_j$: $m_j-x_{k+1}-(z_{kj}-u_{k+1})$, with the information
+  $\sigma_u^{-2}\sigma_z^{-2}/W$;
+\item between two landmarks seen at time $k$: $m_i-m_j-(z_{ki}-z_{kj})$, with
+  the information $\sigma_z^{-4}/W$.
+\end{itemize}
+If no landmark is seen at time $k$, $W=2\sigma_u^{-2}$ and the only new factor
+is an odometry step $u_k+u_{k+1}$ of variance $W\sigma_u^4=2\sigma_u^2$: the
+sum of the two steps, as expected.
+
+\emph{Check with \cref{lem:schur}.} In $\Lambda$, $\Lambda_{kk}=W$ and the
+entry between $x_k$ and the variable $i$ is $-w_i$. The entry of the new
+information matrix between two of these variables $i\neq j$ is therefore
+$\Lambda_{ij}-w_iw_j/W$. The new factor of the pair contributes this same term
+$-w_iw_j/W$, which is never zero; hence two variables that shared no factor
+before, for instance $x_{k-1}$ and $x_{k+1}$, are connected afterwards, as
 \cref{prop:fillin} states.

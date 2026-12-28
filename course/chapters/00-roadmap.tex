@@ -5,12 +5,12 @@
 \section*{Why this course, and why this order}
 
 The goal is a robot lawnmower that knows where it is on the lawn and builds
-a map of it. A camera is the cheapest rich sensor we can put on it, so the
+a map of it. A camera is cheap and tells a lot about the scene, so the
 backbone of the course is \emph{visual} SLAM (Simultaneous Localisation And
 Mapping). But a lawn is a notoriously hard scene for vision: the grass is a
 repetitive texture, the light changes with clouds and time of day, shadows
 move, and the few stable features (fences, trees, the house) are often far
-away. Every serious outdoor mower therefore fuses vision with an inertial
+away. In this course the mower therefore fuses vision with an inertial
 measurement unit (IMU), wheel odometry and, when the sky is open, RTK-GNSS.
 The course follows that path: first pure geometry and optimisation, then the
 visual pipeline, then the back-end that makes it globally consistent, and
@@ -145,5 +145,5 @@ benchmarks: TUM RGB-D (indoor, RGB-D), EuRoC MAV (stereo + IMU, ideal for
 Part~IV; the IMU noise values of Chapter~12 are those distributed with
 it) and KITTI (outdoor stereo driving). For the garden, the Rosario
 dataset (stereo, IMU, wheel odometry and RTK-GNSS recorded by a wheeled
-robot in a soybean field) is the closest public analogue to a lawn; the
+robot in a soybean field) is a public data set close to our case; the
 last step is to record sequences on the mower itself.

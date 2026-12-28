@@ -138,7 +138,7 @@ def covisible_loops(landmark_sets: list[set], true_poses: list[np.ndarray],
 def marginalize(H: np.ndarray, b: np.ndarray, keep: np.ndarray,
                 drop: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Marginalise the variables `drop` out of the Gaussian with
-    information H and information vector b (Lemma 1.8):
+    information H and information vector b (Lemma 1.10):
     H' = H_kk - H_kd H_dd^{-1} H_dk,  b' = b_k - H_kd H_dd^{-1} b_d."""
     Hkk = H[np.ix_(keep, keep)]
     Hkd = H[np.ix_(keep, drop)]
