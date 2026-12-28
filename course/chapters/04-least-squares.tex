@@ -175,8 +175,9 @@ It also tells \emph{how} Gauss--Newton fails near a good minimum. If the true
 Hessian $H+S$ is positive definite at $\x^\star$, then
 $-H^{-1/2}SH^{-1/2}\prec I$: all the eigenvalues of $\varphi'(\x^\star)$ are
 below $1$, and $\varrho\ge1$ can only come from an eigenvalue $\le-1$. Along
-its eigenvector the step has the right direction and is too long: the iterate
-jumps to the other side of the minimum, at least as far as it was. A shorter
+its eigenvector the step has the right direction and is too long: to first
+order, the iterate jumps to the other side of the minimum, at least as far as
+it was. A shorter
 step cures this, which is what the damping of the next section provides.
 (Newton's method converges quadratically near every stationary point where
 $H+S$ is invertible and Lipschitz, however large the residuals. But it needs
@@ -194,23 +195,24 @@ multiplied by about $c$ at each step. Moreover
 $F''(0)=H+S=2-2c$, so $x^\star=0$ is a strict local minimum for every
 $c<1$. For $c=-2$ it is a perfectly good minimum, and by
 \cref{thm:gnrate}(iii) Gauss--Newton is repelled from it: started at
-$x_0=0.05$, the iterates $-0.124$, $0.139$, $-0.479$, $0.061$,
-$-0.157,\dots$ alternate in sign and wander at a distance between
-$0.03$ and $0.54$ from $x^\star$ (over the 25 iterations plotted)
-without converging.
+$x_0=0.05$, the iterates $\cnum{ch04iterates},\ \dots$ alternate in sign and
+wander at a distance between $\cnum{ch04gnmin}$ and $\cnum{ch04gnmax}$ from
+$x^\star$ (over the 25 iterations plotted) without converging.
 \Cref{fig:gnrate} shows it, together with Levenberg--Marquardt
 converging on the same problem.
 \end{example}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/ch04_gn_rate.pdf}
+\includegraphics[width=\linewidth]{figures/ch04_gn_rate.pdf}
 \caption{Error $|x_k-x^\star|$ per iteration on \cref{ex:mnt}, from
 $x_0=0.05$. Gauss--Newton converges linearly with ratio $c$ for
 $c=0.1$, $0.5$, $0.9$ (green), does not converge for $c=-2$ (red), and
 is beaten by Newton's method with the exact Hessian (grey, dashed,
 $c=0.5$: quadratic convergence). Levenberg--Marquardt (blue) converges
-for $c=-2$.}
+for $c=-2$, after four rejected steps. The green curves for $c=0.1$ and $0.5$
+stop, and the blue one becomes flat, when the cost no longer changes in double
+precision.}
 \label{fig:gnrate}
 \end{figure}
 
@@ -231,8 +233,8 @@ ratio is squared too.
 
 A descent direction is not a descent \emph{step}: nothing guarantees that
 $F(\x+\vect\delta_{\mathrm{gn}})<F(\x)$, and in the calibration below the
-very first Gauss--Newton step multiplies the cost by twenty before the
-method recovers (\cref{fig:calib}). The squared condition number is why
+very first Gauss--Newton step multiplies the cost by $\cnum{ch04gnjump}$ before
+the method recovers (\cref{fig:calib}). The squared condition number is why
 dense solvers prefer a QR factorisation of $J$ to a Cholesky
 factorisation of $J\T J$: in double precision, a Jacobian with a condition
 number of $10^8$ gives a matrix $J\T J$ that is singular to working accuracy.
@@ -386,9 +388,13 @@ $\lambda=\tau\max_iH_{ii}$ for $D=I$, where $\tau$ is a small number
 ($10^{-3}$ by default in the code). A ratio near 1
 means the model is good and the damping can drop; a negative ratio
 means the step was too ambitious and is retried with more damping. This
-is the algorithm in \code{optim.levenberg\_marquardt}, and in substance
-the one inside Ceres, g2o and GTSAM (which also offer Powell's dog-leg, a
-different way of searching the same trust region).
+is the algorithm in \code{optim.levenberg\_marquardt}. The solvers inside
+Ceres, g2o and GTSAM follow the same scheme and differ in details. Ceres and
+g2o update $\lambda$ by a rule of this form; GTSAM by default multiplies or
+divides $\lambda$ by $10$. Ceres takes $D=\diag(H)$, g2o and by default GTSAM
+$D=I$. Ceres and GTSAM accept a step only if $\gamma$ exceeds a small threshold
+($10^{-3}$ by default). All three also offer Powell's dog-leg, a different way
+of searching the same trust region.
 
 \begin{proposition}{A damped step is accepted in the end}{lmaccept}
 Let $\vect{g}(\x)\neq\vect0$. The gain ratio of the step
@@ -422,18 +428,21 @@ that lowers the cost; the costs $F(\x_k)$ decrease and, being nonnegative,
 converge. It does not follow that $\x_k$ converges to a minimiser. The theorem
 for the trust-region form of the method (Nocedal and Wright, Theorem~10.3)
 assumes that the set $\{F\le F(\x_0)\}$ is bounded, that the $r_i$ have
-Lipschitz derivatives near it, and that a step is accepted only when $\gamma$
-exceeds a fixed positive threshold; its conclusion is that the gradient tends
-to $\vect0$. The limit points are then \emph{stationary points}. A bad start
-can lead to a local minimum that is not the global one, and nothing in the
+Lipschitz derivatives near it, that a step is accepted only when $\gamma$
+exceeds a fixed positive threshold, and that each step decreases the model by at
+least a fixed fraction of what the best step along $-\vect{g}$ in the trust
+region would give (the exact solution does); its conclusion is that the
+gradient tends to $\vect0$. The limit points are then \emph{stationary points}.
+A bad start can lead to a local minimum that is not the global one, and nothing
+in the
 algorithm reports it.
 
 \section{Robust kernels}
 
 A single wrong correspondence with a residual of 100 standard deviations
-contributes $5000$ to $F$, more than a thousand correct ones, and drags
-the solution towards itself. On a lawn, where feature matching produces
-many such errors, plain least squares is useless (\cref{fig:robust}).
+contributes $5000$ to $F$, as much as $5000$ correct pixels ($1$ each on
+average), and drags the solution towards itself. On a lawn, where feature
+matching produces many such errors, plain least squares is useless (\cref{fig:robust}).
 
 \begin{definition}{Robust cost}{robust}
 Partition the residuals into blocks $\vect{r}_i\in\R^{m_i}$ (one per
@@ -550,10 +559,11 @@ point --- in Chapter~\ref{ch:vo} that will come from RANSAC.
 \caption{Left: IRLS weights of three kernels as a function of the
 whitened residual norm. Right: median position error of a camera pose
 refined from 100 correspondences, a growing fraction of which are random
-pixels (20 trials per point, LM from a start close to the true pose). With
-10\,\% of outliers the least-squares error is already near a metre; the error
-of Huber grows slowly, from millimetres to centimetres; that of Cauchy stays
-below a centimetre up to 60\,\% of outliers.}
+pixels (20 trials per point, LM from a start close to the true pose: errors of
+standard deviation $15$\,cm and $0.03$\,rad on each axis). With 10\,\% of
+outliers the least-squares error is already \cnum{ch04lsten}\,m; the error of
+Huber grows slowly, from \cnum{ch04hubernone}\,mm to \cnum{ch04hubersixty}\,cm;
+that of Cauchy is at most \cnum{ch04cauchymax}\,mm up to 60\,\% of outliers.}
 \label{fig:robust}
 \end{figure}
 
@@ -658,8 +668,8 @@ M=\sum_i\vect{b}_i\vect{a}_i\T,
 \]
 so one maximises $\tr(R\T M)$ over $\SO3$, exactly as in the proof of
 \cref{lem:nearestrot}: the minimisers are the rotations nearest to $M$. In
-the notebook, nine LM iterations from a distant start reproduce it to
-$10^{-8}$.
+the notebook, $\cnum{ch04rotiters}$ LM iterations from a start at
+$\cnum{ch04rotstart}^\circ$ from the solution reproduce it to $10^{-8}$.
 
 \begin{proposition}{Uncertainty at the optimum}{laplace}
 Assume the residuals are whitened Gaussian measurement errors (and whitened
@@ -771,9 +781,9 @@ floors the corresponding entry of $D=\diag(H)$ as said after
 \includegraphics[width=\linewidth]{figures/ch04_calibration.pdf}
 \caption{Calibration of the wide-angle camera of \cref{fig:distortion}
 from 20 views with 0.3\,px noise. Left: whitened cost per iteration;
-Gauss--Newton's first step overshoots badly but it still converges in 8
-iterations, LM in 14; both stop at $F\approx\frac12(m-n)$ with
-$n=8+6N_v$. Right:
+Gauss--Newton's first step overshoots badly but it still converges in
+\cnum{ch04gniters} iterations, LM in \cnum{ch04lmiters}; both stop at
+$2F/(m-n)=\cnum{ch04costratio}$ with $n=8+6N_v$. Right:
 reprojection residuals before refinement (Zhang, distortion ignored) and
 after, where they are pure noise.}
 \label{fig:calib}
@@ -807,13 +817,17 @@ kernels' weights against $\rho'$, robustness to 30\,\% outliers, and a
 full calibration whose errors are checked against the Laplace standard
 deviations and whose final cost against $\frac12(m-n)$.
 
-The notebook prints LM's damping and gain ratio at each iteration,
-compares the Laplace standard deviations of the calibration with a Monte
-Carlo over 30 noise draws (they agree within $10\,\%$ for the focal
-lengths, the principal point and the tangential coefficients, and within
-$30\,\%$ for $k_1$ and $k_2$, where the Monte Carlo values are larger; with 30
-draws the sampling error is about $13\,\%$), and shows how the final Cauchy
-weights separate the inliers.
+The notebook prints LM's damping and gain ratio at each iteration, and shows how
+the final Cauchy weights separate the inliers. It also compares the Laplace
+standard deviations of the calibration with a Monte Carlo over 30 noise draws.
+They agree within $\cnum{ch04mcmain}\,\%$ for the focal lengths, the principal
+point and the tangential coefficients; for $k_1$ and $k_2$ the Monte Carlo
+values are larger by $\cnum{ch04mckone}\,\%$ and $\cnum{ch04mcktwo}\,\%$. This
+is chance: a standard deviation estimated from 30 draws has itself a relative
+error of about $1/\sqrt{60}=13\,\%$, and the errors of $k_1$ and $k_2$ go
+together (their correlation is $\cnum{ch04corrkk}$). With 300 draws (option
+\code{-{}-draws 300} of the script) all eight agree within
+$\cnum{ch04mcmany}\,\%$.
 \end{practice}
 
 \begin{mower}
@@ -895,12 +909,14 @@ residuals are affine, or a hypothesis from RANSAC avoids this.
 \cref{lem:schur}, the information on the first unknowns after marginalising the
 additional one is their old information minus a positive semidefinite term. The
 standard deviations of $k_1$ and $k_2$ can therefore only increase. Here they
-increase a lot. Over a moderate field of view, $r^2$, $r^4$ and $r^6$ are
+increase a lot: for the 20 views of the practical, where the corners are seen
+at $r\le\cnum{ch04rmax}$, they are multiplied by $\cnum{ch04freekone}$ and
+$\cnum{ch04freektwo}$. Over a moderate field of view, $r^2$, $r^4$ and $r^6$ are
 nearly linearly dependent functions of the corner positions, so the
 columns of $J$ for $k_1,k_2,k_3$ are nearly collinear and $H$ is close to
 singular in that direction. By \cref{prop:laplace} the covariance
 $H^{-1}$ is then very large along it: the three coefficients
-individually get huge standard deviations and strong correlations, even
+individually get large standard deviations and strong correlations, even
 though the distortion \emph{function} they describe is well determined
 where the board was seen. Fixing $k_3$ removes the near-singular
 direction; this is why calibration tools let you hold it fixed (OpenCV's

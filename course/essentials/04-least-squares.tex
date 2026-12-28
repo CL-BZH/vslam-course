@@ -110,12 +110,12 @@ and $S(0)=r_2(0)\,r_2''(0)=-2c$, so $\varphi'(0)=-S(0)/H(0)=c$: close to
 $x^\star$ the Gauss--Newton error is multiplied by about $c$ at each
 step. Since $F''(0)=H+S=2-2c$, $x^\star$ is a strict local minimum for
 every $c<1$. For $c=-2$ it is a good minimum that repels Gauss--Newton
-(Theorem~\bk{thm:gnrate}(iii)): from $x_0=0.05$ the iterates $-0.124$,
-$0.139$, $-0.479$, $0.061$, $-0.157,\dots$ alternate in sign without
+(Theorem~\bk{thm:gnrate}(iii)): from $x_0=0.05$ the iterates
+$\cnum{ch04iterates},\ \dots$ alternate in sign without
 converging, while Levenberg--Marquardt converges.
 \end{essex}
 
-\essfig[0.6\linewidth]{figures/ch04_gn_rate.pdf}{Error $|x_k-x^\star|$
+\essfig[\linewidth]{figures/ch04_gn_rate.pdf}{Error $|x_k-x^\star|$
 per iteration on Example~\bk{ex:mnt}, from $x_0=0.05$ (course,
 Figure~\bk{fig:gnrate}). Gauss--Newton converges linearly with the
 ratio $c$ for $c=0.1$, $0.5$, $0.9$ (green) and does not converge for
@@ -215,8 +215,9 @@ compares the actual decrease with the predicted one.
         $\nu\leftarrow2\nu$, and solve again.
 \end{steps}
 A ratio near $1$ means that the model is good and the damping can drop;
-a negative ratio means that the step was too ambitious. This is, in
-substance, the algorithm inside Ceres, g2o and GTSAM.
+a negative ratio means that the step was too ambitious. Ceres, g2o and GTSAM
+follow the same scheme, with other choices of $D$, of the update of $\lambda$
+and of the acceptance threshold.
 \end{essmethod}
 
 \begin{essthm}[2]{A damped step is accepted in the end}{prop:lmaccept}
@@ -291,13 +292,14 @@ much. (Proof: $\rho'$ is nonincreasing, so $\rho(s)-\rho(t)\le\rho'(t)(s-t)$.)
 \end{steps}
 \end{essmethod}
 
-\essfig[0.85\linewidth]{figures/ch04_robust.pdf}{Left: IRLS weights of
+\essfig[\linewidth]{figures/ch04_robust.pdf}{Left: IRLS weights of
 three kernels as a function of the whitened residual norm. Right:
 median position error of a camera pose refined from 100
 correspondences, a growing fraction of which are random pixels (20
 trials per point, LM from a start close to the true pose). With 10\,\% of
-outliers the least-squares error is already near a metre; the error of Huber
-grows slowly; that of Cauchy stays below a centimetre up to 60\,\% of outliers
+outliers the least-squares error is already \cnum{ch04lsten}\,m; the error of
+Huber grows slowly, to \cnum{ch04hubersixty}\,cm; that of Cauchy is at most
+\cnum{ch04cauchymax}\,mm up to 60\,\% of outliers
 (course, Figure~\bk{fig:robust}).}
 
 \esssection{On manifolds}
@@ -385,16 +387,16 @@ starts at zero, and LM does the rest on the manifold
 $n=8+6N_v$ unknowns.
 
 For the wide-angle camera of the course, 20 views and $0.3$\,px of
-noise: the first Gauss--Newton step multiplies the cost by twenty, but
-Gauss--Newton still converges in 8 iterations, LM in 14; both stop at
-$F\approx\tfrac12(m-n)$, and the residuals, systematic before the
+noise: the first Gauss--Newton step multiplies the cost by
+$\cnum{ch04gnjump}$, but Gauss--Newton still converges in \cnum{ch04gniters}
+iterations, LM in \cnum{ch04lmiters}; both stop at
+$2F/(m-n)=\cnum{ch04costratio}$, and the residuals, systematic before the
 refinement, are pure noise after it. The Laplace standard deviations
-agree with a Monte Carlo over 30 noise draws within $10\,\%$ for the
-focal lengths, the principal point and the tangential coefficients, and
-within $30\,\%$ for $k_1$ and $k_2$.
+of the eight intrinsic parameters agree with a Monte Carlo over 300 noise draws
+within $\cnum{ch04mcmany}\,\%$.
 \end{essex}
 
-\essfig[0.85\linewidth]{figures/ch04_calibration.pdf}{Calibration of
+\essfig[\linewidth]{figures/ch04_calibration.pdf}{Calibration of
 the wide-angle camera from 20 views with $0.3$\,px of noise (course,
 Figure~\bk{fig:calib}). Left: whitened cost per iteration of
 Gauss--Newton and LM. Right: reprojection residuals before the
@@ -410,8 +412,8 @@ refinement (Zhang's linear step, distortion ignored) and after.}
         solvers prefer a QR factorisation of $J$; SLAM back-ends form
         $J\T J$ anyway, for its sparsity.
   \item One wrong correspondence with a residual of 100 standard
-        deviations contributes $5000$ to $F$, more than a thousand
-        correct ones: wrap every visual residual in a robust kernel.
+        deviations contributes $5000$ to $F$, as much as $5000$ correct
+        pixels: wrap every visual residual in a robust kernel.
   \item The Cauchy cost is not convex: it needs a decent starting
         point (the Huber kernel first, or a hypothesis from RANSAC).
         The threshold $k$ counts standard deviations: it means nothing if
@@ -419,7 +421,7 @@ refinement (Zhang's linear step, distortion ignored) and after.}
   \item With a gauge freedom $H$ is singular: fix the gauge before
         inverting, and invert $H$, not the damped $H+\lambda D$.
   \item Nearly collinear columns of $J$ (the coefficients
-        $k_1,k_2,k_3$ over a moderate field of view) give huge
+        $k_1,k_2,k_3$ over a moderate field of view) give large
         individual standard deviations: hold $k_3$ at zero, unless the
         lens is strongly distorted.
   \item Check $2F/(m-n)$, on the inliers, after every optimisation: it
