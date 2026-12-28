@@ -1087,10 +1087,9 @@ Code & Formula\\
 a few minutes and computes the numbers quoted with them.
 
 \code{pnp.p3p} calls OpenCV's P3P solver. (On the perfectly symmetric sample of
-\cref{ex:p3phand} this solver fails and returns no valid number; if the images
-are moved by one millionth it finds the four solutions.) The tests check
-exact linear
-PnP and its rank deficiency on a plane,
+\cref{ex:p3phand} this solver fails, and \code{p3p} returns an empty list; if the
+images are moved by one millionth it finds the four solutions.) The tests check
+exact linear PnP and its rank deficiency on a plane, these four solutions,
 that P3P contains the truth and works on a plane, robust PnP with 40\,\%
 outliers, the vectorised pose Jacobians against finite differences, the
 similarity alignment, a zero RPE for identical trajectories, the

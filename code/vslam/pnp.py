@@ -45,12 +45,16 @@ def pnp_dlt(X: np.ndarray, x: np.ndarray) -> np.ndarray | None:
 
 def p3p(X: np.ndarray, x: np.ndarray) -> list[np.ndarray]:
     """All poses T_cw from exactly three correspondences (up to four),
-    using OpenCV's P3P solver on normalised coordinates."""
+    using OpenCV's P3P solver on normalised coordinates. The solver can
+    fail on a perfectly symmetric sample and return NaN: such a pose is
+    left out."""
     n, rvecs, tvecs = cv2.solveP3P(X.astype(np.float64),
                                    x.astype(np.float64), np.eye(3), None,
                                    flags=cv2.SOLVEPNP_P3P)
     out = []
     for rv, tv in zip(rvecs or [], tvecs or []):
+        if not (np.isfinite(rv).all() and np.isfinite(tv).all()):
+            continue
         R, _ = cv2.Rodrigues(rv)
         out.append(lie.make_T(R, tv.ravel()))
     return out

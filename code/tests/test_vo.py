@@ -45,6 +45,21 @@ def test_p3p_contains_the_truth():
     assert min(pose_err(lie.se3_inv(T), T_wc) for T in sols) < 1e-6
 
 
+def test_p3p_on_an_equilateral_triangle():
+    # the camera on the axis of the triangle: four solutions; the solver
+    # may fail on the exact data, but never returns NaN
+    X = np.array([[-0.5, np.sqrt(3) / 2, 0.0], [-0.5, -np.sqrt(3) / 2, 0.0],
+                  [1.0, 0.0, 0.0]])
+    x = X[:, :2] / 2.0
+    assert all(np.isfinite(T).all() for T in pnp.p3p(X, x))
+    sols = pnp.p3p(X, x + 1e-6 * np.array([[1, 0], [0, 2], [-1, 1]]))
+    centres = [lie.se3_inv(T)[:3, 3] for T in sols]
+    c = 0.7 * np.sqrt(3)
+    for want in ([0, 0, -2], [1.4, 0, -0.8], [-0.7, c, -0.8],
+                 [-0.7, -c, -0.8]):
+        assert min(np.linalg.norm(p - want) for p in centres) < 0.01
+
+
 def test_p3p_works_on_a_plane():
     T_wc, X, x = scene(n=4, planar=True)
     res = pnp.pnp_ransac(X, x, 1e-6, rng=np.random.default_rng(0))
