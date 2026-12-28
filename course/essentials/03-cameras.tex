@@ -97,6 +97,26 @@ one unknown for all the points together, the distance between the two places
 known distance, a motion sensor or an object of known size fixes it.}
 \end{essthm}
 
+\begin{essex}[2]{A flower, from the lawn to the pixel and back}{ex:flowerpix}
+A camera $1$\,m above the lawn looks horizontally; $f_x=f_y=300$, principal
+point $(320,240)$, no skew. A flower on the ground, $1.5$\,m ahead, is at
+$\vect{q}=(0,1,1.5)$ in the camera frame. Then $\vect{x}=(0,\,0.667)$ and
+$\vect{u}=(320,\,300\times0.667+240)=(320,440)$.
+\begin{tight}
+  \item \emph{Back.} $K^{-1}(320,440,1)\T=(0,0.667,1)$: a direction. The point
+        $(0,2,3)$ has the same pixel. Knowing that the point is on the ground
+        ($Y=1$) gives $Z=1/0.667=1.5$.
+  \item \emph{Vanishing point.} The edges of a mown strip, $X=\pm0.5$ and $Y=1$,
+        have the pixels $(320\pm150/Z,\,240+300/Z)$ and meet at $(320,240)$ when
+        $Z\to\infty$: this pixel is the image of their common direction
+        $(0,0,1)$ (Example~\bk{ex:vanish}).
+  \item \emph{Motion} (Proposition~\bk{prop:projjac}). One centimetre forward
+        moves the pixel by $1.3$\,px downwards, a turn of $1^\circ$ to the left
+        by $5.2$\,px to the right. For a point ten times farther on the same
+        ray the numbers are $0.13$ and $5.2$ (Example~\bk{ex:flowerjac}).
+\end{tight}
+\end{essex}
+
 \esssection{Lens distortion}
 
 \begin{essdef}[2]{Radial--tangential distortion}{def:distortion}
@@ -221,6 +241,23 @@ This matrix is invertible, so that it defines a homography, if and only if
 the camera centre is not in the plane of the board.
 \end{essthm}
 
+\begin{essex}[2]{The lawn, a wall and a fence}{ex:groundH}
+For the camera of Example~\bk{ex:flowerpix}, the lawn is a board with the axes
+``right'' and ``forward'': $\vect{r}_1=(1,0,0)$, $\vect{r}_2=(0,0,1)$,
+$\vect{t}=(0,1,0)$, and
+\[
+  H=\begin{pmatrix}300&320&0\\0&240&300\\0&1&0\end{pmatrix}:\qquad
+  (X,Y)\mapsto\bigl(320+300X/Y,\ 240+300/Y\bigr).
+\]
+Its inverse turns a pixel below the horizon $v=240$ into a point of the lawn,
+$Y=300/(v-240)$, $X=(u-320)Y/300$. The vanishing point $(320,240)$ is the
+second column of $H$, the image of the direction $(0,1,0)$. If $K$ is unknown,
+with zero skew, the lawn and a vertical fence parallel to the optical axis
+determine it by Zhang's constraints (Theorem~\bk{thm:zhang}); the lawn and a
+wall parallel to
+the image do not (Example~\bk{ex:twoplanes}).
+\end{essex}
+
 \begin{essthm}[3]{Direct linear transform (DLT)}{prop:dlt}
 Let $\vect{h}\in\R^9$ stack the rows of a $3\times3$ matrix $H$. A
 correspondence $\vect{p}=(X,Y,1)\T\mapsto(u,v)$ with
@@ -248,7 +285,9 @@ $N=4$ and three distinct points are on a line, $A$ has rank at most $7$.
 \end{essthm}
 
 \begin{essmethod}[2]{Hartley's normalisation}{prop:dlt}
-The DLT minimises an \emph{algebraic} error that depends on the
+The DLT minimises an \emph{algebraic} error: for each point, the distance in
+pixels between $\vect{u}$ and the prediction of $H$, multiplied by the third
+coordinate of $H\vect{p}$, which changes from point to point. It depends on the
 coordinate system, and pixel coordinates in the hundreds next to the
 constant $1$ make $A$ badly conditioned. Always:
 \begin{steps}
@@ -300,9 +339,10 @@ board in the camera frame.
         $n_xn_y'+n_yn_x'\neq0$.
 \end{tight}
 \esswords{orientations count, not images: parallel boards give the same
-information. In (iii) a board parallel to the image plane, $(0,0,1)$, is no
-help with any other one; one board tilted to the side and one tilted forwards
-are enough.}
+information. In (iii), draw the normals in the image as arrows $(n_x,n_y)$: two
+boards are not enough when one of them has no arrow (parallel to the image) or
+when the lines of the two arrows are mirror images of each other in the $x$
+axis. One board tilted to the side and one tilted forwards are enough.}
 \end{essthm}
 
 \begin{essthm}[1]{Recovering $K$ from $B$}{prop:kfromb}

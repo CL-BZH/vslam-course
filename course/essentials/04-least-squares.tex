@@ -56,6 +56,27 @@ $\x$:
 It is Newton's method with $S$ dropped from the Hessian.
 \end{essmethod}
 
+\begin{essex}[2]{One Gauss--Newton step by hand}{ex:gnstep}
+Three posts stand at $\vect{a}_1=(0,0)$, $\vect{a}_2=(6,0)$ and
+$\vect{a}_3=(3,0)$; the distances of the mower to them are measured as $5.0$,
+$3.6$ and $3.2$\,m, with $\sigma=0.1$\,m. The residuals are
+$r_i=(\norm{\x-\vect{a}_i}-z_i)/\sigma$, and the rows of $\sigma J$ are the unit
+vectors from the posts to the mower. From $\x=(3,4)$,
+\[
+  \vect{r}=\begin{pmatrix}0\\14\\8\end{pmatrix},\quad
+  \sigma J=\begin{pmatrix}0.6&0.8\\-0.6&0.8\\0&1\end{pmatrix},\quad
+  H=\begin{pmatrix}72&0\\0&228\end{pmatrix},\quad
+  \vect{g}=\begin{pmatrix}-84\\192\end{pmatrix},\quad
+  \vect\delta_{\mathrm{gn}}=\begin{pmatrix}1.167\\-0.842\end{pmatrix}.
+\]
+The cost falls from $130$ to $4.1$; the model, in which each circle around a
+post
+is replaced by a straight line, promised $0.16$. Two more steps give
+$(4.010,3.014)$. There $H^{-1}$ gives the standard deviations $0.10$ and
+$0.07$\,m (Proposition~\bk{prop:laplace}). A start at $(3,-1)$ leads to the
+mirror image $(4.010,-3.014)$, with the same cost.
+\end{essex}
+
 \begin{essthm}[2]{Local behaviour of Gauss--Newton}{thm:gnrate}
 Let $\x^\star$ be a stationary point of $F$ (Definition~\bk{def:nls})
 with $H(\x^\star)\succ0$, and
@@ -215,8 +236,11 @@ compares the actual decrease with the predicted one.
         $\nu\leftarrow2\nu$, and solve again.
 \end{steps}
 A ratio near $1$ means that the model is good and the damping can drop;
-a negative ratio means that the step was too ambitious. Ceres, g2o and GTSAM
-follow the same scheme, with other choices of $D$, of the update of $\lambda$
+a negative ratio means that the step was too ambitious. The factor of an
+accepted step is $\frac13$ for $\gamma$ near $1$, exactly $1$ for
+$\gamma=\frac12$, and near $2$ for $\gamma$ just above $0$
+(Example~\bk{ex:lmhand}). Ceres, g2o and GTSAM follow the same scheme, with
+other choices of $D$, of the update of $\lambda$
 and of the acceptance threshold.
 \end{essmethod}
 
@@ -291,6 +315,27 @@ much. (Proof: $\rho'$ is nonincreasing, so $\rho(s)-\rho(t)\le\rho'(t)(s-t)$.)
   \item Recompute the weights and repeat.
 \end{steps}
 \end{essmethod}
+
+\begin{essex}[2]{One wrong distance among five}{ex:irls}
+A distance $x$ is measured five times, $\sigma=0.1$\,m: $5.0$, $5.1$, $4.9$,
+$5.0$ and $8.0$ (wrong). The mean is $5.6$. Reweighting from the mean, with
+$k=2$,
+gives
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& start & 1 & 2 & 3 & limit\\
+\midrule
+Huber & $5.600$ & $5.182$ & $5.064$ & $5.050$ & $5.050$\\
+Cauchy & $5.600$ & $5.064$ & $5.015$ & $5.006$ & $5.004$\\
+\bottomrule
+\end{tabular}
+\end{center}
+With Huber the outlier keeps the influence $k$, whatever its distance: the four
+good residuals balance it when $(4x-20)/0.1=2$. With Cauchy its weight is
+$0.004$. But the Cauchy cost has a second local minimum at $7.94$, where an
+iteration started at $8$ ends.
+\end{essex}
 
 \essfig[\linewidth]{figures/ch04_robust.pdf}{Left: IRLS weights of
 three kernels as a function of the whitened residual norm. Right:
