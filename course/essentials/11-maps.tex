@@ -138,13 +138,13 @@ With $c=10$\,cm, $f_xb=55$\,px\,m and $\sigma_\delta=0.3$\,px,
 $Z_{\max}=\sqrt{0.1\times55/0.3}=4.3$\,m; the mapping code uses 4\,m.
 At 4\,m the ray descends only $h_c/Z=0.2$ per metre and the height
 error is 1.7\,cm. The simulation agrees (course,
-Figure~\bk{fig:range11}): with the true poses, 92\,\% of the lawn is
-found with a range of 2\,m and 98\,\% with 4\,m; beyond, no more lawn
-is found, while the cells wrongly marked as obstacles go from 424 at
-4\,m to 1304 at 12\,m. With $\sigma_\delta=0.5$\,px the range falls to
-3.3\,m; with a baseline of 30\,cm ($f_xb=138$\,px\,m) it grows to
-6.8\,m, like $\sqrt b$, at the price of the near field: very close
-objects are then seen by one camera only (\exr{ex:11range}).
+Figure~\bk{fig:range11}): with the true poses, \cnum{ch11lawn2m}\,\% of the
+lawn is found with a range of 2\,m and \cnum{ch11lawn4m}\,\% with 4\,m; beyond,
+no more lawn is found, while the cells wrongly marked as obstacles go from
+\cnum{ch11false4m} at 4\,m to \cnum{ch11false12m} at 12\,m. With
+$\sigma_\delta=0.5$\,px the range falls to 3.3\,m; with a baseline of 30\,cm
+($f_xb=138$\,px\,m) it grows to 6.8\,m, like $\sqrt b$, at the price of the near
+field: very close objects are then seen by one camera only (\exr{ex:11range}).
 \end{essex}
 
 \esssection{The ground and the height of things}
@@ -188,9 +188,10 @@ keyframe}{fig:frame11}
 \end{steps}
 The plane is fitted per keyframe because the world's $z=0$ is not the
 ground of a real, sloping lawn. Its normal is hardly more accurate than the
-gravity direction of the odometry (off by $0.7^\circ$ on average in the run,
-tilted by the gravel, the paving and the foot of the fence;
-$0.2^\circ$ where only lawn is in view), but it is the ground under the
+gravity direction of the odometry (off by $\cnum{ch11plane}^\circ$ on average in
+the run, tilted by the gravel, the paving and the foot of the fence;
+$\cnum{ch11planepure}^\circ$ where at least 98\,\% of the inliers are on the
+lawn), but it is the ground under the
 mower.
 \end{essmethod}
 
@@ -286,17 +287,18 @@ $\exp(-3.2)\approx4\,\%$, and twenty less than $0.2\,\%$.}
 
 \begin{essex}[3]{Three sets of poses, one set of
 observations}{fig:maps11}
-The same observations of the 153 keyframes are fused with three sets of
-poses. With the true poses, 98\,\% of the lawn is found mowable and no
-cell is wrongly mowable (a cell inside the fence that is an obstacle or
-not lawn in truth, but classified mowable). With the poses of the visual
-odometry, whose error is \cnum{ch09before}\,cm RMS, the observations of
-successive rows no longer agree: 316 cells of not-lawn and 33 cells of obstacle
-become mowable. With the poses of the pose graph (4.4\,cm RMS), 96.5\,\%
-of the lawn is found and again no cell is wrongly mowable.
+The same observations of the \cnum{ch11nkf} keyframes are fused with three sets
+of poses. With the true poses, \cnum{ch11gtlawn}\,\% of the lawn is found
+mowable and no cell is wrongly mowable (a cell inside the fence that is an
+obstacle or not lawn in truth, but classified mowable). With the poses of the
+visual odometry, whose error is \cnum{ch09before}\,cm RMS, the observations of
+successive rows no longer agree: \cnum{ch11vonotlawn} cells of not-lawn and
+\cnum{ch11voobst} cells of obstacle become mowable. With the poses of the pose
+graph (\cnum{ch11pgrms}\,cm RMS), \cnum{ch11pglawn}\,\% of the lawn is found and
+again no cell is wrongly mowable.
 \end{essex}
 
-\essfig[0.52\linewidth]{figures/ch11_maps}{Mowing maps (cells of
+\essfig[\linewidth]{figures/ch11_maps}{Mowing maps (cells of
 10\,cm; green mowable, dark obstacle, beige not lawn, white unknown):
 the truth, and the maps fused from the same keyframe observations with
 the true poses, the poses of the visual odometry and those of the pose
@@ -321,8 +323,9 @@ true one.
 \end{tight}
 \esswords{with independent Gaussian sideways errors of standard deviation
 $\sigma$, an overlap of $1.64\sqrt2\,\sigma$ leaves no gap at a given place
-with probability 95\,\%: 10\,cm for the $4.4$\,cm of the pose graph, 85\,cm
-for the visual odometry.}
+with probability 95\,\%: \cnum{ch11pgoverlap}\,cm for the
+\cnum{ch11pgrms}\,cm of the pose graph, \cnum{ch11vooverlap}\,cm for the visual
+odometry.}
 \end{essthm}
 
 \begin{essmethod}[2]{Coarsening for the planner}{fig:plan11}
@@ -336,10 +339,12 @@ for the visual odometry.}
         one character per cell: \code{L} lawn, \code{S} the start,
         \code{+} blocked.
 \end{steps}
-From the map of the pose graph, 77 cells are mowable against 83 in
-truth, none wrongly; the six cells lost lie along the edges of the lawn
+From the map of the pose graph, \cnum{ch11cells} cells are mowable against
+\cnum{ch11celltrue} in truth, none wrongly; the \cnum{ch11celllost} cells lost
+lie along the edges of the lawn
 and miss the 90\,\% rule. The spanning-tree coverage planner covers the
-77 cells in 83 moves, with 7 revisits. The edge left uncut is the job of
+\cnum{ch11cells} cells in \cnum{ch11steps} moves, with \cnum{ch11revisits}
+revisits. The edge left uncut is the job of
 a second, finer pass along the boundary.
 \end{essmethod}
 

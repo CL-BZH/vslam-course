@@ -6,7 +6,8 @@ log-odds grid with three sets of keyframe poses (ground truth, VO, and
 the pose graph corrected by the loops of Chapter 10), and exports a
 blade-sized grid for the Lawnmower coverage planners.
 
-Produces in course/figures:
+Produces in course/figures, with the numbers that the chapter quotes
+(numbers-ch11.tex):
 
   ch11_frame.pdf   one keyframe: labels, depth, points and ground plane
   ch11_maps.pdf    the fused map with each set of poses, against truth
@@ -34,14 +35,15 @@ from vslam import lie, loop, maps, optim, posegraph as pg  # noqa: E402
 from vslam import robust, scene, sim  # noqa: E402
 from ch10_loops import train_vocabulary, garden_keyframes, rms  # noqa
 from ch10_loops import SIG_T, SIG_R  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 SIGMA_D = 0.3          # dense stereo disparity noise [px]
-# Figures are drawn at the size at which they are printed (the text is
-# 6.3 in wide), so that their lettering is read at its nominal size.
+# The figures are drawn at the printed width (16 cm text width), so that
+# the font sizes below are the sizes on paper. main() applies them; the
+# notebooks, which import this module, keep their own settings.
 TEXTWIDTH = 6.3
-plt.rcParams.update({"font.size": 8, "axes.titlesize": 8,
-                     "axes.labelsize": 8, "legend.fontsize": 7,
-                     "xtick.labelsize": 7, "ytick.labelsize": 7})
+RC = {"font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
+      "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8}
 CMAP = ListedColormap(["#6abf4b", "#303030", "#d9c89e", "#ffffff"])
 SPEC = maps.GridSpec()
 EXTENT = (SPEC.x0, SPEC.x1, SPEC.y0, SPEC.y1)
@@ -106,6 +108,44 @@ def corrected_poses(stereo, kfr, desc, P):
                                      kernel=robust.Cauchy(1.0)).x
 
 
+def plane_numbers(num, stereo, frames, P, G) -> None:
+    """Section 11.3: the gravity direction of the VO, the normal of the
+    fitted planes, and the two fits of Exercise 11.5 on the same inliers."""
+
+    def angle(a, b):
+        return np.degrees(np.arccos(np.clip(a @ b, -1, 1)))
+
+    fb = stereo.cam.fx * stereo.baseline
+    up = [T[2, :3] for T in G]               # the vertical, camera frame
+    tilt = np.array([angle(T[2, :3], u) for T, u in zip(P, up)])
+    num.put("tilt", tilt.mean(), "{:.1f}")
+    num.put("tiltmax", tilt.max(), "{:.1f}")
+    num.put("lift", 400 * np.tan(np.radians(tilt.mean())), "{:.0f}")
+    num.put("liftmax", 400 * np.tan(np.radians(tilt.max())), "{:.0f}")
+    err, lawn, high, tls, disp = [], [], [], [], []
+    for (f, q, _, plane, ok), T, u in zip(frames, P, up):
+        lab = f.label[ok]
+        inl = (np.abs(plane.height(q)) < 0.05) & (q[:, 2] < 6)
+        err.append(angle(plane.n, u))
+        lawn.append(np.mean(lab[inl] == scene.L["lawn"]))
+        tls.append(angle(maps.fit_plane_tls(q[inl]).n, u))
+        r = q[inl] / q[inl][:, 2:]           # delta = a^T r
+        a = np.linalg.lstsq(r, fb / q[inl][:, 2], rcond=None)[0]
+        disp.append(angle(-a / np.linalg.norm(a), u))
+        ground = (np.isin(lab, [scene.L[k] for k in scene.GROUND])
+                  & (q[:, 2] < 4))
+        z = q[ground] @ T[2, :3] + T[2, 3]   # height in the VO's world
+        high.append(np.mean(z >= 0.15))
+    err, pure = np.array(err), np.array(lawn) >= 0.98
+    num.put("voshare", 100 * max(high), "{:.1f}")
+    num.put("plane", err.mean(), "{:.1f}")
+    num.put("npure", pure.sum())
+    num.put("planepure", err[pure].mean(), "{:.1f}")
+    num.put("planeother", err[~pure].mean(), "{:.1f}")
+    num.put("fittls", np.mean(tls), "{:.2f}")
+    num.put("fitdisp", np.mean(disp), "{:.2f}")
+
+
 def draw(ax, cls, title):
     ax.imshow(cls, origin="lower", cmap=CMAP, vmin=0, vmax=3,
               extent=EXTENT, interpolation="nearest")
@@ -121,6 +161,8 @@ def main() -> None:
                     / "course" / "figures")
     out = ap.parse_args().outdir
     out.mkdir(parents=True, exist_ok=True)
+    plt.rcParams.update(RC)
+    num = Numbers("11", out)
 
     garden = scene.Garden()
     truth = garden.truth_grid(EXTENT, SPEC.res)
@@ -131,10 +173,12 @@ def main() -> None:
     k = 37
     clouds, frames = keyframe_clouds(garden, S.stereo, G, rng,
                                      keep_frames=True)
+    num.put("nkf", len(G))
+    plane_numbers(num, S.stereo, frames, P, G)
     f, q, grass, plane, ok = frames[k]
     cam = S.stereo.cam
     H, W = len(np.unique(f.uv[:, 1])), len(np.unique(f.uv[:, 0]))
-    fig = plt.figure(figsize=(TEXTWIDTH, 4.7))
+    fig = plt.figure(figsize=(TEXTWIDTH, 4.7), layout="constrained")
     gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.15])
     ax = [fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1]),
           fig.add_subplot(gs[1, :])]
@@ -163,36 +207,48 @@ def main() -> None:
                   label="obstacle (0.15 m $\\leq h \\leq$ 1.5 m)")
     ax[2].axhline(0.15, color="k", lw=0.6, ls="--")
     ax[2].axvline(4.0, color="k", lw=0.6, ls=":")
-    ax[2].text(4.1, 1.2, "max. range", fontsize=7)
-    ax[2].text(0.1, 0.19, "0.15 m", fontsize=7)
+    ax[2].text(4.1, 1.2, "max. range", fontsize=8)
+    ax[2].text(0.1, 0.19, "0.15 m", fontsize=8)
     ax[2].set_xlim(0, 8)
     ax[2].set_xlabel("depth Z [m]")
-    ax[2].set_ylabel("height above the fitted plane [m]")
-    ax[2].set_ylim(-0.3, 1.6)
-    ax[2].legend(markerscale=5, loc="upper left")
-    fig.tight_layout()
+    ax[2].set_ylabel("height above the plane [m]")
+    ax[2].set_ylim(-0.3, 1.95)
+    ax[2].legend(markerscale=5, loc="upper left", ncols=2)
     fig.savefig(out / "ch11_frame.pdf")
 
     # ---------------------------------------------------- poses
     Q = corrected_poses(S.stereo, kfr, desc, P)
-    fig, axes = plt.subplots(2, 2, figsize=(TEXTWIDTH, 5.4),
+    fig, axes = plt.subplots(2, 2, figsize=(TEXTWIDTH, 5.7),
                              layout="constrained")
     draw(axes[0, 0], truth, "truth")
-    for a, (poses, name) in zip(axes.ravel()[1:],
-                                [(G, "true poses"), (P, "VO poses"),
-                                 (Q, "pose graph with loops")]):
+    for a, (poses, name, key) in zip(
+            axes.ravel()[1:], [(G, "true poses", "gt"), (P, "VO poses", "vo"),
+                               (Q, "pose graph with loops", "pg")]):
         cls = maps.fuse(SPEC, poses, clouds).classes()
         s = scores(cls, truth)
         a_err = 100 * rms(poses, G)
+        num.put(key + "rms", a_err, "{:.1f}")
+        num.put(key + "lawn", 100 * s["lawn found"], "{:.1f}")
+        num.put(key + "obst", s["obstacle -> mowable"])
+        num.put(key + "notlawn", s["not lawn -> mowable"])
+        # a gap between two rows with probability 5 %: normal quantile
+        # 1.645, two independent sideways errors of a_err
+        if key != "gt":
+            num.put(key + "diff", np.sqrt(2) * a_err, "{:.1f}")
+            num.put(key + "overlap", 1.645 * np.sqrt(2) * a_err, "{:.0f}")
         draw(a, cls, f"{name} (RMS {a_err:.1f} cm):\nlawn found "
              f"{100 * s['lawn found']:.0f} %, wrongly mowable "
              f"{s['obstacle -> mowable'] + s['not lawn -> mowable']}")
         print(f"{name:22s} pose RMS {a_err:5.1f} cm  {s}")
     handles = [plt.Rectangle((0, 0), 1, 1, fc=CMAP(i), ec="0.5", lw=0.4)
                for i in range(4)]
-    axes[0, 0].legend(handles, ["mowable lawn", "obstacle",
-                                "drivable, not lawn", "unknown"],
-                      fontsize=6, loc="lower left", framealpha=0.9)
+    for a in axes[0]:
+        a.set_xlabel("")
+    for a in axes[:, 1]:
+        a.set_ylabel("")
+    fig.legend(handles, ["mowable lawn", "obstacle", "drivable, not lawn",
+                         "unknown"], ncols=4, loc="outside lower center",
+               frameon=False)
     fig.savefig(out / "ch11_maps.pdf")
 
     # ---------------------------------------------------- range
@@ -207,8 +263,12 @@ def main() -> None:
         res.append((s["lawn found"], s["obstacle -> mowable"]
                     + s["not lawn -> mowable"], fat))
         print(f"max range {r:4.1f} m: {s}")
+        if r in (2.0, 4.0, 12.0):
+            num.put(f"lawn{r:.0f}m", 100 * s["lawn found"], "{:.0f}")
+            num.put(f"false{r:.0f}m", fat)
     res = np.array(res)
-    fig, ax = plt.subplots(figsize=(0.72 * TEXTWIDTH, 2.5))
+    num.put("rangewrong", int(res[:, 1].max()))
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH, 2.6))
     ax.plot(ranges, 100 * res[:, 0], "o-", color="tab:green",
             label="lawn found mowable [%]")
     ax.set_xlabel("maximum mapping range [m]")
@@ -222,7 +282,7 @@ def main() -> None:
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2, l1 + l2, loc="center right")
-    fig.tight_layout()
+    fig.tight_layout(pad=0.2)
     fig.savefig(out / "ch11_range.pdf")
 
     # ---------------------------------------------------- planner grid
@@ -235,7 +295,17 @@ def main() -> None:
     print(text)
     print(f"planner cells: {mow.sum()} mowable (truth {mow_true.sum()}), "
           f"{np.sum(mow & ~mow_true)} wrongly mowable")
-    fig, ax = plt.subplots(figsize=(0.62 * TEXTWIDTH, 3.1))
+    # mowable fine cells of each planner cell that is lost
+    fine = (cls == maps.MOWABLE).reshape(mow.shape[0], factor, mow.shape[1],
+                                         factor).sum(axis=(1, 3))
+    lost = fine[mow_true & ~mow]
+    print("mowable fine cells of the cells lost:", np.sort(lost))
+    for key, v in [("cells", mow.sum()), ("celltrue", mow_true.sum()),
+                   ("cellwrong", np.sum(mow & ~mow_true)),
+                   ("celllost", len(lost)), ("finemin", lost.min()),
+                   ("finemax", lost.max())]:
+        num.put(key, v)
+    fig, ax = plt.subplots(figsize=(TEXTWIDTH, 3.1))
     x0, y0 = SPEC.x0, SPEC.y0
     Hc, Wc = mow.shape
     ax.imshow(np.where(mow, 0, 1), origin="lower", cmap=CMAP, vmin=0,
@@ -250,21 +320,31 @@ def main() -> None:
         px = x0 + (cols - 1) + 0.5
         py = y0 + (Hc - rows) + 0.5
         ax.plot(px, py, "-", color="tab:blue", lw=1.2,
-                label=f"STC coverage path: {r.metrics.as_dict()}")
-        ax.plot(px[0], py[0], "o", color="tab:blue")
-        print("STC:", r.metrics.as_dict())
-        ax.set_title("planner grid (1 m cells) and the STC path\n"
-                     "of the Lawnmower package")
+                label="path of the spanning-tree\ncoverage planner (STC)")
+        ax.plot(px[0], py[0], "o", color="tab:blue", label="start")
+        m = r.metrics.as_dict()
+        print("STC:", m)
+        num.put("steps", m["steps"])
+        num.put("revisits", m["revisits"])
+        num.put("covered", m["coverage_%"], "{:.0f}")
     except ImportError:
-        ax.set_title("planner grid (1 m cells)")
+        print("Lawnmower not installed: no path")
     ax.set_xticks(np.arange(x0, x0 + Wc + 1, 1), minor=True)
     ax.set_yticks(np.arange(y0, y0 + Hc + 1, 1), minor=True)
     ax.grid(which="minor", color="w", lw=0.4)
     ax.set_xlabel("x [m]")
     ax.set_ylabel("y [m]")
-    fig.tight_layout()
+    ax.set_anchor("W")
+    h, names = ax.get_legend_handles_labels()
+    boxes = [plt.Rectangle((0, 0), 1, 1, fc=CMAP(i), alpha=0.85)
+             for i in range(2)]
+    ax.legend(boxes + h, ["mowable cell (1 m)", "blocked cell"] + names,
+              loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False,
+              labelspacing=0.9)
+    fig.tight_layout(pad=0.2)
     fig.savefig(out / "ch11_plan.pdf")
-    print("figures written to", out)
+    num.save()
+    print("figures and numbers written to", out)
 
 
 if __name__ == "__main__":

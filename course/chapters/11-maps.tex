@@ -121,12 +121,14 @@ away still carry information, but they smear obstacles over several cells.
 
 To classify a point as ground or obstacle we need its height above the
 ground. The world frame offers one ($z$), but only through the pose:
-the VO's estimate of the gravity direction is off by about $1^\circ$
-in our run (up to $1.4^\circ$), which moves a point 4\,m away by
-7--10\,cm in height. Added to the 8\,cm of the grass, this can just exceed
+the VO's estimate of the gravity direction is off by
+$\cnum{ch11tilt}^\circ$ on average in our run (up to
+$\cnum{ch11tiltmax}^\circ$), which moves a point 4\,m away by
+\cnum{ch11lift}\,cm in height (up to \cnum{ch11liftmax}\,cm). Added to the
+8\,cm of the grass, this can just exceed
 the obstacle threshold of 15\,cm used below; on our flat simulated lawn it
-seldom does, for less than 1\,\% of the ground points of any keyframe. On a
-real lawn, which slopes and bumps, the
+seldom does, for at most \cnum{ch11voshare}\,\% of the ground points of a
+keyframe. On a real lawn, which slopes and bumps, the
 plane $z=0$ is not the ground at all. Each keyframe therefore fits its
 own ground plane to its own points. This supposes that the ground is nearly
 flat over the few metres that one keyframe maps.
@@ -184,13 +186,14 @@ on the inliers by \cref{prop:tlsplane}. The fitted plane runs over the
 grass a few centimetres above the soil, which is what we want: heights
 are measured from the surface the mower drives on. Its normal is hardly
 more accurate than the VO's gravity direction: on our run it is off by
-$0.7^\circ$ on average. Where only lawn is in view the error is
-$0.2^\circ$. Elsewhere the band of inliers also takes in points that are not
-on the lawn: gravel and paving, on average 4\,cm lower than the
-tops of the grass, and the foot of the fence; they tilt the plane. (The band
-is moreover the same at 1\,m and at 6\,m, Exercise~\ref{ex:11thr}.) The
-advantage of the fitted plane is that it is the ground under the
-mower, on any slope within the $10^\circ$. Each point within
+$\cnum{ch11plane}^\circ$ on average. In the \cnum{ch11npure} keyframes where
+at least 98\,\% of the inliers are on the lawn the error is
+$\cnum{ch11planepure}^\circ$. Elsewhere ($\cnum{ch11planeother}^\circ$) the
+band of inliers also takes in points that are not on the lawn: gravel and
+paving, on average 4\,cm lower than the tops of the grass, and the foot of the
+fence; they tilt the plane. (The band is moreover the same at 1\,m and at 6\,m,
+Exercise~\ref{ex:11thr}.) The advantage of the fitted plane is that it is the
+ground under the mower, on any slope within the $10^\circ$. Each point within
 the maximum range then gets a height $h=\vect{n}\T\vect{q}-d$ and a
 kind (\cref{fig:frame11}):
 \begin{itemize}[nosep]
@@ -213,9 +216,9 @@ grass from gravel and paving fairly well in daylight.
 \includegraphics[width=\linewidth]{figures/ch11_frame.pdf}
 \caption{One keyframe of the garden run. Top left: the surfaces (sky
 light blue, lawn green, gravel border beige, patio grey, fence light
-brown, the young tree dark brown). Top right: the stereo depth. Bottom:
-heights of the points above the fitted ground plane, ground points in
-green and obstacle points in red; the dashed line is the 15\,cm
+brown, the young tree and another one behind the fence dark brown). Top right:
+the stereo depth. Bottom: heights of the points above the fitted ground plane,
+ground points in green and obstacle points in red; the dashed line is the 15\,cm
 threshold and the dotted line the maximum range. The young tree, between
 3.2 and 3.8\,m, and the fence beyond are obstacles. The scattered red
 points past 4\,m are the fence, seen obliquely.}
@@ -374,15 +377,17 @@ mowable.}
 \label{fig:maps11}
 \end{figure}
 
-\Cref{fig:maps11} shows the map fused from the 153 keyframes of the
-garden run. With the true poses, 98\,\% of the lawn is found mowable,
+\Cref{fig:maps11} shows the map fused from the \cnum{ch11nkf} keyframes of
+the garden run. With the true poses, \cnum{ch11gtlawn}\,\% of the lawn is
+found mowable,
 and no cell is wrongly mowable. With
 the VO poses, whose error is \cnum{ch09before}\,cm RMS, the observations of
 successive rows no longer agree. The patio and the gravel border bleed
-into the lawn, 316 cells of not-lawn and 33 cells of obstacle become
-mowable, and the flower bed and tree are smeared. With the poses of the
-pose graph (4.4\,cm RMS), the map is nearly as good as with the truth:
-96.5\,\% of the lawn found, and again no cell wrongly mowable.
+into the lawn, \cnum{ch11vonotlawn} cells of not-lawn and \cnum{ch11voobst}
+cells of obstacle become mowable, and the flower bed and tree are smeared. With
+the poses of the pose graph (\cnum{ch11pgrms}\,cm RMS), the map is nearly as
+good as with the truth: \cnum{ch11pglawn}\,\% of the lawn found, and again no
+cell wrongly mowable.
 
 A correct map is still not enough on its own: the planner must also
 keep a margin around obstacles, and an overlap between the rows. The robot
@@ -426,12 +431,13 @@ The set of~(i), the obstacles grown by the shape of the robot, is a
 \emph{Minkowski sum}; the positions outside it are the free part of the
 \emph{configuration space}. Position errors have no strict bound $e$; one
 takes a few standard deviations. For the rows, suppose the sideways errors
-independent and Gaussian, with the standard deviation $4.4$\,cm (all the
-error of the pose graph counted as sideways). Then $e_2-e_1$ has the standard
-deviation $\sqrt2\cdot4.4=6.2$\,cm, and an overlap of $1.64\cdot6.2=10$\,cm
-leaves no gap at a given place with probability $95\,\%$. With the
-\cnum{ch09before}\,cm of the VO it would take 85\,cm, most of the width of a
-1\,m blade.
+independent and Gaussian, with the standard deviation \cnum{ch11pgrms}\,cm (all
+the error of the pose graph counted as sideways). Then $e_2-e_1$ has the
+standard deviation $\sqrt2\cdot\cnum{ch11pgrms}=\cnum{ch11pgdiff}$\,cm, and an
+overlap of $1.64\cdot\cnum{ch11pgdiff}\approx\cnum{ch11pgoverlap}$\,cm leaves no
+gap at a given place with probability $95\,\%$. With the \cnum{ch09before}\,cm
+of the VO it would take \cnum{ch11vooverlap}\,cm, most of the width of a 1\,m
+blade.
 
 For a planner whose cell is the
 blade footprint, the growth of the obstacles is partly built in: a coarse cell
@@ -442,19 +448,21 @@ position takes it outside: the margin for these has to be added.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.72\linewidth]{figures/ch11_range.pdf}
+\includegraphics[width=\linewidth]{figures/ch11_range.pdf}
 \caption{Map quality with the true poses, as the maximum mapping range
 varies. Beyond about 4\,m the lawn found no longer increases, while
 obstacles keep growing, smeared by the horizontal depth error
-\eqref{eq:grounderr}. At every range, at most one cell is wrongly
-mowable.}
+\eqref{eq:grounderr}. At every range, at most \cnum{ch11rangewrong} cell is
+wrongly mowable.}
 \label{fig:range11}
 \end{figure}
 
 \Cref{fig:range11} agrees with \eqref{eq:maxrange}. Up to 4\,m, a longer
-range finds more lawn (92\,\% at 2\,m, 98\,\% at 4\,m). Beyond it, the
+range finds more lawn (\cnum{ch11lawn2m}\,\% at 2\,m, \cnum{ch11lawn4m}\,\%
+at 4\,m). Beyond it, the
 lawn found stays flat or decreases slightly, while the cells wrongly
-marked as obstacles go from 424 at 4\,m to 1304 at 12\,m: obstacles
+marked as obstacles go from \cnum{ch11false4m} at 4\,m to
+\cnum{ch11false12m} at 12\,m: obstacles
 swell, as $\sigma_\parallel$ grows like $Z^2$. The mapping code uses
 4\,m, close to the 4.3\,m of \eqref{eq:maxrange}.
 
@@ -470,22 +478,24 @@ mowable and none is an obstacle; unknown cells count against it.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.62\linewidth]{figures/ch11_plan.pdf}
+\includegraphics[width=\linewidth]{figures/ch11_plan.pdf}
 \caption{The planner grid (1\,m cells) from the map of the pose graph,
 and the path of the spanning-tree coverage planner of the Lawnmower
 package, started at the dot near $(1.5,1.5)$.}
 \label{fig:plan11}
 \end{figure}
 
-From the map of the pose graph, 77 cells are mowable, against 83 in
-truth, and none of them wrongly. The six cells lost are along the
-edges of the lawn. All six are entirely lawn in truth, but in the fused
+From the map of the pose graph, \cnum{ch11cells} cells are mowable, against
+\cnum{ch11celltrue} in truth, and none of them wrongly. The
+\cnum{ch11celllost} cells lost are along the
+edges of the lawn. All of them are entirely lawn in truth, but in the fused
 map a strip one fine cell wide (10\,cm) of gravel border, or of cells
-never observed in a corner, falls inside them: between 64 and 89 of
-their 100 fine cells are mowable, and they miss the 90\,\% rule by one
-fine cell or more.
+never observed in a corner, falls inside them: between \cnum{ch11finemin} and
+\cnum{ch11finemax} of their 100 fine cells are mowable, and they miss the 90\,\%
+rule by one fine cell or more.
 The spanning-tree coverage planner (STC) of the Lawnmower package covers
-all 77 in 83 moves, with 7 revisits (\cref{fig:plan11}). A lawn edge
+all \cnum{ch11cells} in \cnum{ch11steps} moves, with \cnum{ch11revisits}
+revisits (\cref{fig:plan11}). A lawn edge
 that the conservative planner grid leaves uncut is the job of a second,
 finer pass along the boundary, the way a person mows the edge after the
 rows.
@@ -595,7 +605,7 @@ standard deviations of the grass surface: a threshold $\tau(Z)=
 \tau_0+k\sigma_h(Z)$ with $\tau_0$ for the grass (a few centimetres)
 and $\sigma_h=h_cZ\sigma_\delta/(f_xb)$. With $h_c=0.8$\,m,
 $\sigma_\delta=0.3$\,px, $f_xb=55$\,px\,m and $k=3$: $3\sigma_h=1.3$\,cm
-at 1\,m and $7.8$\,cm at 6\,m. A constant 5\,cm is generous near the
+at 1\,m and $7.9$\,cm at 6\,m. A constant 5\,cm is generous near the
 mower and too tight far away, which is one reason the fit uses only
 points within 6\,m.
 
@@ -634,4 +644,5 @@ total least squares plane minimises the heights $\vect{n}\T\vect{q}_i-d$
 instead, with equal weights, although their standard deviation
 $\sigma_h$ grows like $Z$ (\cref{prop:grounderr}). Neither knows that some
 points are not on the lawn: on our run, with the same inliers, the normals
-are off by $0.64^\circ$ and $0.72^\circ$ on average.
+are off by $\cnum{ch11fitdisp}^\circ$ (disparities) and
+$\cnum{ch11fittls}^\circ$ (heights) on average.
