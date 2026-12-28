@@ -3,8 +3,8 @@
 
 The previous chapters built the pieces one at a time. This one puts them
 together into the system a robotic mower would run, and asks the
-questions that decide whether it can be trusted on a real lawn. How
-accurate is it, measured in a way that cannot flatter it? Does it know
+questions that decide whether its position can be trusted on a real lawn. How
+accurate is it, measured in a way that does not flatter it? Does it know
 how accurate it is? What does it do when a sensor lies or goes blind?
 And does the map it builds lead to a lawn that is completely mowed? The
 chapter ends with the path from this simulation to the real machine.
@@ -70,19 +70,20 @@ mowing map (Chapter~\ref{ch:maps}) consume the keyframes in the
 background; with RTK in the window, loop closure matters mostly when
 the satellites are unavailable for long stretches.
 
-The division into a fast path and slow processes is that of every
-modern system. ORB-SLAM3 runs tracking, local mapping and loop closing
-in three threads. VINS-Fusion runs the VIO and a global pose graph with
-GNSS separately. The robot then plans and controls with the fast
-estimate, and the slow ones correct the map behind it.
+The division into a fast path and slow processes is that of most
+modern systems with a global map. ORB-SLAM3 runs tracking, local mapping and
+loop closing in three threads. VINS-Fusion runs the VIO and a global pose graph
+with GNSS separately. The robot then plans and controls with the fast estimate,
+and the slow ones correct the map behind it.
 
 \section{Measuring accuracy without flattering it}
 
 Every error statistic of a localisation system hides a choice of
 alignment. An estimate that claims to be in the Earth's frame must be
 compared without any; a VIO, whose heading and origin are arbitrary,
-may be aligned in those four degrees of freedom and no more; a monocular
-system may also be scaled.
+may be aligned in those four degrees of freedom and no more; a stereo camera
+alone, in the six of $\SE3$; and a single camera without IMU
+may also be scaled ($\mathrm{Sim}(3)$).
 
 \begin{definition}{Absolute trajectory error}{ate15}
 For estimated positions $\hat\p_i$ and true positions $\p_i$, and a set
@@ -93,12 +94,14 @@ of $\norm{\p_i-g(\hat\p_i)}$ for the $g\in\mathcal{G}$ that minimises it
 transformations that the system cannot observe.
 \end{definition}
 
-Aligning more than the gauge flatters the system. The stereo VO of
-Chapter~\ref{ch:vo} has \cnum{ch13vorms}\,cm of ATE in the true
-frame, and 17.6\,cm
+Aligning more than the gauge flatters the system. But a legitimate alignment
+hides something too: the stereo VO of
+Chapter~\ref{ch:vo}, started in the true frame, has \cnum{ch13vorms}\,cm of ATE
+without alignment, and 17.6\,cm
 after a 4-DoF alignment that rotates its drifted trajectory back
-(\cref{tab:eval}). Only the first number says how far it would put the
-mower from where it believes it is.
+(\cref{tab:eval}). The alignment is allowed, since a stereo camera observes
+neither its heading nor its origin; but only the first number says how far
+the mower would be from where it believes it is.
 
 \begin{definition}{Relative pose error over a distance}{rpe15}
 For each pose $i$, let $j$ be the first pose at least a distance $d$
@@ -106,7 +109,9 @@ further along the true path. The RPE at distance $d$ is the statistic
 of the translation of $(T_i^{-1}T_j)^{-1}(\hat T_i^{-1}\hat T_j)$ over $i$.
 \end{definition}
 
-The RPE ignores the alignment altogether, and measures drift per
+The RPE does not depend on a rigid motion of the whole estimate, so that no
+alignment has to be chosen (a scale still has to be, for a single camera). It
+measures drift per
 distance travelled: the median over 5\,m segments is 5.2\,cm for the
 stereo VO and 0.7--0.9\,cm for the systems with an IMU.
 
@@ -139,10 +144,15 @@ An ANEES above the interval means an \emph{overconfident} estimator, which
 is the dangerous kind: it believes it is better than it is. An ANEES
 below the interval means a conservative one, which wastes information
 but does not lie. Successive errors of an odometry are strongly
-correlated, so the independence assumption makes the interval too
+correlated. The mean of $\epsilon_i$ is still $d$, but the $n$ samples of one
+drive are worth far fewer independent ones, so the interval of the proposition
+is too
 narrow (Exercise~\ref{ex:15corr}). The fraction of samples above a high
-quantile of $\chi^2_d$ is a more robust check, and the plot of
-$\epsilon_i$ over time the most telling.
+quantile of $\chi^2_d$ looks at the large errors, which matter most, but it
+suffers from the same correlation. The sound test repeats the whole drive with
+independent noise, which a simulation can do, and compares the runs; for a
+single drive, the plot of
+$\epsilon_i$ over time tells the most.
 
 \section{Results on the garden drive}
 
@@ -182,22 +192,64 @@ position for the three systems with a covariance; grey: the central
 \begin{itemize}[nosep]
 \item The \emph{VIO} is almost twenty times more accurate than the
   stereo VO in the true frame (\cnum{ch13rms}\,cm against
-  \cnum{ch13vorms}\,cm). It is consistent
-  on average: its ANEES, 2.82,
+  \cnum{ch13vorms}\,cm). Nothing in its NEES contradicts consistency: its
+  ANEES, 2.82,
   is inside the interval, its median NEES a little below that of
   $\chi^2_3$, and no sample exceeds the 99\,\% quantile. Its NEES does
-  wander over time, between about 0.1 and 10, as successive errors are
+  wander slowly over time, between about 0.1 and 10, as successive errors are
   correlated.
-\item Adding the \emph{wheels} makes it slightly less accurate and
-  \emph{overconfident}: ANEES 4.80, 3\,\% of the samples beyond the 99\,\%
-  quantile. The wheels' slip in the turns and, to a lesser degree,
-  their radius errors are biases, which the factor treats as white noise
+\item Adding the \emph{wheels} makes it slightly less accurate, and its errors
+  larger than it reports: ANEES 4.80, 3\,\% of the samples beyond the 99\,\%
+  quantile. The wheels' slip in the turns is a bias, which the factor treats as
+  white noise
   (Chapter~\ref{ch:wheels}). Inflating the
   covariance of this configuration by 1.6 brings its median NEES to that
-  of $\chi^2_3$. The better fix is to estimate the biases.
+  of $\chi^2_3$. The better fix is to model the slip.
 \item The \emph{full stack} is the most accurate, 0.9\,cm in the true
-  frame, and consistent: ANEES 2.76. Of its 263 GNSS fixes, the gate
+  frame, with an ANEES of 2.76. Of its 263 GNSS fixes, the gate
   rejected 17.
+\end{itemize}
+
+One drive is one draw of the noise. \Cref{tab:drives} repeats the evaluation on
+six drives along the same path, with other biases and other noise of every
+sensor.
+
+% numbers printed by code/examples/ch15_stack.py --drives 6
+\begin{table}[ht]
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& ATE, none [cm] & \multicolumn{3}{c}{ANEES}\\
+\cmidrule(lr){2-2}\cmidrule(l){3-5}
+system & range & range & mean & standard deviation\\
+\midrule
+VIO & 1.8--4.0 & 1.7--5.8 & 2.9 & 1.5\\
+VIO + wheels & 2.0--4.1 & 2.1--7.2 & 3.9 & 1.9\\
+VIO + wheels, no slip & 1.8--3.9 & 1.7--5.4 & 2.9 & 1.3\\
+full stack & 0.8--1.2 & 2.0--4.1 & 3.1 & 0.7\\
+\bottomrule
+\end{tabular}
+\caption{Six drives with independent draws of the noise (the first one is the
+drive of \cref{tab:eval}): smallest and largest value, and for the ANEES the
+mean and the standard deviation of the six values.}
+\label{tab:drives}
+\end{table}
+
+The ANEES of the same estimator goes from 1.7 to 5.8. The variance of $\chi^2_3$
+is $2\times3=6$, so the mean of $k$ independent samples has the variance $6/k$.
+The six values of the VIO have the variance $1.5^2$: a drive of 263 keyframes is
+worth about $6/1.5^2\approx3$ independent samples, and the ANEES of one drive
+decides nothing. The six drives together say more.
+\begin{itemize}[nosep]
+\item The means of the VIO, 2.9, and of the full stack, 3.1, are close to the 3
+  of a consistent estimator.
+\item With the wheels the ANEES is larger than that of the VIO on every one of
+  the six drives, with the same noise in the other sensors. Without slip the
+  difference disappears, although the radii are still wrong: the slip is what
+  makes this configuration overconfident.
+\item The gate changes little here. With every fix accepted, the RMS of the full
+  stack is the same on each drive to 0.1\,mm: the Cauchy kernel already takes
+  their weight from the outliers. The gate says \emph{which} fix is wrong.
 \end{itemize}
 
 \section{Health monitoring}
@@ -207,15 +259,16 @@ position for the three systems with a covariance; grey: the central
 Let a measurement $\z=h(\vect{x})+\vect{n}$, $\vect{n}\sim\Normal(0,
 \Sigma_z)$, arrive while the estimator holds $\hat{\vect{x}}$ with
 covariance $P$, and let $J_h$ be the Jacobian of $h$ at $\hat{\vect{x}}$.
+Let $S=J_hPJ_h\T+\Sigma_z$ be invertible.
 Suppose the estimator is consistent with a Gaussian error, $\hat{\vect{x}}
 -\vect{x}\sim\Normal(0,P)$, that the measurement model holds, and that
 $\vect{n}$ is independent of the estimation error. Then to first order
 the innovation $\vect{r}=h(\hat{\vect{x}})-\z$ is distributed as
-$\Normal(0,S)$ with $S=J_hPJ_h\T+\Sigma_z$, and the \emph{normalised
+$\Normal(0,S)$, and the \emph{normalised
 innovation squared} (NIS) $\nu=\vect{r}\T S^{-1}\vect{r}$ follows
 $\chi^2_m$, $m=\dim\z$. Rejecting the measurements with $\nu>\chi^2_m(
-1-\alpha)$, the quantile of level $1-\alpha$, then rejects a fraction
-$\alpha$ of the good ones.
+1-\alpha)$, the quantile of level $1-\alpha$, then rejects a good measurement
+with probability $\alpha$.
 \end{proposition}
 
 \begin{proof}
@@ -231,16 +284,32 @@ The stack applies this \emph{gate} to every RTK fix, with $h$ the antenna
 position of \cref{prop:gnssfactor}, $P$ the VIO's covariance of the new
 keyframe, $\Sigma_z$ the covariance reported by the receiver and
 $1-\alpha=0.999$. A fix that passes becomes a GNSS factor, still
-with a robust kernel; one that fails is discarded and reported. The gate
-is only as good as $P$: an overconfident estimator rejects good fixes
-just when it most needs them, and a conservative one lets outliers in.
-The consistency analysis of the previous section is what makes the gate,
-and the alarm below, meaningful.
+with a robust kernel; one that fails is discarded and reported.
+
+The proposition is about \emph{good} fixes. It does not say how many wrong ones
+pass: an error of a few standard deviations does. Nor does it hold for a float
+solution. Its error is larger than reported and wanders slowly, so it is not
+independent of the previous one, nor, once a few such fixes have been used, of
+the error of the estimate. And the gate is only as good as $P$: an
+overconfident estimator rejects good fixes just when it most needs them, and a
+conservative one lets outliers in. An estimator that has drifted further than
+it reports can lock itself out: it rejects the good fixes as long as its
+covariance stays too small. A few scattered rejections are normal, a long run
+of them is not: then either the receiver or the estimator is wrong, the gate
+cannot say which, and the mower should stop and align anew. The consistency
+analysis of the previous section is what makes the gate, and the alarm below,
+meaningful.
 
 The health report's alarm compares the reported horizontal $3\sigma$
 (three times the largest standard deviation of the horizontal position)
-with a tolerance, here 15\,cm, the overlap a mower can afford between
-neighbouring passes. Above it, the mower stops. In the code this is the
+with a tolerance, here 15\,cm, that is $\sigma=5$\,cm. What does this level mean
+for the grass between two neighbouring passes? If both rows are off sideways by
+at most 15\,cm, an overlap of $2\times15=30$\,cm is needed to leave no strip
+with certainty (\cref{prop:margins}). If the two errors are
+independent and Gaussian with $\sigma=5$\,cm, their difference has the standard
+deviation $5\sqrt2=7.1$\,cm, and an overlap of 15\,cm leaves no gap at a given
+place with probability $98\,\%$. Above the alarm level, the mower stops. In the
+code this is the
 flag \code{Report.healthy} of the stack, which is true while that
 standard deviation is below \code{sigma\_alarm}, 5\,cm by default.
 
@@ -264,14 +333,16 @@ this question in mind.
   \cnum{ch13blindone}\,cm, but its reported
   $3\sigma$ grows faster, to about a metre: the covariance carries the
   unresolved accelerometer bias. The alarm goes off at 15.0\,s, when the
-  error is still about 13\,cm, and the mower would stop. The alarm should
-  also be latched for a few keyframes: at 16.75\,s, a quarter of a
+  error is still about 13\,cm, and the mower would stop. But the report is not
+  always honest. At 16.75\,s, a quarter of a
   second after the images return, the reported $3\sigma$ is back to
   12\,cm while the error is still 22\,cm; one keyframe later the error
-  (4\,cm) is below it again.
+  (4\,cm) is below it again. The covariance comes from the problem linearised at
+  the estimate, and is not reliable while the estimate jumps by half a metre.
+  The alarm should therefore be latched for some keyframes.
 \item With the wheels, the error stays at 10\,cm; the reported $3\sigma$
-  is 9\,cm at that point, slightly too small, as the NEES analysis
-  predicted for this configuration. No alarm, and none needed at 15\,cm.
+  is 9\,cm at that point, slightly too small, in agreement with the NEES of
+  this configuration. No alarm, and none needed at 15\,cm.
 \item The full stack, blind under the tree with float and multipath
   GNSS, stays at 5\,cm with a $3\sigma$ of 7\,cm, rejects a multipath
   outlier at 7\,s (NIS 190), and recovers when the camera returns.
@@ -305,8 +376,8 @@ The path to the machine goes through the same pieces, in order, each
 validated before the next.
 
 \begin{enumerate}
-\item \emph{Sensors.} A global-shutter stereo camera with a hardware-
-  synchronised IMU (many integrated modules provide both, with a common
+\item \emph{Sensors.} A global-shutter stereo camera with a
+  hardware-synchronised IMU (many integrated modules provide both, with a common
   clock), an RTK receiver with a mast-mounted antenna and a base station
   or NTRIP service, and encoders on the two drives. Mount the camera and
   IMU rigidly together on dampers (Chapter~\ref{ch:imu}).
@@ -317,9 +388,14 @@ validated before the next.
   arm and the wheel radii by measurement.
 \item \emph{Data before autonomy.} Drive the mower by remote control
   over the lawn and record everything (a ROS~2 bag). Under open sky, the
-  RTK fixes are a ground truth to a centimetre or two: evaluate every
-  configuration offline as in \cref{tab:eval}, with the alignment the
-  system deserves, and calibrate the covariance inflation from the NEES.
+  RTK fixes are a ground truth to a centimetre or two for the antenna: evaluate
+  every configuration offline as in \cref{tab:eval}, with the alignment the
+  system deserves. Two cautions. A system that uses these fixes cannot be
+  judged by them: the full stack needs a second reference (another receiver, a
+  total station), or fixes kept out of the estimate. And the error of the
+  reference enters the difference: in the NEES, its covariance is added to
+  $P_i$. Then calibrate the covariance inflation from the NEES, over several
+  drives.
   The \code{evo} package computes ATE and RPE on such recordings.
 \item \emph{Mature estimators.} The Python code of this course is for
   understanding. On the mower, run a C++ estimator: OpenVINS, VINS-Fusion,
@@ -334,15 +410,20 @@ validated before the next.
 \end{enumerate}
 
 \begin{mower}
-Safety does not come from localisation. A localisation stack that knows
-its uncertainty is a necessary condition for an autonomous mower, not a
-sufficient one. The mower also needs obstacle detection on the live
-sensors at every frame, independent of the map; physical bumpers and an
-emergency stop that cut the blades and the drive in hardware; a geofence
-that the GNSS alone cannot breach; and a design that follows the safety
-standards for robotic mowers and machinery. A ride-on mower converted to
-autonomy is a heavy machine with rotating blades: treat every
-autonomous run as a test, with someone ready to stop it.
+Safety does not come from localisation. Nothing in this course is a safety
+function: neither the gate, nor the alarm, nor the map says that no person,
+child or animal is in the way, and the stop that the health monitor asks for is
+a request of the same software that may be wrong. A mower that drives planned
+rows needs a localisation that knows its uncertainty; this is not enough. It
+also needs obstacle detection on the live sensors at every frame, independent
+of the map; physical bumpers and an emergency stop that cut the blades and the
+drive in hardware; a limit of the working area that does not rest on the GNSS
+alone; a slope that it can hold and brake on, wet grass included; and a design
+that follows the safety standards. Those that exist do not cover it as it is:
+IEC~60335-2-107 is about robotic mowers powered by batteries, ISO~5395-3 about
+ride-on mowers with a seated operator. A ride-on mower converted to autonomy is
+a heavy machine with rotating blades: treat every autonomous run as a test,
+with nobody else on the lawn and someone ready to stop it.
 \end{mower}
 
 \begin{practice}[\code{vslam/stack.py}, \code{vslam/evaluation.py},
@@ -397,7 +478,8 @@ navigation in ROS~2.
 \item\label{ex:15corr} If the NEES of the drive were
   correlated over about 5\,s, the 263 samples would be worth about 13
   independent ones. Compute the 95\,\% ANEES interval for 13 samples, and
-  decide again for the three systems of \cref{tab:eval}.
+  decide again for the three systems of \cref{tab:eval}. And with the 3 samples
+  suggested by \cref{tab:drives}?
 \item\label{ex:15inflate} Inflating a covariance by $\lambda$ divides the
   NEES by $\lambda$. What does it do to the gate and to the alarm? Why is
   estimating the wheel biases better than inflating?
@@ -406,7 +488,7 @@ navigation in ROS~2.
 \subsection*{Solutions}
 
 \textbf{15.1.} Without alignment, the ATE is the distance between where
-the mower is and where the system says it is, in the frame in which the
+the mower is and where the system says it is (in RMS), in the frame in which the
 mower acts: what matters for mowing. With a 4-DoF alignment, the heading
 and the origin are chosen afterwards to fit the truth, which measures
 the shape of the trajectory but hides the heading drift. For a VIO,
@@ -416,20 +498,27 @@ the true frame (as ours), the unaligned number is what the mower will
 see. A system with RTK claims to be in the Earth's frame and must be
 evaluated without any alignment.
 
-\textbf{15.2.} An hour at 4\,Hz is 14\,400 fixes; a fraction $10^{-3}$, about
-14, is rejected though good. They are scattered, the VIO bridges them
+\textbf{15.2.} An hour at 4\,Hz is 14\,400 fixes; if all are good, a fraction
+$10^{-3}$ of them, about 14, is rejected on average. They are scattered, the VIO
+bridges them
 easily, and losing one fix in a thousand costs nothing. What would be a
 problem is a gate rejecting runs of good fixes, which happens if the
 covariance is overconfident.
 
 \textbf{15.3.} For 13 samples of $\chi^2_3$, the interval is
 $[\chi^2_{39}(0.025),\chi^2_{39}(0.975)]/13=[1.82,4.47]$. The VIO
-(2.82) and the full stack (2.76) are comfortably consistent; VIO + wheels
-(4.80) is still outside, overconfident.
+(2.82) and the full stack (2.76) are well inside; VIO + wheels
+(4.80) is still outside, overconfident. For 3 samples the interval is
+$[\chi^2_9(0.025),\chi^2_9(0.975)]/3=[0.90,6.34]$, and the three systems are
+inside: this drive alone does not show that the wheels make the estimator
+overconfident. The comparison over six drives does (\cref{tab:drives}). An ANEES
+inside the interval is no proof of consistency either; it only fails to
+contradict it.
 
 \textbf{15.4.} The gate's $S$ grows, so it accepts larger innovations,
 including some outliers; the alarm's $3\sigma$ grows, so it triggers
 earlier, more often without need. Inflation trades information for
-honesty, uniformly. Estimating the wheel scale (and modelling slip)
-removes the cause, so that the covariance becomes honest without
+honesty, uniformly. Estimating the wheel scale removes the constant part of
+the bias, and a larger $\sigma_s$ in the turns describes the slip: the
+covariance becomes honest where it was wrong, without
 losing the information of the other sensors.

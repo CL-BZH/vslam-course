@@ -15,6 +15,9 @@ and the RTK receiver. Produces in course/figures:
 
 Usage:
   python examples/ch15_stack.py [--outdir DIR]
+  python examples/ch15_stack.py --drives 6
+      (no figure: repeats the evaluation on 6 drives that differ by all
+      the random draws, about half an hour; drive 0 is that of the figures)
 """
 
 from __future__ import annotations
@@ -94,12 +97,49 @@ def summary(m, st):
     return t, e, evaluation.nees(e, C), sig_h
 
 
+def drives(n: int) -> None:
+    """ATE and ANEES of the systems on n drives: same path, other draws of
+    the biases and of the noise of every sensor."""
+    systems = [("VIO", dict(wheels=False, gnss=False), {}),
+               ("VIO + wheels", dict(wheels=True, gnss=False), {}),
+               ("VIO + wheels, no slip", dict(wheels=True, gnss=False),
+                dict(slip=0.0)),
+               ("full stack", dict(wheels=True, gnss=True), {}),
+               ("full stack, no gate",
+                dict(wheels=True, gnss=True, gate=None), {})]
+    res = {name: [] for name, _, _ in systems}
+    for seed in range(n):
+        m, P, data, S, Tbc, ts, frames = setup(seed)
+        for name, kw, sk in systems:
+            sens = sensors(m, seed=7 + 100 * seed, **sk)
+            st = run_stack(m, P, data, S, Tbc, ts, frames, sens, **kw)
+            _, e, ne, _ = summary(m, st)
+            res[name].append((100 * np.sqrt(np.mean(np.sum(e ** 2, 1))),
+                              ne.mean()))
+            print(f"drive {seed}, {name}: RMS {res[name][-1][0]:.2f} cm, "
+                  f"ANEES {res[name][-1][1]:.2f}", flush=True)
+    for name, r in res.items():
+        r = np.array(r)
+        sd = r[:, 1].std(ddof=1) if n > 1 else np.nan
+        # the mean of k independent chi2_3 has the variance 6 / k
+        print(f"{name:22s} RMS {r[:, 0].min():.1f}-{r[:, 0].max():.1f} cm; "
+              f"ANEES {r[:, 1].min():.1f}-{r[:, 1].max():.1f}, mean "
+              f"{r[:, 1].mean():.1f}, standard deviation {sd:.1f}: a drive "
+              f"is worth {6 / sd ** 2:.1f} independent samples")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--outdir", type=Path,
                     default=Path(__file__).resolve().parents[2]
                     / "course" / "figures")
-    out = ap.parse_args().outdir
+    ap.add_argument("--drives", type=int, default=0,
+                    help="only repeat the evaluation on this many drives")
+    args = ap.parse_args()
+    if args.drives:
+        drives(args.drives)
+        return
+    out = args.outdir
     out.mkdir(parents=True, exist_ok=True)
 
     m, P, data, S, Tbc, ts, frames = setup()
