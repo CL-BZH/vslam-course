@@ -82,6 +82,27 @@ changes nothing: the gradients are all horizontal and
 $\lambda_{\min}\approx0$. At the corner every shift changes the content:
 both eigenvalues of the structure tensor are large.}
 
+\begin{essex}[2]{Three windows by hand}{ex:windows}
+Windows of $3\times3$ pixels, $g=1$, intensities between $10$ and $50$,
+gradients by central differences,
+$I_u(u,v)\approx\frac12\bigl(I(u+1,v)-I(u-1,v)\bigr)$
+(course, Figure~\bk{fig:windows}):
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+window & $M$ & $\lambda_{\min}$ & $\lambda_{\max}$ & Harris &
+  shifts with $\vect\Delta\T M\vect\Delta<100$\\
+\midrule
+flat & $0$ & $0$ & $0$ & $0$ & all\\[1mm]
+edge & $\bigl(\begin{smallmatrix}1800&0\\0&0\end{smallmatrix}\bigr)$
+  & $0$ & $1800$ & $-129\,600$ & a strip along the edge, $\pm0.24$\,px\\[1mm]
+corner & $\bigl(\begin{smallmatrix}750&400\\400&750\end{smallmatrix}\bigr)$
+  & $350$ & $1150$ & $312\,500$ & an ellipse, half-axes $0.53$, $0.29$\,px\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{essex}
+
 \begin{essdef}[2]{Corner detectors}{def:corners}
 With the structure tensor $M$ of Proposition~\bk{prop:stensor} computed
 with a Gaussian window at every pixel:
@@ -238,6 +259,11 @@ In the course's experiment ($15\times15$ window, pure translation of
 the garden texture) a single level degrades beyond 8\,px and fails
 between 12 and 16\,px; three levels reach 32\,px with an
 error of $\cnum{ch05lkfar3}$\,px; two levels do not.
+
+\emph{Why close enough?} On stripes of period $P$, one step changes the error
+$e$ into $e-\sin(\omega e)/\omega$, $\omega=2\pi/P$ (Example~\bk{ex:stripes}):
+the iteration goes the right way only for $|e|<P/2$, and otherwise stops on a
+neighbouring stripe. The size of the details sets the range.
 \end{essmethod}
 
 \esssection{Removing wrong correspondences: RANSAC}

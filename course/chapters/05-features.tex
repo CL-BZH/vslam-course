@@ -14,12 +14,65 @@ the correspondences that contradict the geometry, with a cost that follows
 from one line of probability. Along the way we meet the specific way grass
 breaks this machinery: not the way one might expect.
 
+\Cref{fig:chain} shows the chain. It receives two images, and nothing else. It
+gives a list of pairs of pixels $(\vect{u}_0,\vect{u}_1)$, one in each image,
+each pair being believed to show the same point of the garden. No step can
+guarantee this: some pairs are wrong, and the last step exists to find them.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+    b/.style={draw,rounded corners=2pt,align=center,minimum height=1.05cm,
+      inner sep=4pt}]
+  \node[b,fill=black!6] (im) at (0,0) {image 0\\image 1};
+  \node[b,fill=defblue!10] (co) at (2.75,0) {corners\\(\cref{sec:corners})};
+  \node[b,fill=propamber!15] (de) at (6.65,0.8)
+    {descriptors,\\nearest pairs (\cref{sec:descriptors})};
+  \node[b,fill=propamber!15] (lk) at (6.65,-0.8)
+    {tracking of each\\corner (\cref{sec:lk})};
+  \node[b,fill=black!6] (pa) at (10.2,0) {pairs,\\some wrong};
+  \node[b,fill=wordsgreen!12] (ra) at (13.2,0)
+    {RANSAC\\(\cref{sec:ransac})};
+  \draw[->,thick] (im) -- (co);
+  \draw[->,thick] (co) -- (de.west);
+  \draw[->,thick] (co) -- (lk.west);
+  \draw[->,thick] (de.east) -- (pa);
+  \draw[->,thick] (lk.east) -- (pa);
+  \draw[->,thick] (pa) -- (ra);
+  \node[align=center] (ou) at (13.2,-1.75)
+    {pairs that agree, and\\the model they agree on};
+  \draw[->,thick] (ra) -- (ou);
+\end{tikzpicture}
+\caption{The front-end of this chapter. The two amber boxes are two ways to the
+same result. Descriptors are for images taken from distant places or at distant
+times; tracking is for consecutive images of a video.}
+\label{fig:chain}
+\end{figure}
+
 \section{Which points can be localised?}
+\label{sec:corners}
+
+A point seen in image~0 is to be found again in image~1. Before we look at
+image~1, one question can be settled in image~0 alone: is the point different
+from its own neighbours? Cut a small window around the point, and compare it
+with the window cut one or two pixels away. If the two look the same, no method
+can say later which of them it has found. The difference between a window and
+its
+shifted copies is what we measure now.
 
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
 coordinates $\vect{u}=(u,v)$ of Chapter~\ref{ch:cameras}, interpolated
 between the pixels), with partial
-derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)\T$, and $g\ge0$ a
+derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)\T$. The derivative $I_u$
+is the change of intensity per pixel to the right, $I_v$ the change per pixel
+downwards. On the grid of pixels they are computed by differences, for instance
+\begin{equation}\label{eq:centraldiff}
+  I_u(u,v)\approx\tfrac12\bigl(I(u+1,v)-I(u-1,v)\bigr),\qquad
+  I_v(u,v)\approx\tfrac12\bigl(I(u,v+1)-I(u,v-1)\bigr).
+\end{equation}
+The gradient is zero where the image is uniform. At the border between a dark
+and a bright region it points to the bright side, across the border, and
+it is long when the contrast is strong. Let finally $g\ge0$ be a
 window function centred on a candidate point and nonzero at finitely many
 pixels, typically a Gaussian cut off at some distance. The sums below run
 over the pixels $\vect{u}$ of the window.
@@ -74,6 +127,105 @@ minimum and the maximum of $E$ differ from $\lambda_{\min}\epsilon^2$ and
 $\lambda_{\max}\epsilon^2$ by at most $o(\epsilon^2)$.
 \end{proof}
 
+\begin{example}{Three windows by hand}{windows}
+\Cref{fig:windows} gives the intensities of three $5\times5$ patches. The window
+is the inner $3\times3$ square, with $g=1$ on its nine pixels; the outer pixels
+serve for the differences \eqref{eq:centraldiff}.
+
+\smallskip
+\emph{Flat.} All the gradients are zero, and $M=0$.
+
+\smallskip
+\emph{Edge.} In each row of the window $I_u=\frac12(30-10)=10$, then
+$\frac12(50-10)=20$, then $\frac12(50-30)=10$; and $I_v=0$ everywhere. Hence
+$M_{11}=3\,(10^2+20^2+10^2)=1800$ and
+\[
+  M=\begin{pmatrix}1800&0\\0&0\end{pmatrix},\qquad
+  \lambda_{\min}=0,\quad\lambda_{\max}=1800 .
+\]
+
+\smallskip
+\emph{Corner.} The three rows of the window have
+$I_u=(0,0,0)$, $(5,10,5)$, $(10,20,10)$, and its three columns have the same
+values of $I_v$. Hence $M_{11}=M_{22}=5^2+10^2+5^2+10^2+20^2+10^2=750$. In
+$M_{12}=\sum I_uI_v$ only four pixels have two nonzero factors:
+$10\cdot10+5\cdot20+20\cdot5+10\cdot10=400$. Thus
+\[
+  M=\begin{pmatrix}750&400\\400&750\end{pmatrix},\qquad
+  \lambda_{\min}=750-400=350,\quad\lambda_{\max}=750+400=1150,
+\]
+with the eigenvectors $(1,-1)$ and $(1,1)$. The window changes least when it is
+moved to the upper right or to the lower left.
+
+\smallskip
+\emph{What a shift costs.} Move the edge window by one pixel downwards: every
+pixel finds the same intensity, and $E=0$. Move it by one pixel to the right:
+the three differences of a row are $20,20,0$, and $E=3\,(20^2+20^2)=2400$. The
+quadratic form says $1800$. It is exact only in the limit of short shifts, and
+gives here the right order of magnitude.
+
+\smallskip
+\emph{Which shifts go unnoticed?} Suppose that the noise of the camera hides
+every difference with $E<100$. The unnoticed shifts are those with
+$\vect\Delta\T M\vect\Delta<100$ (\cref{fig:windows}, second row): any shift in
+the flat window; in the edge window any shift along the edge, and at most
+$\sqrt{100/1800}=0.24$ pixel across it; at the corner only the inside of a small
+ellipse, of half-axes $\sqrt{100/350}=0.53$ and $\sqrt{100/1150}=0.29$ pixel.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\greypatch}[2]{% list of rows, title
+  \foreach \row [count=\j from 0] in {#1}
+    \foreach \val [count=\i from 0] in \row {
+      \pgfmathtruncatemacro{\shade}{(50-\val)*0.85}
+      \fill[black!\shade] (0.62*\i,-0.62*\j) rectangle ++(0.62,-0.62);
+      \draw[black!45,very thin] (0.62*\i,-0.62*\j) rectangle ++(0.62,-0.62);
+      \node[font=\footnotesize] at (0.62*\i+0.31,-0.62*\j-0.31) {$\val$};}
+  \draw[defblue,very thick] (0.62,-0.62) rectangle (2.48,-2.48);
+  \node[above] at (1.55,0) {#2\strut};}
+\newcommand{\shiftaxes}{%
+  \draw[->,black!70] (-1.6,0) -- (1.6,0) node[right] {$\Delta_u$};
+  \draw[->,black!70] (0,1.6) -- (0,-1.6) node[below] {$\Delta_v$};
+  \foreach \s in {-0.5,0.5}{
+    \draw (1.9*\s,0.05) -- (1.9*\s,-0.05);
+    \draw (0.05,-1.9*\s) -- (-0.05,-1.9*\s);}
+  \node[below,font=\footnotesize] at (0.97,-0.03) {$0.5$};}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \greypatch{{30,30,30,30,30},{30,30,30,30,30},{30,30,30,30,30},
+    {30,30,30,30,30},{30,30,30,30,30}}{flat}
+  \begin{scope}[shift={(1.55,-5.2)}]
+    \fill[propamber!30] (-1.45,-1.45) rectangle (1.45,1.45);
+    \shiftaxes
+  \end{scope}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \greypatch{{10,10,30,50,50},{10,10,30,50,50},{10,10,30,50,50},
+    {10,10,30,50,50},{10,10,30,50,50}}{edge}
+  \begin{scope}[shift={(1.55,-5.2)}]
+    \fill[propamber!30] (-0.448,-1.45) rectangle (0.448,1.45);
+    \draw[thick,propamber] (-0.448,-1.45) -- (-0.448,1.45)
+      (0.448,-1.45) -- (0.448,1.45);
+    \shiftaxes
+  \end{scope}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \greypatch{{10,10,10,10,10},{10,10,10,10,10},{10,10,20,30,30},
+    {10,10,30,50,50},{10,10,30,50,50}}{corner}
+  \begin{scope}[shift={(1.55,-5.2)}]
+    \draw[thick,propamber,fill=propamber!30,rotate=45] (0,0)
+      ellipse [x radius=1.016,y radius=0.560];
+    \shiftaxes
+  \end{scope}
+\end{tikzpicture}
+\caption{The three patches of \cref{ex:windows}. First row: intensities (bright
+is large); the window is outlined in blue. Second row: the shifts
+$\vect\Delta$, in pixels, with $\vect\Delta\T M\vect\Delta<100$ (amber):
+everywhere, a strip without end along the edge, an ellipse. The axis of $v$
+points down, as in the image; its scale is that of the axis of $u$.}
+\label{fig:windows}
+\end{figure}
+
 \emph{What the expansion does not say.} The neglected terms are small only
 for a shift that is short compared with the details of the image. A large
 $\lambda_{\min}$ says that the window differs from its copies shifted by a
@@ -112,6 +264,12 @@ With $M$ computed with a Gaussian window at every pixel:
 Keypoints are the local maxima of the response, above a threshold, kept
 at a minimum distance from each other (non-maximum suppression).
 \end{definition}
+
+For the flat, edge and corner windows of \cref{ex:windows} the Shi--Tomasi
+responses are $0$, $0$ and $350$. The Harris responses are $0$,
+$-0.04\times1800^2=-129\,600$ and
+$(750^2-400^2)-0.04\times1500^2=312\,500$: negative on an edge, positive at a
+corner. Exercise~\ref{ex:5harris} finds where the sign changes.
 
 \begin{figure}[ht]
 \centering
@@ -191,11 +349,15 @@ R_\alpha\T\,\mathrm d\vect{y}=R_\alpha MR_\alpha\T .
 \]
 The matrices $M'$ and $M$ are similar; hence they have the same eigenvalues, and
 both responses are functions of the eigenvalues.
+
 (ii) $\nabla(aI+b)=a\nabla I$, so $M$ and its eigenvalues are multiplied by
 $a^2$; $\det M$ and $(\tr M)^2$ are of degree two in the eigenvalues and are
 multiplied by $a^4$. For FAST,
 $aI(\vect{y})+b>aI(\vect{u})+b+a\eta$ if and only if
-$I(\vect{y})>I(\vect{u})+\eta$, and likewise with $<$ and $-\eta$.
+$I(\vect{y})>I(\vect{u})+\eta$, because $a>0$; and
+$aI(\vect{y})+b<aI(\vect{u})+b-a\eta$ if and only if
+$I(\vect{y})<I(\vect{u})-\eta$.
+
 (iii) $\nabla I(\vect{u})=-\vect{u}$ and
 $I'(\vect{u})=1-\norm{\vect{u}}^2/(2s^2)$ has $\nabla I'(\vect{u})=
 -\vect{u}/s^2$; therefore $M'=M/s^4$.
@@ -212,13 +374,21 @@ in a reduced copy, as it does from $4$\,m in another image. ORB does this;
 our detector works at one scale.
 
 \section{Recognising a point: binary descriptors}
+\label{sec:descriptors}
 
 A keypoint must be found again in another image taken from elsewhere,
 at another time. We attach to it a \emph{descriptor}, a vector that
 summarises its neighbourhood and changes little under the viewpoint and
-lighting changes we expect.
+lighting changes we expect. The one built here is a string of bits. Each bit
+answers one question of the form ``is this place of the patch darker than that
+one?''.
 
 \subsection{Orientation}
+
+If the mower comes back from another side, the patch appears turned, and
+``this place'' and ``that one'' have moved. The questions must turn with the
+patch. We therefore need a direction that belongs to the patch itself: the
+direction from the keypoint to the bright side.
 
 \begin{proposition}{The intensity centroid is covariant}{centroid}
 For a keypoint at the origin and the disc $D$ of radius $r$ around it,
@@ -251,7 +421,8 @@ rotation, and the property would only hold approximately. On pixels the
 integral becomes a sum and the identity holds up to interpolation
 error. The angle is reliable only if $\vect{c}$ is not close to $\vect0$: for
 a patch that is as bright on one side as on the other, a little noise can turn
-$\vect{c}$ by any angle.
+$\vect{c}$ by any angle. (With $v$ downwards, a positive angle turns clockwise
+on the page.)
 
 \subsection{BRIEF}
 
@@ -287,6 +458,7 @@ $(m_{10},m_{01})$ of the keypoint be nonzero. The descriptor is the same for
 \begin{proof}
 (i) The angle $\theta$ is the same by \cref{prop:centroid}, and for a given
 $\theta$ the bits are the same by Exercise~\ref{ex:5affine}.
+
 (ii) Put the origin at the keypoint, and let $I'(\vect{u})=
 I(R_\alpha^{-1}\vect{u})$. The Gaussian that smooths the image depends only on
 the distance, so smoothing and rotating can be exchanged:
@@ -300,6 +472,101 @@ I'_s(R_{\theta+\alpha}\vect{a}_i)=I_s(R_\alpha^{-1}R_\alpha R_\theta
 the same as before; so is the second one, with $\vect{b}_i$ in place of
 $\vect{a}_i$.
 \end{proof}
+
+\begin{example}{The descriptor of a small patch}{patch}
+To follow every number, take a patch of $3\times3$ pixels as the disc $D$, five
+tests instead of $256$, and no smoothing. \Cref{fig:patch} shows the patch in a
+first image, and in a second image in which it has turned clockwise by a
+quarter turn.
+
+\smallskip
+\emph{Orientation.} On pixels $m_{10}=\sum u\,I$ is the sum of the right column
+minus the sum of the left one, and $m_{01}=\sum v\,I$ the sum of the bottom row
+minus the sum of the top one:
+\begin{align*}
+  &\text{first image: } (m_{10},m_{01})=(140-40,\ 80-80)=(100,0),
+  &\theta&=0,\\
+  &\text{second image: } (m_{10},m_{01})=(80-80,\ 140-40)=(0,100),
+  &\theta&=90^\circ .
+\end{align*}
+The angle has followed the patch.
+
+\smallskip
+\emph{Bits.} The five tests compare the places $\vect{a}_i$ and $\vect{b}_i$
+relative to the centre. In the first image $\theta=0$ and they are used as they
+are:
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$i$ & $\vect{a}_i$ & $\vect{b}_i$ & $I(\vect{a}_i)<I(\vect{b}_i)$?
+  & $\beta_i$\\
+\midrule
+$1$ & $(-1,0)$ & $(1,-1)$ & $10<50$: yes & $1$\\
+$2$ & $(0,-1)$ & $(0,1)$ & $20<10$: no & $0$\\
+$3$ & $(1,1)$ & $(1,0)$ & $50<40$: no & $0$\\
+$4$ & $(-1,1)$ & $(0,0)$ & $20<30$: yes & $1$\\
+$5$ & $(0,-1)$ & $(1,-1)$ & $20<50$: yes & $1$\\
+\bottomrule
+\end{tabular}
+\end{center}
+In the second image the places turn by $\theta=90^\circ$, that is,
+$(u,v)\mapsto(-v,u)$. The first test compares $(0,-1)$ and $(1,1)$, whose
+intensities are again $10$ and $50$. The five comparisons are the same,
+and so is the string, $10011$. Without steering, the tests at the
+places of the table would give $01000$ in the second image: four bits out of
+five differ.
+
+\smallskip
+\emph{Hamming distance.} A neighbouring keypoint has the string $00110$. The
+exclusive-or marks the places where two strings differ:
+$10011\oplus00110=10101$, with three ones, so the distance is $3$.
+
+\smallskip
+\emph{Noise.} Test 1 has a margin of $40$ grey levels and is safe; tests 2, 3
+and 4 have a margin of $10$. When the noise is comparable with a margin, the bit
+can flip. The smoothing of the definition reduces the noise before the
+comparison.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\newcommand{\bitpatch}[3]{% rows, angle of the tests, side of the numbers
+  \foreach \row [count=\j from -1] in {#1}
+    \foreach \val [count=\i from -1] in \row {
+      \pgfmathtruncatemacro{\shade}{(50-\val)*0.85}
+      \fill[black!\shade] (1.3*\i-0.65,-1.3*\j-0.65) rectangle ++(1.3,1.3);
+      \draw[black!45,very thin] (1.3*\i-0.65,-1.3*\j-0.65)
+        rectangle ++(1.3,1.3);
+      \node[font=\footnotesize] at (1.3*\i#3,-1.3*\j+0.47) {$\val$};}
+  \begin{scope}[rotate=-#2]
+    \foreach \a/\b in {{(0,1.3)}/{(0,-1.3)},{(1.3,-1.3)}/{(1.3,0)},
+      {(-1.3,-1.3)}/{(0,0)}}{
+      \draw[defblue,thick] \a -- \b;
+      \draw[defblue,thick,fill=white] \a circle (2.4pt);
+      \fill[defblue] \b circle (2.4pt);}
+    \draw[->,very thick,thmred] (2.05,0) -- (3.05,0);
+  \end{scope}}
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \bitpatch{{10,20,50},{10,30,40},{20,10,50}}{0}{-0.42}
+  \node[thmred,above] at (2.55,0.05) {$\theta=0$};
+  \node[defblue] at (0.2,0.45) {$2$};
+  \node[defblue] at (1.1,-0.42) {$3$};
+  \node[defblue] at (-0.8,-0.42) {$4$};
+  \node[above] at (0,1.95) {first image};
+  \begin{scope}[shift={(7,0)}]
+    \bitpatch{{20,10,10},{10,30,20},{50,40,50}}{90}{+0.42}
+    \node[thmred,right] at (0.05,-2.55) {$\theta=90^\circ$};
+    \node[defblue] at (0.42,-0.22) {$2$};
+    \node[defblue] at (-0.42,-1.08) {$3$};
+    \node[defblue] at (-0.72,1.02) {$4$};
+    \node[above] at (0,1.95) {second image};
+  \end{scope}
+\end{tikzpicture}
+\caption{The patch of \cref{ex:patch} before and after a quarter turn. Red: the
+direction of the centroid vector $(m_{10},m_{01})$. Blue: the tests 2, 3 and 4,
+from $\vect{a}_i$ (white disc) to $\vect{b}_i$ (blue disc), turned by $\theta$.}
+\label{fig:patch}
+\end{figure}
 
 On pixels both properties hold up to the errors of interpolation, and (i)
 holds as long as no intensity leaves the range of the sensor. A nonlinear
@@ -351,7 +618,20 @@ $\vect\beta$ is also the nearest neighbour of $\vect\beta_1'$ in image~0
 \end{definition}
 
 The ratio test asks not ``is the best match good?'' but ``is it clearly
-better than the alternative?''. A feature on a repetitive structure has
+better than the alternative?''. Three keypoints of image~0, with invented
+but typical distances, show what it does ($\tau=0.8$):
+\begin{center}
+\begin{tabular}{@{}lcccl@{}}
+\toprule
+Keypoint of image~0 & nearest & second & ratio & decision\\
+\midrule
+corner of the shed & $22$ & $96$ & $0.23$ & accept\\
+top of a picket of the fence & $30$ & $33$ & $0.91$ & reject\\
+a flower, hidden in image~1 & $71$ & $96$ & $0.74$ & accept (wrong)\\
+\bottomrule
+\end{tabular}
+\end{center}
+A feature on a repetitive structure, such as the picket, has
 several near-identical candidates and is rejected even when one of them
 is right, which is the behaviour we want: an ambiguous match is worse
 than none. The notebook shows the distribution of the ratio for correct
@@ -360,7 +640,8 @@ test keeps $\cnum{ch05ratiocorrect}\,\%$ of the correct nearest
 neighbours and $\cnum{ch05ratiowrong}\,\%$ of the wrong ones.
 
 Neither test proves that a pair is right. If only one of several look-alikes was
-detected in image~1, or if the true partner is hidden, a wrong candidate can be
+detected in image~1, or if the true partner is hidden (the flower of the table),
+a wrong candidate can be
 clearly better than all the others and passes the ratio test. The mutual check
 guarantees that no two descriptors of image~0 get the same partner (ties
 being decided by a fixed rule), and nothing more. What survives still contains
@@ -392,6 +673,7 @@ left, and nearly half of what the matcher returns is wrong (precision
 $\cnum{ch05gustprec}\,\%$).
 
 \section{Tracking a point: Lucas--Kanade}
+\label{sec:lk}
 
 Between consecutive frames of a video, the image moves little, and we can track
 points instead of re-detecting and matching them. ``Little'' depends on the
@@ -401,7 +683,18 @@ length of $500$\,px the centre of the image moves by $500\times0.026=13$\,px.
 
 The tracker assumes \emph{brightness constancy}: the window moves as a block, by
 some displacement $\vect{d}^\star$, and its intensities do not change,
-$I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$.
+$I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$. The two images are known, and
+$\vect{d}^\star$ is looked for.
+
+\emph{The idea, on one line of pixels.} Let the intensity rise by $10$ per pixel
+to the right (\cref{fig:lkone}, left). At some pixel we read $40$ in image~0 and
+$25$ in image~1. If the line has moved as a block, it has moved to the right,
+by $15/10=1.5$ pixels: the displacement is minus the change of intensity divided
+by the slope. One pixel is enough when the intensity is an affine function and
+there is no noise. In two dimensions one pixel gives one equation for two
+unknowns, so the pixels of a window are combined by least squares; and
+since an image is not affine, the computation is repeated from the
+displacement just found.
 
 \begin{proposition}{Lucas--Kanade is Gauss--Newton}{lk}
 Let $I_0$, $I_1$ be continuously differentiable, let $W$ be a finite window
@@ -468,12 +761,100 @@ error; the iterates therefore stay near $\vect{d}^\star$ and converge to it, and
 the inequality says that the convergence is quadratic.
 \end{proof}
 
+Take the edge window of \cref{ex:windows}. There \eqref{eq:lk} reads
+$1800\,\delta_u=-\sum I_u\,r_{\vect{u}}$ and $0=0$: the motion across the edge
+is found, and nothing is said about the motion along it.
+
 The replacement of $\nabla I_1$ by $\nabla I_0$ is what makes the method fast:
 $M$ is computed once and serves for all the iterations. It is harmless when
 brightness is constant. With noise or a change of light the residuals do not
 vanish, and the iteration stops where
 $\sum\nabla I_0(\vect{u})r_{\vect{u}}(\vect{d})=\vect0$, which is close to the
 minimum of $E$ but not exactly there.
+
+\begin{example}{How close must the start be?}{stripes}
+Vertical stripes have the intensity $I_0(u)=50+40\cos(\omega u)$ with a period
+of $12$ pixels, $\omega=2\pi/12$. Between the two images they move by $d^\star$
+pixels to the right: $I_1(u)=I_0(u-d^\star)$. The window is $12$ consecutive
+pixels, one whole period. Only $d$ along $u$ is looked for.
+
+\smallskip
+\emph{One step.} Let $e=d-d^\star$ be the error of the current estimate. The
+residuals and the derivative are
+\[
+  r_u=I_1(u+d)-I_0(u)=40\bigl(\cos(\omega u+\omega e)-\cos\omega u\bigr),
+  \qquad I_0'(u)=-40\,\omega\sin\omega u .
+\]
+Over a whole period $\sum\sin^2\omega u=6$ and $\sum\sin\omega u\cos\omega u=0$.
+Since $\cos(\omega u+\omega e)=\cos\omega u\cos\omega e-\sin\omega u
+\sin\omega e$, only the last term contributes to $\sum I_0'r_u$, and
+\[
+  \sum I_0'(u)\,r_u=6\cdot40^2\,\omega\sin\omega e,\qquad
+  \sum I_0'(u)^2=6\cdot40^2\,\omega^2,\qquad
+  \delta=-\frac{\sin\omega e}{\omega} .
+\]
+The new error is $e-\sin(\omega e)/\omega$. This is the iteration found for the
+heading in \cref{ex:heading}, $e-\sin e$, with the angle $\omega e$.
+
+\smallskip
+\emph{A close start.} Let $d^\star=3$, a quarter of the period, and start at
+$d=0$. The estimates are $1.91,\ 2.94,\ 3.00$.
+
+\smallskip
+\emph{A start too far.} Let $d^\star=7$. At $d=0$ the error is $e=-7$, more than
+half a period, and $\sin(\omega e)=\sin(-210^\circ)=+0.5$: the step goes to the
+\emph{left}. The estimates are $-0.95,\ -2.59,\ -4.41,\ -4.99,\ -5.00$. The
+iteration has put each stripe on the next one (\cref{fig:lkone}, right). The
+cost is zero there too, and nothing in the window reveals the mistake.
+
+\smallskip
+\emph{The rule.} The iteration goes the right way when $|e|$ is less than half
+a period, whatever the number of periods in the window. The range is set by the
+size of the details, $12$ pixels here: this is why fine texture needs a
+close start.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[x=0.95cm,y=0.052cm,>=Stealth,font=\small]
+  \draw[->,black!70] (0,0) -- (5.5,0) node[right] {$u$};
+  \draw[->,black!70] (0,0) -- (0,78) node[above] {intensity};
+  \foreach \k in {1,...,5} \draw (\k,1.2) -- (\k,-1.2) node[below] {$\k$};
+  \foreach \k in {25,40} \draw (0.05,\k) -- (-0.05,\k) node[left] {$\k$};
+  \draw[very thick,defblue] (0,20) -- (5,70) node[above] {$I_0$};
+  \draw[very thick,propamber] (0,5) -- (5,55) node[right] {$I_1$};
+  \draw[densely dotted] (0,40) -- (2,40) (0,25) -- (2,25) (2,25) -- (2,0);
+  \draw[->,very thick,thmred] (2,40) -- node[above,pos=0.75] {$1.5$}
+    (3.5,40);
+  \draw[<->,thick,black!75] (2,25.5) -- node[left=-1pt,font=\footnotesize]
+    {$15$} (2,39.5);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=0.4cm,y=1.45cm,>=Stealth,font=\small]
+  \draw[->,black!70] (-8.5,0) -- (10.6,0) node[right] {$d$};
+  \draw[->,black!70] (0,0) -- (0,2.4) node[above] {cost $E(d)$};
+  \foreach \k in {-5,3,7} \draw (\k,0.04) -- (\k,-0.04) node[below] {$\k$};
+  \draw[thick,black!45] plot[domain=-8.3:10,samples=90]
+    (\x,{1-cos(30*(\x-3))});
+  \draw[very thick,propamber] plot[domain=-8.3:10,samples=90]
+    (\x,{1-cos(30*(\x-7))});
+  \foreach \x in {0,1.910,2.942,3}
+    \fill[black!65] (\x,{1-cos(30*(\x-3))}) circle (1.9pt);
+  \foreach \x in {0,-0.955,-2.586,-4.407,-4.991}
+    \fill[thmred] (\x,{1-cos(30*(\x-7))}) circle (1.9pt);
+  \draw[->,thick,black!65] (0.45,1.18) -- (1.45,0.55);
+  \draw[->,thick,thmred] (-0.6,2.02) -- (-2.0,1.62);
+  \node[black!65] at (9,2.2) {$d^\star=3$};
+  \node[propamber] at (3.6,1.95) {$d^\star=7$};
+\end{tikzpicture}
+\caption{Tracking on one line of pixels. Left: a ramp (blue) that has moved by
+$1.5$ pixels to the right (amber); the vertical gap, $15$, is $1.5$ times the
+slope. Right: the cost of the stripes of \cref{ex:stripes}, as a function of the
+estimate $d$, for the two displacements $d^\star=3$ (grey) and $d^\star=7$
+(amber). The dots are the iterates from $d=0$. In the first case they reach $3$;
+in the second one (red) they go down to the wrong side and stop at $-5$, one
+period away from $7$.}
+\label{fig:lkone}
+\end{figure}
 
 \begin{inwords}
 The same matrix decides whether a point is a good corner and whether it
@@ -486,7 +867,10 @@ about $12$\,px. A Gaussian pyramid
 extends the range: at level $\ell$ of a pyramid of half-resolution
 images (level $0$ is the image itself) a displacement $\vect{d}$ becomes
 $\vect{d}/2^\ell$; solve at the
-coarsest level, double, and refine on the next finer one.
+coarsest level, double, and refine on the next finer one. The smoothing that
+goes with each reduction removes the small details, those that make the cost go
+up and down over short distances; a large detail, reduced by $2^\ell$, still
+covers many pixels at the coarse level, while the displacement has become short.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -520,6 +904,75 @@ at random, fit the model, and count the data whose residual is below $t$
 set, then refit it on all its inliers.
 \end{definition}
 
+\begin{example}{Two samples by hand}{ransachand}
+The mower has located seven vertical objects, at the positions $(x,y)$ (in
+metres)
+\[
+  (0,1.0),\ (1,1.6),\ (2,1.9),\ (4,3.1),\ (5,3.5),\ (1,4.0),\ (4,0.5) .
+\]
+Some of them are the posts of a straight fence, the others are bushes. Which
+line $y=\alpha x+\beta$ is the fence? Two points determine a line, so $s=2$. We
+measure the residual $y-\alpha x-\beta$ along $y$, with the threshold $t=0.35$.
+
+\smallskip
+\emph{Least squares on everything} gives $y=0.16\,x+1.85$: the two last points,
+one above and one below, have turned the line (\cref{fig:ransachand}, dotted).
+
+\smallskip
+\emph{First sample:} $(0,1.0)$ and $(1,4.0)$. The line is $y=3x+1$. At the five
+other points the residuals are $-2.4,\ -5.1,\ -9.9,\ -12.5$ and $-12.5$. The
+consensus set is the sample itself, two points.
+
+\smallskip
+\emph{Second sample:} $(1,1.6)$ and $(4,3.1)$. The line is $y=0.5x+1.1$, and
+the residuals of the seven points, in their order, are
+\[
+  -0.1,\quad0,\quad-0.2,\quad0,\quad-0.1,\quad2.4,\quad-2.6 .
+\]
+The consensus set has five points. The least-squares line of these
+five is $y=0.503\,x+1.012$: this is the result, the two bushes having no
+influence on it.
+
+\smallskip
+\emph{How lucky was the second sample?} There are $\binom72=21$ pairs of points,
+and $\binom52=10$ of them contain no bush. One sample in two, about, is good.
+How
+many samples must be drawn to be nearly sure to have a good one?
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\sevenpoints}[4]{% slope, intercept, first and second sample point
+  \begin{scope}
+    \clip (-0.4,-0.1) rectangle (5.7,4.55);
+    \fill[propamber!25] (-1,{-#1+#2-0.35}) -- (6.5,{6.5*#1+#2-0.35})
+      -- (6.5,{6.5*#1+#2+0.35}) -- (-1,{-#1+#2+0.35}) -- cycle;
+    \draw[thick,propamber] (-1,{-#1+#2}) -- (6.5,{6.5*#1+#2});
+    \draw[thick,densely dotted] (-0.4,1.784) -- (5.7,2.743);
+  \end{scope}
+  \draw[->,black!70] (-0.4,0) -- (6,0) node[below] {$x$};
+  \draw[->,black!70] (0,-0.1) -- (0,4.8) node[left] {$y$};
+  \foreach \k in {1,...,5} \draw (\k,0.06) -- (\k,-0.06)
+    node[below,font=\footnotesize] {$\k$};
+  \foreach \p in {(0,1),(1,1.6),(2,1.9),(4,3.1),(5,3.5)}
+    \fill[wordsgreen] \p circle (2.6pt);
+  \foreach \p in {(1,4),(4,0.5)} \fill[thmred] \p circle (2.6pt);
+  \draw[thick] #3 circle (5pt) #4 circle (5pt);}
+\noindent
+\begin{tikzpicture}[x=1.05cm,y=0.82cm,>=Stealth,font=\small]
+  \sevenpoints{3}{1}{(0,1)}{(1,4)}
+  \node at (3.6,4.2) {consensus: $2$ points};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=1.05cm,y=0.82cm,>=Stealth,font=\small]
+  \sevenpoints{0.5}{1.1}{(1,1.6)}{(4,3.1)}
+  \node at (3.6,4.2) {consensus: $5$ points};
+\end{tikzpicture}
+\caption{The two samples of \cref{ex:ransachand} (circled). Posts are green,
+bushes red. Amber: the line through the sample and the band of the points with a
+residual below $t=0.35$. Dotted: the least-squares line of all the points, the
+same in both panels.}
+\label{fig:ransachand}
+\end{figure}
+
 \begin{proposition}{How many samples?}{ransacN}
 Let $m$ of the $n$ data be inliers, $s\le m<n$, and $w=m/n$. Draw $N$ samples of
 $s$ data independently of each other, and let $q$ be the probability that one
@@ -546,6 +999,7 @@ probability $w$, independently; hence $q=w^s$. Without replacement, when $i$
 inliers have been drawn, $m-i$ inliers remain among $n-i$ data, and the
 probabilities multiply. Each factor is at most $m/n$, because $(m-i)n\le
 m(n-i)$ is equivalent to $mi\le ni$; each one tends to $w$ when $n\to\infty$.
+
 (ii) We have $0<q<1$, since $s\le m<n$. The $N$ samples are
 independent, so all are contaminated with probability $(1-q)^N$. We
 need $(1-q)^N\le1-p$, that is, $N\log(1-q)\le\log(1-p)$; dividing by
@@ -575,14 +1029,20 @@ right for large $n$ only. With $n=20$ matches, $m=10$ inliers and $s=5$,
 q=\frac{10\cdot9\cdot8\cdot7\cdot6}{20\cdot19\cdot18\cdot17\cdot16}=0.0163
 \qquad\text{instead of}\qquad w^5=0.0313,
 \]
-and $282$ samples are needed, not $146$.
+and $282$ samples are needed, not $146$. In \cref{ex:ransachand},
+$q=\frac57\cdot\frac46=\frac{10}{21}=0.476$, and $N=8$ samples contain a good
+one
+with probability $0.99$.
 
 \emph{What $p$ promises.} It is the probability that at least one sample is free
 of outliers. It is not the probability that the result is right.
 First, a sample without outliers can give a poor model: its data are noisy, and
 they may be nearly degenerate, such as four points of which three are nearly on
-a line (\cref{prop:fourpoints}). Practice therefore draws more samples than
-\eqref{eq:ransacN} asks for. Second, the largest consensus set may belong to
+a line (\cref{prop:fourpoints}). In \cref{ex:ransachand}, the posts $(4,3.1)$
+and $(5,3.5)$ are close to each other; their line, $y=0.4x+1.5$, misses two of
+the three other posts by $0.4$ or more. Practice therefore draws more samples
+than \eqref{eq:ransacN} asks for. Second, the largest consensus set may belong
+to
 another model. If most of the matches are on a fence and all are
 shifted by one picket, they agree on a wrong motion.
 
@@ -631,6 +1091,29 @@ The epipolar constraint of Chapter~\ref{ch:twoview} is one equation, hence
 $\nu=1$; a homography gives two, hence $\nu=2$. In practice the threshold is
 taken larger, because a model computed from a noisy minimal sample is not the
 true one. (Squared thresholds: Hartley and Zisserman, Table~4.2.)
+
+\begin{example}{Reading the threshold}{chi2read}
+Two images of the lawn have a pixel noise of $\sigma=1$, and the homography is
+known. Two matches have the transfer errors $\vect{e}=(1.5,1.2)$ and
+$\vect{e}'=(3,1)$, of norms $1.92$ and $3.16$. If only the second image were
+noisy, the threshold would be $2.45$: the first match passes, the second one is
+rejected. With noise in both images and the same scale, the threshold is
+$3.46$, and both pass.
+
+\smallskip
+\emph{The price.} About five right matches out of a hundred are rejected by
+such a threshold. There remain enough of them.
+
+\smallskip
+\emph{The gain.} Let a wrong match fall anywhere in an image of $640\times480$
+pixels with equal probability. It passes the test (ii) if it falls in the disc
+of radius $2.45$ around the right place, of area $\pi\cdot2.45^2=19$ pixels:
+the probability is $19/307\,200=0.006\,\%$. The epipolar constraint of the next
+chapter is satisfied along a whole line. A band of half-width
+$1.96$ pixels across the image, along a row, has the area
+$2\cdot1.96\cdot640=2509$ pixels, and a wrong match falls in it with
+probability $0.8\,\%$, over a hundred times more often.
+\end{example}
 
 \begin{inwords}
 The cost of RANSAC is exponential in the sample size (\cref{fig:ransac}, left).
@@ -697,6 +1180,10 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+In \code{structure\_tensor} the differences \eqref{eq:centraldiff} are averaged
+over three neighbouring lines (the Sobel filter), which makes them less
+sensitive
+to noise.
 The tests check the eigenvalue signature of corners, edges and flat
 regions; that the four corners of a square are found; the covariance of the
 orientation and the rotation invariance
