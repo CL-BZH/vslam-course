@@ -45,7 +45,8 @@ in metric units (\cref{fig:pinhole}). The sensor samples that plane with
 pixels of size $\ell_u\times\ell_v$: the image point is $fx/\ell_u$ pixels to
 the right of the optical axis and $fy/\ell_v$ pixels below it. Pixels are
 counted from a corner of the image, not from the axis, so the position
-$(c_x,c_y)$ of the axis must be added. Hence:
+$(c_x,c_y)$ of the axis must be added. \Cref{def:intrinsics} below collects
+these numbers in a matrix.
 
 \begin{figure}[ht]
 \centering
@@ -105,7 +106,103 @@ $2\arctan\bigl(w/(2f_x)\bigr)$: about $65^\circ$ for $w=640$ and $f_x=500$. In
 the pinhole model the angle is always below $180^\circ$, since a ray at
 $90^\circ$ from the axis never meets the plane $Z=1$.
 
+\begin{example}{The flower, from the lawn to the pixel}{flowerpix}
+The camera of \cref{ex:threeframes} has a focal length of $1.8$\,mm, square
+pixels of $6$\,\textmu m, an image of $640\times480$ pixels, its principal point
+at $(320,240)$ and no skew. Hence $f_x=f_y=1.8/0.006=300$ and
+\[
+  K=\begin{pmatrix}300&0&320\\0&300&240\\0&0&1\end{pmatrix}.
+\]
+The flower grows at $\p_w=(3,3,0)$ on the lawn. Where is it in the image?
+
+\smallskip
+\emph{World to camera.} The camera is at $\vect{c}=(3,1.5,1)$, and
+$\vect{q}=T_{wc}^{-1}\p_w=R_{wc}\T(\p_w-\vect{c})$:
+\[
+  \vect{q}=\begin{pmatrix}1&0&0\\0&0&-1\\0&1&0\end{pmatrix}
+  \begin{pmatrix}0\\1.5\\-1\end{pmatrix}=\begin{pmatrix}0\\1\\1.5\end{pmatrix},
+\]
+$1$\,m below the optical axis and $1.5$\,m in front of the camera.
+
+\smallskip
+\emph{Camera to the plane $Z=1$.} $\vect{x}=\pi(\vect{q})=(0/1.5,\,1/1.5)=
+(0,\,0.667)$.
+
+\smallskip
+\emph{Plane to pixel.} $u=300\times0+320=320$ and $v=300\times0.667+240=440$.
+The flower is in the middle column of the image, because it is straight ahead,
+and $40$ rows above the lower border.
+
+\smallskip
+\emph{What is lost.} The point $(0,2,3)$, twice as far on the same line, has
+the same quotients, hence the same pixel. The division has erased the distance.
+\end{example}
+
 \subsection{Homogeneous coordinates and the projection matrix}
+
+Two questions lead to the next definition. The first is practical. A rigid
+motion is a product by a matrix, and so is $K$, but the division by $Z$ between
+them is not linear. Can the whole projection be written as one matrix? The
+second one is visible in every photograph of a lawn. The mower of
+\cref{ex:flowerpix} follows a mown strip $1$\,m wide (\cref{fig:strip}). In the
+camera frame, the two edges of the strip are the lines $X=\pm0.5$, $Y=1$, and
+their points at the distance $Z$ have the pixels
+$(320\pm150/Z,\ 240+300/Z)$:
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+$Z$ [m] & $1.5$ & $3$ & $15$ & $Z\to\infty$\\
+\midrule
+left edge & $(220,440)$ & $(270,340)$ & $(310,260)$ & $(320,240)$\\
+right edge & $(420,440)$ & $(370,340)$ & $(330,260)$ & $(320,240)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The edges are parallel on the lawn, and their images meet at the pixel
+$(320,240)$, called their \emph{vanishing point}. No point of the lawn has this
+image. What does it show?
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=0.8,>=Stealth,font=\small]
+  \fill[lawngreen!18] (-0.5,0) rectangle (0.5,6.6);
+  \foreach \X in {-1.5,-0.5,0.5,1.5}
+    \draw[thick,lawngreen!80!black] (\X,0) -- (\X,6.6);
+  \foreach \Z/\l in {1.5/{1.5},3/3,6/6}{
+    \draw[densely dashed,defblue] (-1.9,\Z) -- (1.9,\Z);
+    \node[defblue,left] at (-1.9,\Z) {$\l$\,m};}
+  \draw[thick,black!70,fill=black!10] (-0.35,-1.4) rectangle (0.35,-0.15);
+  \fill[propamber] (0,0) circle (2.4pt);
+  \node[left] at (-0.4,-0.8) {mower};
+  \node[right,propamber] at (0.45,-0.25) {camera};
+  \fill[thmred] (0,1.5) circle (2.4pt);
+  \draw[->] (2.7,3.4) -- (3.6,3.4) node[right] {$X$};
+  \draw[->] (2.7,3.4) -- (2.7,4.3) node[above] {$Z$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[x=0.0128cm,y=-0.0128cm,font=\small]
+  \begin{scope}
+    \clip (0,0) rectangle (640,480);
+    \fill[lawngreen!18] (200,480) -- (320,240) -- (440,480) -- cycle;
+    \foreach \X in {-1.5,-0.5,0.5,1.5}
+      \draw[thick,lawngreen!80!black] (320,240) -- ++(480*\X,480);
+    \foreach \Z in {1.5,3,6}
+      \draw[densely dashed,defblue] ({320-570/\Z},{240+300/\Z})
+        -- ({320+570/\Z},{240+300/\Z});
+  \end{scope}
+  \draw[densely dotted,black!70] (0,240) -- (640,240);
+  \draw[thick] (0,0) rectangle (640,480);
+  \fill (320,240) circle (2.2pt);
+  \node[above] at (320,232) {vanishing point $(320,240)$};
+  \fill[thmred] (320,440) circle (2.4pt);
+  \node[thmred] at (320,408) {\footnotesize$(320,440)$};
+\end{tikzpicture}
+\caption{A mown strip (light green) between parallel edges (green), and the
+flower of \cref{ex:flowerpix} (red). Left: the lawn seen from above, with the
+lines at $1.5$, $3$ and $6$\,m from the camera (blue, dashed). Right: the
+image of the camera. All the edges meet at the vanishing point; the
+dotted line through this point is the horizon.}
+\label{fig:strip}
+\end{figure}
 
 \begin{definition}{Projective plane}{p2}
 Two nonzero vectors $\tilde{\vect{u}},\tilde{\vect{u}}'\in\R^3$ are
@@ -113,8 +210,8 @@ Two nonzero vectors $\tilde{\vect{u}},\tilde{\vect{u}}'\in\R^3$ are
 $\tilde{\vect{u}}'=\lambda\tilde{\vect{u}}$ for some $\lambda\neq0$. The
 projective plane $\mathbb{P}^2$ is the set of equivalence classes. A point
 $\vect{u}\in\R^2$ is represented by $\tilde{\vect{u}}=(\vect{u},1)$, and a
-class with third coordinate $w\neq0$ represents the point
-$(\tilde u_1/w,\tilde u_2/w)$.
+class with third coordinate $\tilde u_3\neq0$ represents the point
+$(\tilde u_1/\tilde u_3,\,\tilde u_2/\tilde u_3)$.
 \end{definition}
 
 The classes with third coordinate $0$ represent no point of $\R^2$; they are
@@ -122,7 +219,31 @@ called \emph{points at infinity}. The same construction with nonzero vectors
 of $\R^4$ gives the projective space $\mathbb{P}^3$, and a point $\p\in\R^3$ is
 represented by $\tilde\p=(\p,1)$.
 
-\begin{proposition}{The projection matrix}{projmat}
+In these coordinates the division can wait until the end: $K\vect{q}$ and
+$K\vect{q}/Z$ are the same point of $\mathbb{P}^2$. For the flower,
+$K\vect{q}=(480,660,1.5)$, and $(480/1.5,\,660/1.5)=(320,440)$.
+
+\begin{example}{What the vanishing point shows}{vanish}
+In the camera frame, the points of the two edges of \cref{fig:strip} are
+represented by $(\pm0.5,\,1,\,Z,\,1)$. Divide by $Z$, which does not change the
+class:
+\[
+  (\pm0.5,\,1,\,Z,\,1)\sim\Bigl(\frac{\pm0.5}Z,\ \frac1Z,\ 1,\ \frac1Z\Bigr)
+  \ \longrightarrow\ (0,0,1,0)\qquad(Z\to\infty).
+\]
+The limit is the same for both edges. It is a point at infinity of
+$\mathbb{P}^3$: its last coordinate is $0$, and its first three coordinates
+$(0,0,1)$ are the \emph{direction} of the edges. Its image is
+$K(0,0,1)\T=(320,240,1)\T$, the vanishing point. A vanishing point shows a
+direction, common to all the lines parallel to it.
+
+\smallskip
+\emph{No pixel.} The point $\vect{q}=(1,1,0)$, beside the camera, has
+$K\vect{q}=(300,300,0)$: this time the image itself is a point at infinity, and
+represents no pixel.
+\end{example}
+
+\begin{proposition}[unbreakable]{The projection matrix}{projmat}
 Let the camera have pose $T_{wc}=(R_{wc},\vect{c})$, so that its centre
 is $\vect{c}$ in the world frame, and write $T_{cw}=T_{wc}^{-1}=
 (R_{cw},\vect{t}_{cw})$. Ignoring lens distortion, a world point
@@ -155,8 +276,34 @@ $\{\vect{c}+\lambda R_{wc}K^{-1}\tilde{\vect{u}}:\lambda>0\}$.
 $\p_w$ projects to $\vect{u}$ if and only if $\vect{q}=T_{cw}\p_w$
 satisfies $K\vect{q}=Z\tilde{\vect{u}}$ with $Z>0$, i.e.\
 $\vect{q}=Z K^{-1}\tilde{\vect{u}}$ ($K$ is invertible since
-$f_x,f_y>0$). Mapping back to the world, $\p_w=R_{wc}\vect{q}+\vect{c}$.
+$f_x,f_y>0$). Mapping back to the world, $\p_w=R_{wc}\vect{q}+\vect{c}$: this is
+the ray, with $\lambda=Z$.
 \end{proof}
+
+\begin{example}{The flower: one matrix, and the way back}{flowerray}
+For the camera of \cref{ex:flowerpix}, $\vect{t}_{cw}=-R_{wc}\T\vect{c}=
+(-3,1,-1.5)$, and
+\[
+  P=K\begin{pmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{pmatrix}
+  =\begin{pmatrix}300&320&0&-1380\\0&240&-300&-60\\0&1&0&-1.5\end{pmatrix} .
+\]
+Then $P\,(3,3,0,1)\T=(480,660,1.5)\T\sim(320,440,1)\T$, as before. The third
+coordinate, $1.5$, is the depth $Z$ of the flower.
+
+\smallskip
+\emph{Back to the ray.} From the pixel $(320,440)$ alone,
+\[
+  K^{-1}\tilde{\vect{u}}=\Bigl(\frac{320-320}{300},\ \frac{440-240}{300},\
+  1\Bigr)=(0,\,0.667,\,1),\qquad
+  R_{wc}K^{-1}\tilde{\vect{u}}=(0,\,1,\,-0.667).
+\]
+The points that give this pixel are $(3,\,1.5+\lambda,\,1-0.667\lambda)$: from
+the camera, the ray goes forward and loses $0.667$\,m of height for each metre.
+All the values $\lambda>0$ are possible for the camera. If one knows in addition
+that the point is on the ground, then $1-0.667\lambda=0$, so $\lambda=1.5$, and
+the flower is at $(3,3,0)$. One piece of information from elsewhere has given
+the depth.
+\end{example}
 
 \begin{inwords}
 A camera measures \emph{directions}, not points. Everything on the ray
@@ -206,6 +353,19 @@ tends to infinity as $\theta\to90^\circ$. One uses instead a model in
 $\theta$ itself, such as $r_d=\theta(1+k_1\theta^2+k_2\theta^4+\cdots)$,
 whose first term $r_d=\theta$ is the \emph{equidistant} projection.
 
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/ch03_distortion.pdf}
+\caption{A wide-angle lens ($k_1=-0.283$, $k_2=0.074$). Left: where each
+ideal pixel is moved to, at true scale; the shift is \cnum{ch03arrowmin} to
+\cnum{ch03arrowmax} pixels at the four outermost arrows, and
+\cnum{ch03cornermin} to \cnum{ch03cornermax} at the corners of the image.
+Right: the image of a rectangular grid of
+straight lines. The frame of each panel is the border of the
+$752\times480$ image.}
+\label{fig:distortion}
+\end{figure}
+
 \begin{proposition}{Undistortion is well posed near the centre}{undistort}
 The Jacobian of $d$ at $\vect{x}$ is
 \[
@@ -225,50 +385,120 @@ to $\vect0$.
 \end{proposition}
 
 \begin{proof}
+We compute the Jacobian, then apply a convergence theorem for Newton's method
+at the root $d^{-1}(\vect{x}_d)$. The point that needs care is that the root
+moves with $\vect{x}_d$: the ball of convergence must have the same size for all
+the roots near $\vect0$, and the starting point must fall in it.
+
+\emph{Step 1: the Jacobian.}
 Write $\gamma'=\mathrm{d}\gamma/\mathrm{d}(r^2)=k_1+2k_2r^2+3k_3r^4$.
 Then $\partial\gamma/\partial x=2x\gamma'=gx$ and
 $\partial\gamma/\partial y=gy$.
 Differentiating the definition term by term,
-$\partial x_d/\partial x=\gamma+x\cdot gx+2p_1y+p_2(2x+4x)$,
-$\partial x_d/\partial y=x\cdot gy+2p_1x+2p_2y$, and symmetrically for
-$y_d$. At $\vect{x}=\vect0$, $\gamma=1$ and every other term vanishes.
-The inverse function theorem gives the local diffeomorphism.
+\begin{align*}
+\frac{\partial x_d}{\partial x}&=\gamma+x\cdot gx+2p_1y+p_2(2x+4x),&
+\frac{\partial x_d}{\partial y}&=x\cdot gy+2p_1x+2p_2y,\\
+\frac{\partial y_d}{\partial x}&=y\cdot gx+2p_1x+2p_2y,&
+\frac{\partial y_d}{\partial y}&=\gamma+y\cdot gy+p_1(2y+4y)+2p_2x .
+\end{align*}
+At $\vect{x}=\vect0$, $\gamma=1$ and every other term vanishes: the Jacobian is
+$I$. Therefore, by the inverse function theorem, $d$ is a diffeomorphism between
+neighbourhoods of $\vect0$.
 
-For Newton's iteration we use the local quadratic convergence theorem
+\emph{Step 2: the theorem on Newton's iteration.} We use it
 in the form of the companion book (chapter \emph{The Mean Value
 Inequality, Contractions and Newton's Method}, theorem \emph{Local
-quadratic convergence}): if $G(\vect{a})=\vect0$, the Jacobian
+quadratic convergence}). If $G(\vect{a})=\vect0$, the Jacobian
 $\partial G$ is invertible at $\vect{a}$ with
 $\norm{\partial G(\vect{a})^{-1}}\le\beta$, and $\partial G$ is
 Lipschitz with constant $L$ on the closed ball of centre $\vect{a}$ and
 radius $\varepsilon\le1/(2\beta L)$, then Newton's iteration started
 anywhere in this ball stays in it and converges quadratically to
-$\vect{a}$. Apply it to $G(\vect{x})=d(\vect{x})-\vect{x}_d$, whose
+$\vect{a}$. Here $G(\vect{x})=d(\vect{x})-\vect{x}_d$, whose
 Jacobian is $\partial d/\partial\vect{x}$ and whose root is
-$\vect{a}=d^{-1}(\vect{x}_d)$. The entries of $\partial d/\partial
-\vect{x}$ are polynomials, so it is Lipschitz with some constant $L>0$ on
-the ball $\norm{\vect{x}}\le2$; and since it equals $I$ at $\vect0$, by
-continuity there is $\eta\in(0,1]$ such that $\norm{(\partial d/\partial
-\vect{x})^{-1}}\le2$ for $\norm{\vect{x}}\le\eta$. So the theorem
-applies, with $\beta=2$ and the \emph{same} radius
-$\varepsilon=\min(1,1/(4L))$, at every root $\vect{a}$ with
-$\norm{\vect{a}}\le\eta$. Finally the starting point $\vect{x}_d=
-d(\vect{a})$ is close to the root: the terms of $d(\vect{a})-\vect{a}$
+$\vect{a}=d^{-1}(\vect{x}_d)$.
+
+\emph{Step 3: one radius for all the roots near $\vect0$.} The entries of
+$\partial d/\partial\vect{x}$ are polynomials, so this matrix is Lipschitz with
+some constant $L>0$ on the ball $\norm{\vect{x}}\le2$. It equals $I$ at
+$\vect0$; by continuity there is $\eta\in(0,1]$ such that $\norm{(\partial
+d/\partial\vect{x})^{-1}}\le2$ for $\norm{\vect{x}}\le\eta$. The theorem
+therefore applies with $\beta=2$ and the radius $\varepsilon=\min(1,1/(4L))$ at
+every root $\vect{a}$ with $\norm{\vect{a}}\le\eta$ (the ball around $\vect{a}$
+is then inside the ball $\norm{\vect{x}}\le2$).
+
+\emph{Step 4: the starting point.} The terms of $d(\vect{a})-\vect{a}$
 are of degree at least two in $\vect{a}$ (the lowest ones are the
-tangential terms), so $\norm{\vect{x}_d-\vect{a}}\le C\norm{\vect{a}}^2$
-for $\norm{\vect{a}}\le1$ and some constant $C>0$, which is at most
-$\varepsilon$ as soon as $\norm{\vect{a}}\le\sqrt{\varepsilon/C}$. As
-$\vect{a}=d^{-1}(\vect{x}_d)\to\vect0$ when $\vect{x}_d\to\vect0$, both
-conditions on $\vect{a}$ hold when $\vect{x}_d$ is close enough to
-$\vect0$.
+tangential terms). Hence the start $\vect{x}_d=d(\vect{a})$ satisfies
+$\norm{\vect{x}_d-\vect{a}}\le C\norm{\vect{a}}^2$
+for $\norm{\vect{a}}\le1$ and some constant $C>0$, and this is at most
+$\varepsilon$ as soon as $\norm{\vect{a}}\le\sqrt{\varepsilon/C}$.
+
+\emph{Conclusion.} When $\vect{x}_d\to\vect0$, the root
+$\vect{a}=d^{-1}(\vect{x}_d)$ tends to $\vect0$. For $\vect{x}_d$ close enough
+to $\vect0$ the two conditions $\norm{\vect{a}}\le\eta$ and
+$\norm{\vect{a}}\le\sqrt{\varepsilon/C}$ hold; thus the iteration started at
+$\vect{x}_d$ converges quadratically to $\vect{a}$.
 \end{proof}
 
 With distortion, \cref{lem:ray} holds with $K^{-1}\tilde{\vect{u}}$ replaced
 by $(\vect{x},1)$, where $\vect{x}=d^{-1}(\kappa^{-1}(\vect{u}))$.
 
+\begin{example}{The flower through a lens that distorts}{flowerdist}
+Give the camera of \cref{ex:flowerpix} a lens with $k_1=-0.225$ and all the
+other coefficients zero.
+
+\smallskip
+\emph{Forward.} For the flower $\vect{x}=(0,0.667)$, so $r^2=0.444$ and
+$\gamma=1-0.225\times0.444=0.9$. The distorted point is $\vect{x}_d=0.9\,
+\vect{x}=(0,0.6)$, and the pixel is $(320,\,300\times0.6+240)=(320,420)$: the
+lens has pulled the flower by $20$ pixels towards the centre.
+
+\smallskip
+\emph{Backward.} The pixel $(320,420)$ gives $\vect{x}_d=\kappa^{-1}(\vect{u})=
+(0,0.6)$. The first coordinate stays $0$; the second one solves
+$y\,(1-0.225\,y^2)=0.6$. The derivative of the left-hand side is
+$1-0.675\,y^2$, and Newton's iteration from $y=0.6$ gives
+\[
+  0.6-\frac{0.5514-0.6}{0.757}=0.6642,\qquad
+  0.6642-\frac{0.59827-0.6}{0.7022}=0.6667 .
+\]
+Two steps recover $\vect{x}=(0,0.667)$ to four digits. The ray is again that of
+\cref{ex:flowerray}.
+\end{example}
+
 The proposition is local: it says nothing about a point at a given distance
 from the centre. Far from the centre the model can fold back on itself: the
-radial map $r\mapsto r\gamma(r^2)$ stops increasing.
+radial map $r\mapsto r\gamma(r^2)$ stops increasing (\cref{fig:foldback}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=4.6cm,y=4.6cm,>=Stealth,font=\small]
+  \draw[->] (0,0) -- (1.85,0) node[right] {$r$};
+  \draw[->] (0,0) -- (0,1.0) node[above] {$r_d$};
+  \foreach \k in {1,1.5} \draw (\k,0.015) -- (\k,-0.015)
+    node[below] {$\k$};
+  \draw (0.015,0.5) -- (-0.015,0.5) node[left] {$0.5$};
+  \draw[black!50,densely dashed] (0,0) -- (0.95,0.95)
+    node[right] {$r_d=r$};
+  \draw[thick,thmred] plot[domain=0:1.75,samples=60]
+    (\x,{\x*(1-0.283*\x*\x)});
+  \draw[thick,defblue] plot[domain=0:1.4,samples=60]
+    (\x,{\x*(1-0.283*\x*\x+0.074*\x^4)});
+  \draw[densely dotted] (0,0.545) -- (1.5,0.545);
+  \draw[densely dotted] (0.609,0) -- (0.609,0.545);
+  \draw[densely dotted] (1.5,0) -- (1.5,0.545);
+  \fill[thmred] (0.609,0.545) circle (1.6pt) (1.5,0.545) circle (1.6pt);
+  \draw[thmred,fill=white] (1.085,0.7235) circle (1.6pt);
+  \node[thmred,below=2pt] at (1.085,0.7235) {$(1.085,\,0.724)$};
+  \draw (0.609,0.015) -- (0.609,-0.015) node[below] {$0.609$};
+\end{tikzpicture}
+\caption{The radial map of \cref{ex:foldback}. Red: $k_1=-0.283$ alone; the
+curve turns back at the white point, and the two red points have the same
+$r_d=0.545$ (dotted). Blue: with $k_2=0.074$ added, the curve keeps rising.
+Grey, dashed: no distortion.}
+\label{fig:foldback}
+\end{figure}
 
 \begin{example}{Where a radial model folds back}{foldback}
 Take $k_1=-0.283$ and all the other coefficients zero. A point at the distance
@@ -300,52 +530,15 @@ polynomial in $r^2$ of discriminant $0.849^2-4\times0.37=-0.76<0$. It never
 vanishes: this model does not fold back (blue).
 \end{example}
 
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[x=4.6cm,y=4.6cm,>=Stealth,font=\small]
-  \draw[->] (0,0) -- (1.85,0) node[right] {$r$};
-  \draw[->] (0,0) -- (0,1.0) node[above] {$r_d$};
-  \foreach \k in {1,1.5} \draw (\k,0.015) -- (\k,-0.015)
-    node[below] {$\k$};
-  \draw (0.015,0.5) -- (-0.015,0.5) node[left] {$0.5$};
-  \draw[black!50,densely dashed] (0,0) -- (0.95,0.95)
-    node[right] {$r_d=r$};
-  \draw[thick,thmred] plot[domain=0:1.75,samples=60]
-    (\x,{\x*(1-0.283*\x*\x)});
-  \draw[thick,defblue] plot[domain=0:1.4,samples=60]
-    (\x,{\x*(1-0.283*\x*\x+0.074*\x^4)});
-  \draw[densely dotted] (0,0.545) -- (1.5,0.545);
-  \draw[densely dotted] (0.609,0) -- (0.609,0.545);
-  \draw[densely dotted] (1.5,0) -- (1.5,0.545);
-  \fill[thmred] (0.609,0.545) circle (1.6pt) (1.5,0.545) circle (1.6pt);
-  \draw[thmred,fill=white] (1.085,0.7235) circle (1.6pt);
-  \node[thmred,below=2pt] at (1.085,0.7235) {$(1.085,\,0.724)$};
-  \draw (0.609,0.015) -- (0.609,-0.015) node[below] {$0.609$};
-\end{tikzpicture}
-\caption{The radial map of \cref{ex:foldback}. Red: $k_1=-0.283$ alone; the
-curve turns back at the white point, and the two red points have the same
-$r_d=0.545$ (dotted). Blue: with $k_2=0.074$ added, the curve keeps rising.
-Grey, dashed: no distortion.}
-\label{fig:foldback}
-\end{figure}
-
 Calibration only constrains the coefficients where the target was seen, so the
 model should not be trusted outside the calibrated field of view.
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{figures/ch03_distortion.pdf}
-\caption{A wide-angle lens ($k_1=-0.283$, $k_2=0.074$). Left: where each
-ideal pixel is moved to, at true scale; the shift is \cnum{ch03arrowmin} to
-\cnum{ch03arrowmax} pixels at the four outermost arrows, and
-\cnum{ch03cornermin} to \cnum{ch03cornermax} at the corners of the image.
-Right: the image of a rectangular grid of
-straight lines. The frame of each panel is the border of the
-$752\times480$ image.}
-\label{fig:distortion}
-\end{figure}
-
 \section{The reprojection Jacobians}
+
+By how many pixels does the image of a flower move when the mower rolls one
+centimetre forward, or turns by one degree? The answer tells what an error on
+the pose costs in the image and, read backwards, what the image can teach about
+the pose.
 
 A \emph{reprojection residual} is the measured pixel minus the predicted one,
 $\vect{e}=\z-\vect{u}(T_{wc},\p_w)$. Its Jacobians are those of $\vect{u}$
@@ -379,8 +572,11 @@ Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
 
 \begin{proof}
 The chain rule through $\vect{u}=\kappa\circ d\circ\pi$ gives the factor
-$K_2D\Pi$; $\partial\vect{q}/\partial\bxi=[\,-I\ \hatop{\vect{q}}\,]$ and
-$\partial\vect{q}/\partial\p_w=R_{wc}\T$ are Exercise~\ref{ex:2cam}.
+$K_2D\Pi$. The other factors, $\partial\vect{q}/\partial\bxi=
+[\,-I\ \hatop{\vect{q}}\,]$ and $\partial\vect{q}/\partial\p_w=R_{wc}\T$, are
+Exercise~\ref{ex:2cam}: when the camera moves by $\bxi$, the point moves in the
+camera frame by the opposite, $(T_{wc}\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)\vect{q}
+\approx\vect{q}-\brho-\bphi\times\vect{q}=\vect{q}-\brho+\hatop{\vect{q}}\bphi$.
 For \eqref{eq:projjac}, $\Pi(-I)=\bigl(\begin{smallmatrix}-1/Z&0&x/Z\\
 0&-1/Z&y/Z\end{smallmatrix}\bigr)$, and with $\hatop{\vect{q}}=
 \bigl(\begin{smallmatrix}0&-Z&Y\\Z&0&-X\\-Y&X&0\end{smallmatrix}\bigr)$,
@@ -390,9 +586,86 @@ second is $\frac1Z(Z,0,-X)-\frac{Y}{Z^2}(-Y,X,0)=(1+y^2,\,-xy,\,-x)$.
 Multiply by $K_2$.
 \end{proof}
 
+\begin{example}{The flower when the mower moves}{flowerjac}
+For the flower and the camera of \cref{ex:flowerpix}, without distortion,
+$x=0$, $y=0.667$, $Z=1.5$ and $f_x=f_y=300$. Then $f_x/Z=200$,
+$f_yy/Z=133.3$, $1+y^2=1.444$, and \eqref{eq:projjac} is
+\[
+  \frac{\partial\vect{u}}{\partial\bxi}=\left(\begin{array}{ccc|ccc}
+  -200&0&0&0&-300&200\\0&-200&133.3&433.3&0&0\end{array}\right),
+\]
+in pixels per metre on the left of the bar and in pixels per radian on its
+right. The perturbation $\bxi$ is written in the camera frame ($x$ to the right,
+$y$ down, $z$ forward).
+
+\smallskip
+\emph{Forward.} The camera moves $1$\,cm along its axis: $\rho_3=0.01$. The
+third column gives a displacement of $(0,1.3)$ pixels: the flower goes down in
+the image, away from the centre.
+
+\smallskip
+\emph{Turn to the left.} The camera turns by $1^\circ=0.0175$\,rad about the
+upward vertical, which is $-y_c$: $\phi_2=-0.0175$. The fifth column gives
+$(5.2,0)$ pixels: the flower goes to the right.
+
+\smallskip
+\emph{Check.} Compute the pixel without approximation. After a step $\delta$
+forward, $v=240+300/(1.5-\delta)$. After a turn $\delta$ to the left, the flower
+is at $\vect{q}=(1.5\sin\delta,\,1,\,1.5\cos\delta)$ in the camera frame, and
+$u=320+300\tan\delta$. The difference quotients are
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\delta$ & $0.1$ & $0.01$ & Jacobian\\
+\midrule
+forward: $(v(\delta)-440)/\delta$ & $142.9$ & $134.2$ & $133.3$\\
+turn to the left: $(u(\delta)-320)/\delta$ & $301.0$ & $300.01$ & $300$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\smallskip
+\emph{The same pixel, ten times farther.} For the point $(0,10,15)$ the first
+three columns are divided by $10$ and the last three do not change. One
+centimetre forward now moves the pixel by $0.13$ pixel, which is less than the
+error of a measurement; one degree still moves it by $5.2$ pixels.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\flowpanel}[3]{% forward step, turn to the left (deg), colour
+  \begin{tikzpicture}[x=0.0118cm,y=-0.0118cm,>={Stealth[length=4pt]}]
+    \clip (-2,-2) rectangle (642,482);
+    \fill[lawngreen!12] (0,240) rectangle (640,480);
+    \draw[densely dotted,black!70] (0,240) -- (640,240);
+    \foreach \X/\Y/\Z in {-14/-4/20,-6/-5/20,5/-6/20,13/-4/20,
+      -1.5/1/2,-0.5/1/2,0.5/1/2,1.5/1/2,-2.7/1/3,-1.5/1/3,-0.5/1/3,0.5/1/3,
+      1.5/1/3,2.7/1/3,-4/1/5,-1.5/1/5,1.5/1/5,4/1/5}{
+      \pgfmathsetmacro{\Za}{(\Z-#1)*cos(#2)-\X*sin(#2)}
+      \pgfmathsetmacro{\Xa}{\X*cos(#2)+(\Z-#1)*sin(#2)}
+      \pgfmathsetmacro{\ua}{320+300*\X/\Z}
+      \pgfmathsetmacro{\va}{240+300*\Y/\Z}
+      \pgfmathsetmacro{\ub}{320+300*\Xa/\Za}
+      \pgfmathsetmacro{\vb}{240+300*\Y/\Za}
+      \pgfmathparse{veclen(\ub-\ua,\vb-\va)>10}
+      \ifnum\pgfmathresult=1 \draw[->,thick,#3] (\ua,\va) -- (\ub,\vb);\fi
+      \fill (\ua,\va) circle (1.3pt);}
+    \draw[thick] (0,0) rectangle (640,480);
+  \end{tikzpicture}}
+\noindent
+\flowpanel{0.3}{0}{defblue}\hfill\flowpanel{0}{5}{thmred}
+\caption{Where the pixels go when the camera of \cref{ex:flowerpix} moves. Each
+dot is the image of a fixed point, each arrow ends at the image of the same
+point after the motion. Below the horizon (dotted): points of the lawn at $2$,
+$3$ and $5$\,m. Above: tops of trees at $20$\,m. Left: $30$\,cm forward; the
+near points flee from the centre, the far ones hardly move (a displacement below
+$10$ pixels is drawn without an arrow). Right: a turn of
+$5^\circ$ to the left; all the points go to the right, near or far.}
+\label{fig:flow}
+\end{figure}
+
 \begin{inwords}
-Read \eqref{eq:projjac} column by column. Translating the camera
-sideways by $\rho_1$ moves the pixel by $-f_x\rho_1/Z$: near points move
+Read \eqref{eq:projjac} column by column (\cref{fig:flow}). Translating the
+camera sideways by $\rho_1$ moves the pixel by $-f_x\rho_1/Z$: near points move
 a lot, far points barely move, which is why distant features constrain
 rotation well and translation poorly. Rotating the camera (last three
 columns) moves a pixel by an amount that depends on the place of the pixel in
@@ -411,6 +684,27 @@ checkerboard whose corners are at known positions $(X_i,Y_i,0)$ in a
 \emph{board frame} $b$. Let $T_{cb}=(R,\vect{t})$ be the pose of the
 board in the camera frame, and $\vect{r}_1,\vect{r}_2,\vect{r}_3$ the
 columns of $R$.
+
+\emph{The path.} The unknowns are the five numbers of $K$ and, for each image,
+the six numbers of the pose of the board. The corners seen in one image give a
+$3\times3$ matrix $H$ up to a factor (\cref{lem:boardH}), that is, eight
+numbers. With $n$ images there are $8n$ equations for $5+6n$ unknowns, so at
+least three images are needed ($8n\ge5+6n$ means $n\ge2.5$). In each image, six
+of the eight numbers are used up by the pose, and two remain that speak of $K$
+alone. The method, due to Zhang, isolates these two:
+\begin{enumerate}[nosep]
+\item estimate $H$ for each image (\cref{prop:dlt});
+\item write the two equations on $K$ that do not contain the pose
+  (\cref{thm:zhang});
+\item collect them from all the images, ask whether they are enough
+  (\cref{prop:views}), and solve them for $K$ (\cref{prop:kfromb});
+\item with $K$ known, compute the pose of the board in each image
+  (\cref{lem:nearestrot});
+\item improve everything together, distortion included
+  (Chapter~\ref{ch:nls}).
+\end{enumerate}
+Steps 1 to 4 are linear algebra and need no starting point; they provide one for
+step 5.
 
 \begin{definition}{Homography}{homography}
 A \emph{homography} is an invertible map of $\mathbb{P}^2$ given by an
@@ -439,7 +733,44 @@ the board plane $Z=0$. As $K$ is invertible, $K[\,\vect{r}_1\ \vect{r}_2\
 \vect{t}\,]$ is invertible under the same condition.
 \end{proof}
 
+Any plane whose points have known coordinates can play the part of the board.
+The lawn itself is one.
+
+\begin{example}{The lawn as a board}{groundH}
+Put the origin of the board frame on the ground below the camera of
+\cref{ex:flowerpix}, its first axis to the right, its second axis forward, its
+third axis up. In the camera frame these axes and this origin are
+$\vect{r}_1=(1,0,0)$, $\vect{r}_2=(0,0,1)$, $\vect{r}_3=(0,-1,0)$ and
+$\vect{t}=(0,1,0)$. Hence
+\[
+  H=K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]
+  =\begin{pmatrix}300&320&0\\0&240&300\\0&1&0\end{pmatrix},\qquad
+  H\begin{pmatrix}X\\Y\\1\end{pmatrix}
+  =\begin{pmatrix}300X+320Y\\240Y+300\\Y\end{pmatrix}:
+\]
+the point $(X,Y)$ has the pixel $(320+300X/Y,\ 240+300/Y)$. On the
+lawn $Y$ is the distance ahead, which is also the depth. The flower,
+$(X,Y)=(0,1.5)$, gets the pixel $(320,440)$, and the point at infinity
+$(0,1,0)$, the direction ``forward'', gets the second column of $H$, the
+vanishing point $(320,240)$: \cref{fig:strip} is this homography.
+
+\smallskip
+\emph{From the image to the lawn.} A homography is invertible: a pixel $(u,v)$
+of the lawn, below the horizon ($v>240$), shows the point
+\[
+  Y=\frac{300}{v-240},\qquad X=\frac{(u-320)\,Y}{300}.
+\]
+The pixel $(370,340)$ shows $Y=3$, $X=0.5$. Applied to every pixel, this map
+turns the image into a map of the lawn seen from above. It is valid only for the
+points of the plane: the top of a post would be placed too far.
+\end{example}
+
 \subsection{Estimating a homography}
+
+The matrix $H$ is unknown now, and some points $(X,Y)$ of the board are given
+with their pixels $(u,v)$. The relation $\tilde{\vect{u}}\sim H(X,Y,1)\T$ holds
+up to an unknown factor; a cross product eliminates this factor and leaves
+equations that are linear in the entries of $H$.
 
 \begin{proposition}{Direct linear transform}{dlt}
 Let $\vect{h}\in\R^9$ stack the rows $\vect{h}^{1\mathsf T},
@@ -468,7 +799,9 @@ $v\,\vect{h}^{3\mathsf T}\vect{p}-\vect{h}^{2\mathsf T}\vect{p}$ and
 $\vect{h}^{1\mathsf T}\vect{p}-u\,\vect{h}^{3\mathsf T}\vect{p}$, the
 two rows above. The third component, $u\,\vect{h}^{2\mathsf T}\vect{p}-
 v\,\vect{h}^{1\mathsf T}\vect{p}$, is $-u$ times the first minus $v$ times the
-second and adds nothing. For the
+second and adds nothing.
+
+For the
 minimisation, let $A=U\Sigma V\T$ be an SVD, with columns $\vect{v}_i$ of $V$.
 For $\norm{\vect{h}}=1$, write $\vect{h}=\sum_i\alpha_i\vect{v}_i$ with
 $\sum\alpha_i^2=1$; then $\norm{A\vect{h}}^2=\vect{h}\T V\Sigma\T\Sigma
@@ -479,9 +812,26 @@ $\sigma_8=\sigma_9$, every unit combination of $\vect{v}_8$ and $\vect{v}_9$
 is one.
 \end{proof}
 
+\begin{example}{The two rows of one correspondence}{dltrow}
+In \cref{ex:groundH} the point $\vect{p}=(0.5,3,1)$ of the lawn has the pixel
+$(u,v)=(370,340)$. Its two rows are
+\[
+  \left(\begin{array}{ccc|ccc|ccc}
+  0&0&0&-0.5&-3&-1&170&1020&340\\
+  0.5&3&1&0&0&0&-185&-1110&-370\end{array}\right).
+\]
+The matrix $H$ of the example has
+$\vect{h}=(300,320,0\mid0,240,300\mid0,1,0)$, and satisfies both equations:
+\[
+  -3\times240-300+1020=0,\qquad 0.5\times300+3\times320-1110=0 .
+\]
+\end{example}
+
 How many points are needed? A homography has eight degrees of freedom (nine
 entries up to scale) and each correspondence gives two equations, so four are
-necessary. They are sufficient if they are well placed.
+necessary. They are sufficient if they are well placed. (In
+\cref{fig:strip}, the four points $(\pm0.5,1.5)$ and $(\pm0.5,3)$ of the lawn
+and their pixels are enough to find $H$.)
 
 \begin{proposition}{Four points determine a homography}{fourpoints}
 Let $H$ be invertible and $\tilde{\vect{u}}_i\sim H\vect{p}_i$ exactly for
@@ -518,10 +868,26 @@ points as eigenvectors, and $HG$ solves the system. The null space of $A$ has
 dimension at least $2$, so $A$ has rank at most $7$.
 \end{proof}
 
-With noisy data the quantity minimised by the DLT is an \emph{algebraic}
-error, not a distance in pixels, and the minimiser depends on the coordinate
-system. Pixel coordinates in the hundreds next to the constant $1$ also make
-$A$ badly conditioned. The practical takes two images of $640\times480$ pixels
+\emph{What the DLT minimises.} With noisy data $A\vect{h}$ is not zero. Let
+$(\hat u,\hat v)$ be the pixel that $H$ predicts for $\vect{p}$. Since
+$\vect{h}^{1\mathsf T}\vect{p}=\hat u\,\vect{h}^{3\mathsf T}\vect{p}$ and
+$\vect{h}^{2\mathsf T}\vect{p}=\hat v\,\vect{h}^{3\mathsf T}\vect{p}$, the two
+rows of a correspondence give
+\[
+  \vect{h}^{3\mathsf T}\vect{p}\;(v-\hat v)\qquad\text{and}\qquad
+  -\vect{h}^{3\mathsf T}\vect{p}\;(u-\hat u) :
+\]
+the error in pixels, multiplied by a number that changes from point to point.
+This is called an \emph{algebraic} error. In \cref{ex:groundH},
+$\vect{h}^{3\mathsf T}\vect{p}=Y$ is the distance: an error of one pixel at
+$15$\,m counts as much as an error of ten pixels at $1.5$\,m, although nothing
+says that it is worse.
+
+\emph{Normalisation.} The minimiser depends on the coordinate
+system. Moreover the entries of $A$ have very different sizes. When the points
+$(X,Y)$ are pixels too, a point $(600,400)$ with the image $(500,400)$ gives the
+row $(600,\,400,\,1\mid0,0,0\mid-300\,000,\,-200\,000,\,-500)$, and $A$ is badly
+conditioned. The practical takes two images of $640\times480$ pixels
 ($f_x=f_y=500$), before and after a turn of the camera by $10^\circ$, which are
 related by a homography (Exercise~\ref{ex:3rot}). For $100$ points spread over
 the two images, $\sigma_1/\sigma_8$ is about $\cnum{ch03condraw}$. Hartley's
@@ -547,6 +913,12 @@ normalisation costs next to nothing, so it is always applied.
 
 \subsection{Zhang's method}
 \label{sec:zhang}
+
+We now know $H$ for each view and look for $K$. By \cref{lem:boardH},
+$K^{-1}\vect{h}_1$ and $K^{-1}\vect{h}_2$ are the vectors $\vect{r}_1$ and
+$\vect{r}_2$, up to a common factor. We do not know these two vectors, since the
+pose is unknown, but we know that they are orthogonal and have the same length.
+These are the two equations announced above.
 
 \begin{theorem}{Zhang's constraints}{zhang}
 Let $\vect{h}_1,\vect{h}_2$ be the first two columns of a board
@@ -574,15 +946,62 @@ a_3c_2+a_2c_3,\ a_3c_3)$.
 \end{proof}
 
 \begin{inwords}
-$B$ (the ``image of the absolute conic'') is the metric that the
-intrinsics induce on image directions: $\tilde{\vect{u}}\T B\,
+$B$ is a scalar product on the pixels, seen as directions: $\tilde{\vect{u}}\T
+B\,
 \tilde{\vect{u}}'$ is the inner product of the vectors
 $K^{-1}\tilde{\vect{u}}$ and $K^{-1}\tilde{\vect{u}}'$ that point along the two
 viewing rays. Each view of a plane shows two directions (the board's
 $X$ and $Y$ axes) that we \emph{know} are orthogonal and equally scaled.
 Each view thus tells two things about $B$, and enough different views pin
-down $B$, hence $K$.
+down $B$, hence $K$. (In the literature $B$ is called the \emph{image of the
+absolute conic}, a name that we do not need.)
 \end{inwords}
+
+\begin{example}{The lawn, a wall and a fence}{twoplanes}
+Three planes of known geometry are seen by the camera of \cref{ex:flowerpix}:
+the lawn, a wall straight ahead, parallel to the image, and a fence that
+runs along the strip. Up to a factor, the first two columns of their
+homographies are
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+plane & its axes & $\vect{h}_1$ & $\vect{h}_2$\\
+\midrule
+lawn & right, forward & $(300,0,0)$ & $(320,240,1)$\\
+wall & right, down & $(300,0,0)$ & $(0,300,0)$\\
+fence & forward, up & $(320,240,1)$ & $(0,-300,0)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Suppose that $K$ is unknown, with zero skew. Then
+\[
+  K^{-1}\begin{pmatrix}a_1\\a_2\\a_3\end{pmatrix}=
+  \Bigl(\frac{a_1-c_xa_3}{f_x},\ \frac{a_2-c_ya_3}{f_y},\ a_3\Bigr)\T .
+\]
+In each view, the vectors $K^{-1}\vect{h}_1$ and $K^{-1}\vect{h}_2$ are
+orthogonal and have the same length.
+
+\smallskip
+\emph{Lawn.} The vectors are $(300/f_x,\,0,\,0)$ and
+$\bigl((320-c_x)/f_x,\,(240-c_y)/f_y,\,1\bigr)$. Orthogonality gives
+$c_x=320$; the equal lengths then give
+\[
+  \frac{300^2}{f_x^2}=\frac{(240-c_y)^2}{f_y^2}+1 .
+\]
+
+\smallskip
+\emph{Fence.} The vectors are
+$\bigl((320-c_x)/f_x,\,(240-c_y)/f_y,\,1\bigr)$ and
+$(0,\,-300/f_y,\,0)$. Orthogonality gives $c_y=240$; the equal
+lengths, with $c_x=320$, give $f_y=300$; and the equation of the lawn then gives
+$f_x=300$. The two views have found the four numbers.
+
+\smallskip
+\emph{Wall.} The vectors $(300/f_x,\,0,\,0)$ and
+$(0,\,300/f_y,\,0)$ are orthogonal for every $K$, and the equal
+lengths give only $f_x=f_y$. With the lawn and the wall alone, $c_x=320$ and
+$f_x=f_y=f$ with $300^2=(240-c_y)^2+f^2$: one number stays free.
+\end{example}
 
 Each view gives two equations; $\vect{b}$ has six entries but is only
 defined up to scale, so it has five degrees of freedom. With $n$ views, stack
@@ -591,7 +1010,7 @@ determine $\vect{b}$ up to scale exactly when $V$ has rank $5$. Three views at
 least are therefore necessary, but the number is not enough: what counts is
 the number of different \emph{orientations} of the board. If the skew is known
 to be zero, one more equation, $B_{12}=0$ (Exercise~\ref{ex:3skew}), is
-available.
+available, and two views can be enough, as in \cref{ex:twoplanes}, or not.
 
 \begin{proposition}{Which views determine $K$}{views}
 Let the homographies of $n$ views be exact. For each view let $\vect{n}=
@@ -608,7 +1027,84 @@ Let the homographies of $n$ views be exact. For each view let $\vect{n}=
 \end{enumerate}
 \end{proposition}
 
+\emph{How to see the condition of (iii).} Draw the vectors $(n_x,n_y)$ and
+$(n_x',n_y')$ in the image, as arrows. They show towards which side each board
+is tilted. If they have the lengths $\varrho,\varrho'$ and make the angles
+$\alpha,\alpha'$ with the $x$ axis, then
+\[
+  n_xn_y'+n_yn_x'=\varrho\varrho'(\cos\alpha\sin\alpha'+\sin\alpha\cos\alpha')
+  =\varrho\varrho'\sin(\alpha+\alpha') .
+\]
+This is zero in two cases (\cref{fig:views}, right): one board is parallel to
+the image ($\varrho=0$), or the lines of the two arrows are mirror images of
+each other in the $x$ axis ($\alpha'=-\alpha$ up to a multiple of $\pi$). The
+second case contains two boards tilted about the $x$ axis only, or about the
+$y$ axis only. One board tilted to the side and one tilted forwards are enough:
+they are the fence and the lawn of \cref{ex:twoplanes}, with the normals
+$(1,0,0)$ and $(0,-1,0)$, while the wall has the normal $(0,0,1)$.
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=1.55,>=Stealth,font=\small,
+    baseline=(current bounding box.center)]
+  \draw[thick,propamber] (-1.65,-1.189) -- (1.65,1.189);
+  \draw[thick,propamber] (-1.65,1.189) -- (1.65,-1.189);
+  \draw[thick,defblue] (0,0) ellipse [x radius=1.5,y radius=0.8];
+  \draw[thick,densely dashed] (0,0) circle (1.1);
+  \draw[->,black!70] (0,0) -- (1.95,0) node[below] {$\vect{e}_1$};
+  \draw[->,black!70] (0,0) -- (0,1.45) node[left] {$\vect{e}_3$};
+  \fill (0,0) circle (1.1pt);
+  \foreach \s in {1,-1} \foreach \t in {1,-1}
+    \fill[propamber] (\s*0.8925,\t*0.643) circle (1.5pt);
+  \node[propamber] at (1.72,1.33) {$W$};
+  \node[propamber] at (1.72,-1.33) {$W'$};
+\end{tikzpicture}\hfill
+\newcommand{\tiltboard}[3]{% abscissa, direction of the tilt, angle of tilt
+  \begin{scope}[shift={(#1,0)},rotate=-#2,declare function={
+      dep(\a)=2.6/(3.4+\a*sin(#3));}]
+    \foreach \i in {-1,0,1} \foreach \j in {-1,0,1}{
+      \pgfmathsetmacro{\shade}{int(30*abs(mod(\i+\j+3,2)))}
+      \foreach \u/\v [count=\n] in {-0.3/-0.3,0.3/-0.3,0.3/0.3,-0.3/0.3}{
+        \pgfmathsetmacro{\X}{0.6*\i+\u}\pgfmathsetmacro{\Y}{0.6*\j+\v}
+        \pgfmathsetmacro{\a}{\X*cos(#2)+\Y*sin(#2)}
+        \pgfmathsetmacro{\b}{-\X*sin(#2)+\Y*cos(#2)}
+        \pgfmathsetmacro{\d}{dep(\a)}
+        \coordinate (c\n) at ({\d*\a*cos(#3)},{-\d*\b});}
+      \draw[black!60,fill=black!\shade] (c1)--(c2)--(c3)--(c4)--cycle;}
+    \ifnum#3>0 \draw[->,very thick,thmred] (0,0) -- ({1.1*sin(#3)},0);\fi
+  \end{scope}}
+\begin{tikzpicture}[font=\small,>=Stealth,
+    baseline=(current bounding box.center)]
+  \foreach \k/\r/\p/\q/\pp/\qq/\t in {0/0/0/50/90/50/{enough},
+    1/0/90/50/-90/38/{not enough},0/1/30/50/0/0/{not enough},
+    1/1/-40/50/40/50/{not enough}}{
+    \begin{scope}[shift={(4.1*\k,-2.7*\r)}]
+      \tiltboard{0}{\p}{\q}\tiltboard{1.8}{\pp}{\qq}
+      \node at (0.9,-1.25) {\t};
+    \end{scope}}
+\end{tikzpicture}
+\caption{Which views determine $K$. Left: why three orientations are enough. The
+ellipsoid $\vect{x}\T C\vect{x}=1$ of the proof (blue) and the sphere of radius
+$1/\sqrt{\alpha_2}$ (dashed), cut by the plane of $\vect{e}_1$ and
+$\vect{e}_3$. Only two planes through the centre, $W$ and $W'$ (amber, seen from
+the side), cut the ellipsoid along a circle. Right: four pairs of boards, each
+board drawn as seen in the middle of the image, for a camera without skew. The
+red arrow is the normal $(n_x,n_y)$; the board parallel to the image has none.}
+\label{fig:views}
+\end{figure}
+
 \begin{proof}
+\emph{The path.} We take as unknown the matrix that a wrong $K$ would
+put in place of $I$, and call it $C$: the true $K$ corresponds to $C=I$. A view
+of a board says that the quadratic form $\vect{x}\T C\vect{x}$ is a multiple of
+$\norm{\vect{x}}^2$ on the plane $W$ parallel to the board. When $C$ is positive
+definite, this has a picture: the plane $W$ cuts the ellipsoid $\vect{x}\T
+C\vect{x}=1$ along a circle. Every plane through its centre cuts a sphere along
+a circle, but only two planes do this to an ellipsoid with three different axes
+(\cref{fig:views}, left). Three orientations therefore leave the sphere only:
+this is Step 1, and (i). For (ii) we write down a matrix that two orientations
+do not exclude, and for (iii) we find all of them and test the skew.
+
 \emph{Change of unknown.} Let $B'$ be a symmetric solution of the equations and
 $C=K\T B'K$; the true solution $B=K^{-\mathsf T}K^{-1}$ corresponds to $C=I$.
 As $\vect{h}_i=\mu K\vect{r}_i$, we have $\vect{h}_i\T B'\vect{h}_j=
@@ -627,11 +1123,15 @@ information.
 
 \emph{Step 1: if $C$ is not a multiple of $I$, at most two planes $W$ are
 possible.} Let $\alpha_1\le\alpha_2\le\alpha_3$ be the eigenvalues of $C$, with
-orthonormal eigenvectors $\vect{e}_1,\vect{e}_2,\vect{e}_3$. Two planes through
-the origin of $\R^3$ have a common unit vector. For a unit vector common to $W$
-and to the plane of $\vect{e}_1,\vect{e}_2$, $c=\vect{x}\T C\vect{x}\le
-\alpha_2$; for one common to $W$ and to the plane of
-$\vect{e}_2,\vect{e}_3$, $c\ge\alpha_2$. Hence $c=\alpha_2$. For
+orthonormal eigenvectors $\vect{e}_1,\vect{e}_2,\vect{e}_3$.
+
+We first find $c$. Two planes through the origin of $\R^3$ have a common unit
+vector. For a unit vector $\vect{x}$ common to $W$ and to the plane of
+$\vect{e}_1,\vect{e}_2$, $c=\vect{x}\T C\vect{x}\le\alpha_2$; for one common to
+$W$ and to the plane of $\vect{e}_2,\vect{e}_3$, $c\ge\alpha_2$. Hence
+$c=\alpha_2$.
+
+We now find $W$. For
 $\vect{x}=\sum_iy_i\vect{e}_i$ in $W$, the equality $\vect{x}\T C\vect{x}=
 \alpha_2\norm{\vect{x}}^2$ becomes
 \[
@@ -657,15 +1157,25 @@ dimension at least $2$; thus $V$ has rank at most $4$.
 \emph{(iii)} Let the boards not be parallel, and let $C$ be a solution. By Step
 1 (or trivially, if $C$ is a multiple of $I$) the constant $c$ is $\alpha_2$ for
 both boards, so $Q=C-\alpha_2I$ satisfies $\vect{x}\T Q\vect{x}=0$ on
-$\vect{n}^\perp$ and on $\vect{n}'^\perp$. In an orthonormal basis
-$\vect{w}_1,\vect{w}_2,\vect{n}$, the first fact says that the entries of $Q$
-between $\vect{w}_1$ and $\vect{w}_2$ vanish, that is, $Q=\vect{n}\vect{l}\T+
-\vect{l}\,\vect{n}\T$ for some $\vect{l}\in\R^3$. The second one then says
-$(\vect{n}\T\vect{x})(\vect{l}\T\vect{x})=0$ on $\vect{n}'^\perp$. A product of
-two linear forms vanishes on a plane only if one of them does;
-$\vect{n}\T\vect{x}$ does not, since the boards are not parallel, so
-$\vect{l}\T\vect{x}$ does and $\vect{l}=\beta\vect{n}'$. The solutions are
-therefore $C=\alpha I+\beta C_0$. With zero skew, the first two columns of
+$\vect{n}^\perp$ and on $\vect{n}'^\perp$.
+
+The first fact gives the form of $Q$. In an orthonormal basis
+$\vect{w}_1,\vect{w}_2,\vect{n}$, it says that the four entries $\vect{w}_i\T
+Q\vect{w}_j$ vanish; only $q_i=\vect{w}_i\T Q\vect{n}$ and $q_3=\vect{n}\T
+Q\vect{n}$ remain, and
+$Q=\vect{n}\vect{l}\T+\vect{l}\,\vect{n}\T$ with $\vect{l}=q_1\vect{w}_1+
+q_2\vect{w}_2+\frac12q_3\vect{n}$.
+
+The second fact then says
+$2(\vect{n}\T\vect{x})(\vect{l}\T\vect{x})=0$ on the plane $\vect{n}'^\perp$. A
+product of two linear forms vanishes on a plane only if one of them does (the
+plane would otherwise be the union of two lines);
+$\vect{n}\T\vect{x}$ does not, since the boards are not parallel; thus
+$\vect{l}\T\vect{x}$ vanishes on $\vect{n}'^\perp$, and
+$\vect{l}=\beta\vect{n}'$. The solutions are
+therefore $C=\alpha I+\beta C_0$.
+
+It remains to use the skew. With zero skew, the first two columns of
 $K^{-1}$ are $(1/f_x,0,0)$ and $(0,1/f_y,0)$, so $B'=K^{-\mathsf T}CK^{-1}$ has
 \[
 B'_{12}=\frac{C_{12}}{f_xf_y}=\beta\,\frac{n_xn_y'+n_yn_x'}{f_xf_y} .
@@ -677,11 +1187,7 @@ views; they form a space of dimension $4$, and one more equation leaves at
 least $3$.
 \end{proof}
 
-Two cases of (iii) are worth knowing. A board parallel to the image plane has
-$\vect{n}=(0,0,1)$: with any second board, $n_xn_y'+n_yn_x'=0$. Two boards
-tilted about the $x$ axis only have $n_x=n_x'=0$, and again two views are not
-enough. One board tilted to the side and one tilted forwards, $(a,0,b)$ and
-$(0,c,d)$ with $ac\neq0$, are enough. Close to a degenerate configuration the
+Close to a degenerate configuration the
 equations determine $\vect{b}$, but badly: the practical rule is to tilt the
 board by large angles in several directions. With noise, or with more views
 than necessary, $V\vect{b}=\vect0$ has no exact solution, and one takes the
@@ -741,14 +1247,23 @@ unique: for $M=0$ every rotation is one.)
 \end{lemma}
 
 \begin{proof}
+The distance is a constant minus $2\tr(R\T M)$, and the SVD reduces this trace
+to three diagonal entries of an orthogonal matrix, each at most $1$. When
+$\det(UV\T)=1$ the three can be equal to $1$ together. When it is $-1$ they
+cannot, and the cheapest loss is on the smallest singular value.
+
+\emph{Reduction.}
 $\norm{R-M}_F^2=\norm{R}_F^2+\norm{M}_F^2-2\tr(R\T M)=3+\norm{M}_F^2-2\tr
 (R\T M)$, so we maximise $\tr(R\T M)=\tr(\Sigma\,W)$ with
-$W=V\T R\T U$, an orthogonal matrix. Its entries satisfy $|W_{ii}|\le1$,
+$W=V\T R\T U$, an orthogonal matrix.
+
+\emph{First case.} The entries of $W$ satisfy $|W_{ii}|\le1$,
 so $\tr(\Sigma W)=\sum_i\sigma_iW_{ii}\le\sum_i\sigma_i$, with equality
 when $W=I$, i.e.\ $R=UV\T$; this $R$ is admissible exactly when
 $\det(UV\T)=1$.
 
-When $\det(UV\T)=-1$, the admissible $W$ have $\det W=\det(V\T R\T U)=
+\emph{Second case.} When $\det(UV\T)=-1$, the admissible $W$ have $\det
+W=\det(V\T R\T U)=
 -1$, so $W'=W\diag(1,1,-1)$ is a rotation, with the same diagonal as
 $W$ except $W'_{33}=-W_{33}$, and
 $\tr(\Sigma W)=\sigma_1W'_{11}+\sigma_2W'_{22}-\sigma_3W'_{33}$. By
@@ -775,24 +1290,18 @@ $-\det(UV\T)=1$. (This case is also treated by Umeyama, 1991, in the
 References.)
 \end{proof}
 
+In the plane the answer can be found by hand. For
+$M=\bigl(\begin{smallmatrix}1&0.1\\0&1\end{smallmatrix}\bigr)$, whose columns
+make an angle of $84.3^\circ$ instead of $90^\circ$, and the rotation $R$ of
+angle $\varphi$, $\tr(R\T M)=2\cos\varphi-0.1\sin\varphi$ is largest for
+$\tan\varphi=-0.05$, $\varphi=-2.9^\circ$. The nearest rotation keeps neither
+column of $M$: each of its two axes takes one half of the defect of
+$5.7^\circ$.
+
 For the matrix $M=[\,\vect{r}_1\ \vect{r}_2\ \ \vect{r}_1\times\vect{r}_2\,]$
 of a board, $\det M=\norm{\vect{r}_1\times\vect{r}_2}^2>0$. Since
 $\det M=\det(UV\T)\,\sigma_1\sigma_2\sigma_3$, this is the first case of the
 lemma.
-
-The linear step ignores distortion and minimises algebraic, not pixel,
-errors. It is an \emph{initialisation}: the final calibration minimises
-the reprojection error over $K$, the distortion and all board poses
-together, by the nonlinear least squares of Chapter~\ref{ch:nls}. If the
-errors on the corners are independent and Gaussian with the same standard
-deviation, this is a maximum of the likelihood (\cref{prop:mapnls} without
-priors), and \cref{prop:laplace} gives the uncertainty of the result. OpenCV's
-\code{calibrateCamera} works in the same way: a closed-form initial value, then
-the minimisation of the reprojection error over all the parameters. The
-refinement does not repair a degenerate set of views: in the cases of
-\cref{prop:views} where $\vect{b}$ is not determined, several matrices $K$
-give the same homographies, hence the same images if the lens has no
-distortion.
 
 \begin{figure}[ht]
 \centering
@@ -806,6 +1315,20 @@ error of $\cnum{ch03zhangwide}\,\%$ remains, against $\cnum{ch03zhangideal}\,\%$
 for the ideal lens. It comes from the distortion, not from the noise.}
 \label{fig:zhang}
 \end{figure}
+
+The linear step ignores distortion and minimises algebraic, not pixel,
+errors; \cref{fig:zhang} shows what this costs. It is an
+\emph{initialisation}: the final calibration minimises the reprojection error
+over $K$, the distortion and all board poses together, by the nonlinear least
+squares of Chapter~\ref{ch:nls}. If the errors on the corners are independent
+and Gaussian with the same standard deviation, this is a maximum of the
+likelihood (\cref{prop:mapnls} without priors), and \cref{prop:laplace} gives
+the uncertainty of the result. OpenCV's \code{calibrateCamera} works in the same
+way: a closed-form initial value, then the minimisation of the reprojection
+error over all the parameters. The refinement does not repair a degenerate set
+of views: in the cases of \cref{prop:views} where $\vect{b}$ is not determined,
+several matrices $K$ give the same homographies, hence the same images if the
+lens has no distortion.
 
 \section{Stereo and depth sensors}
 
@@ -870,6 +1393,27 @@ $\delta=f_x(X-(X-b))/Z=f_xb/Z$. Then $\mathrm{d}Z/\mathrm{d}\delta=
 -f_xb/\delta^2=-Z^2/(f_xb)$, and first-order propagation gives
 \eqref{eq:depthstd}.
 \end{proof}
+
+\begin{example}{The flower and a tree in stereo}{stereonum}
+Put a second camera $b=0.12$\,m to the right of that of \cref{ex:flowerpix}
+($f_x=300$), and compare the flower, at the depth $1.5$\,m, with a tree at
+$15$\,m. Here $f_xb=36$. The disparity is measured with
+$\sigma_\delta=0.25$\,px.
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+& $\delta=36/Z$ & $\sigma_Z=\frac{Z^2}{36}\,0.25$ &
+  depths for $\delta\pm1$\,px\\
+\midrule
+flower, $Z=1.5$\,m & $24$\,px & $0.016$\,m & $1.44$ and $1.57$\,m\\
+tree, $Z=15$\,m & $2.4$\,px & $1.56$\,m & $10.6$ and $25.7$\,m\\
+\bottomrule
+\end{tabular}
+\end{center}
+Ten times farther is a hundred times less precise. The last column shows more:
+an error of one pixel is harmless for the flower; for the tree it is not only
+large but also asymmetric, $4.4$\,m on one side and $10.7$\,m on the other.
+\end{example}
 
 \emph{How far to trust \eqref{eq:depthstd}.} If the errors of $u_l$ and $u_r$
 are independent, each with standard deviation $\sigma$, then
