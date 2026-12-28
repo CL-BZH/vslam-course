@@ -169,10 +169,10 @@ $0$ iff every $\min(h_w,h'_w)$ vanishes, i.e.\ no word has non-zero weight
 in both. A word absent from either image has $\min=0$.
 \end{proof}
 
-The exceptional vector $\vect{h}=\vect0$ is excluded. Its score is $0$ by
-the sum of minima, as it should be, but $\frac12$ by the first form of
-\eqref{eq:score}, which \code{bow.score} evaluates: an image without
-features has to be discarded beforehand.
+The exceptional vector $\vect{h}=\vect0$, an image without features, is
+excluded. Its score is $0$ by the sum of minima, as it should be, but
+$\frac12$ by the first form of \eqref{eq:score}. For this reason
+\code{bow.score} computes the sum of minima.
 
 The last property is what makes retrieval fast. An \emph{inverted
 index} stores, for each word, the list of keyframes containing it with

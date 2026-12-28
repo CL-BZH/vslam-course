@@ -85,8 +85,9 @@ class Vocabulary:
 
 
 def score(v: np.ndarray, w: np.ndarray) -> float:
-    """DBoW2 L1 score between two unit-L1 vectors: 1 - |v - w|_1 / 2."""
-    return 1.0 - 0.5 * float(np.abs(v - w).sum())
+    """DBoW2 L1 score between two unit-L1 vectors, 1 - |v - w|_1 / 2,
+    computed as the sum of the minima: 0 if an image has no features."""
+    return float(np.minimum(v, w).sum())
 
 
 def score_matrix(V: np.ndarray) -> np.ndarray:
@@ -94,5 +95,5 @@ def score_matrix(V: np.ndarray) -> np.ndarray:
     n = len(V)
     S = np.empty((n, n))
     for i in range(n):
-        S[i] = 1.0 - 0.5 * np.abs(V - V[i]).sum(axis=1)
+        S[i] = np.minimum(V, V[i]).sum(axis=1)
     return S

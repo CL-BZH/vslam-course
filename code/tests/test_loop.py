@@ -60,6 +60,9 @@ def test_score_properties():
     a[:10], b[10:20] = 0.1, 0.1
     assert np.isclose(bow.score(a, b), 0.0)
     assert 0.0 <= bow.score(v, w) <= 1.0
+    empty = np.zeros(k)  # an image without features looks like no other
+    assert bow.score(v, empty) == 0.0
+    assert np.all(bow.score_matrix(np.vstack([v, empty]))[1] == 0.0)
 
 
 def test_idf_of_an_ubiquitous_word_is_zero():
