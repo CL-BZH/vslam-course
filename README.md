@@ -112,11 +112,11 @@ cd notebooks && jupyter lab
   (about 7 minutes).
 - `examples/ch14_fusion.py` — wheel odometry and its drift, the wheel
   factor in a blind turn, RTK-GNSS with canopy and multipath, the
-  lever arm, and the 4-DoF alignment of the VIO to ENU (about 7 minutes).
+  lever arm, and the 4-DoF alignment of the VIO to ENU (about 9 minutes).
 - `examples/ch15_stack.py` — the full localisation stack (VIO + wheels +
   gated RTK-GNSS) evaluated: ATE with the right alignment, RPE, NEES
   consistency, failure cases with the health monitor, and the mowing map
-  and coverage plan from the stack's poses (about 8 minutes).
+  and coverage plan from the stack's poses (about 4 minutes).
 
 ## Notebooks
 
