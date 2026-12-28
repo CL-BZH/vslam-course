@@ -49,7 +49,7 @@ WIDE = PinholeCamera(458.7, 457.3, 367.2, 248.4,
 # Problems
 # --------------------------------------------------------------------------
 class MNT:
-    """r(x) = (x + 1, c x^2 + x - 1) with c = lam (Example 4.4 calls the
+    """r(x) = (x + 1, c x^2 + x - 1) with c = lam (Example 4.6 calls the
     parameter c); minimiser x* = 0 when lam < 1."""
 
     block_size = 1
@@ -208,6 +208,7 @@ def fig_calibration(outdir: Path, num: Numbers, draws: int) -> None:
     ax[1].set_ylim(0.7, 3000)
     ax[1].legend(loc="upper right")
     fig.tight_layout(pad=0.2, w_pad=1.5)
+    fig.subplots_adjust(right=0.997)  # up to the right margin of the text
     fig.savefig(outdir / "ch04_calibration.pdf")
     print("calibration: true  ", WIDE.params.round(4))
     print("calibration: est.  ", est.params.round(4))

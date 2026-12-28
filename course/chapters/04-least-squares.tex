@@ -33,6 +33,20 @@ for a global minimiser of $F$. The algorithms below look for less: a
 \emph{stationary point}, where $\nabla F=\vect0$. Which one they find depends
 on the starting point.
 
+\begin{example}{Locating the mower from three distances}{posts}
+Three posts of a straight fence stand at $\vect{a}_1=(0,0)$, $\vect{a}_2=(6,0)$
+and $\vect{a}_3=(3,0)$ (in metres). The mower, at the unknown position
+$\x=(x,y)$ of the lawn, measures its distances to the posts by radio, with
+errors of standard deviation $\sigma=0.1$\,m, and finds
+\[
+  z_1=5.0,\qquad z_2=3.6,\qquad z_3=3.2 .
+\]
+There are $n=2$ unknowns and $m=3$ whitened residuals,
+$r_i(\x)=\bigl(\norm{\x-\vect{a}_i}-z_i\bigr)/\sigma$. In \cref{ex:threesol} the
+residuals were affine and one linear system gave the answer. Here a distance is
+not an affine function of $\x$.
+\end{example}
+
 \begin{proposition}{Gradient and Hessian}{gradhess}
 $\nabla F=J\T\vect{r}=\vect{g}$ and
 $\nabla^2F=J\T J+S$ with $S=\sum_{i=1}^m r_i\,\nabla^2r_i$.
@@ -63,6 +77,10 @@ signs and partly cancel.
 
 \section{Gauss--Newton}
 
+We can minimise $F$ exactly when $\vect{r}$ is affine. The idea of Gauss--Newton
+is to replace $\vect{r}$ by its tangent, which is affine, to solve this
+easier problem, and to start again from its solution.
+
 Linearise the residual around the current estimate,
 $\vect{r}(\x+\vect\delta)\approx\vect{r}+J\vect\delta$, and minimise the
 resulting quadratic model
@@ -70,13 +88,113 @@ resulting quadratic model
 L(\vect\delta)=\tfrac12\norm{\vect{r}+J\vect\delta}^2
 =F+\vect\delta\T\vect{g}+\tfrac12\vect\delta\T H\vect\delta .
 \end{equation}
-When $J$ has full column rank, $H\succ0$, $L$ is strictly convex and its
+Its gradient is $\vect{g}+H\vect\delta$. When $J$ has full column rank,
+$H\succ0$, $L$ is strictly convex and its
 minimiser solves the \emph{normal equations}
 \begin{equation}\label{eq:gn}
 H\,\vect\delta_{\mathrm{gn}}=-\vect{g}.
 \end{equation}
 Gauss--Newton iterates $\x\leftarrow\x+\vect\delta_{\mathrm{gn}}$. It is
 Newton's method with $S$ dropped from the Hessian.
+
+\begin{example}{One Gauss--Newton step by hand}{gnstep}
+Start \cref{ex:posts} from the guess $\x_0=(3,4)$. The gradient of
+$\norm{\x-\vect{a}_i}$ is the unit vector from the post to the mower,
+$(\x-\vect{a}_i)/\norm{\x-\vect{a}_i}$, so the $i$-th row of $J$ is this vector
+divided by $\sigma$:
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$i$ & $\x_0-\vect{a}_i$ & distance & $r_i$ & $i$-th row of $\sigma J$\\
+\midrule
+$1$ & $(3,4)$ & $5$ & $(5-5)/0.1=0$ & $(0.6,\ 0.8)$\\
+$2$ & $(-3,4)$ & $5$ & $(5-3.6)/0.1=14$ & $(-0.6,\ 0.8)$\\
+$3$ & $(0,4)$ & $4$ & $(4-3.2)/0.1=8$ & $(0,\ 1)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The guess agrees with the first distance and is too far from the other two
+posts. The matrices are
+\[
+  H=J\T J=100\begin{pmatrix}0.72&0\\0&2.28\end{pmatrix},\qquad
+  \vect{g}=J\T\vect{r}=10\begin{pmatrix}-0.6\times14\\0.8\times14+8\end{pmatrix}
+  =\begin{pmatrix}-84\\192\end{pmatrix},
+\]
+and the step is
+\[
+  \vect\delta_{\mathrm{gn}}=\Bigl(\frac{84}{72},\,-\frac{192}{228}\Bigr)=
+  (1.167,\,-0.842),\qquad \x_1=\x_0+\vect\delta_{\mathrm{gn}}=(4.167,\,3.158) .
+\]
+
+\smallskip
+\emph{In a drawing.} The measurement $z_i$ says that the mower is on a circle
+around the post $i$. The tangent model replaces each circle by a straight line,
+and the step goes to the point that fits the three lines best
+(\cref{fig:gnstep}).
+
+\smallskip
+\emph{Promise and result.} The cost was $F(\x_0)=\frac12(14^2+8^2)=130$. The
+model promised $L(\vect\delta_{\mathrm{gn}})=0.16$; the true cost is
+$F(\x_1)=4.1$, because the circles are not lines. The next two iterates are
+$(4.006,3.018)$ and $(4.010,3.014)$, with the costs $0.045$ and $0.043$, and
+then
+nothing changes any more in the third decimal.
+
+\smallskip
+\emph{Another start.} From $(3,-1)$ the iterates converge to $(4.010,-3.014)$,
+the mirror image, with the same cost: distances to posts on a line do not tell
+on which side of the line the mower is. The start decides.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=0.98,>=Stealth,font=\small]
+  \draw[black!50,line width=1.2pt] (-0.4,0) -- (6.4,0);
+  \begin{scope}
+    \clip (-0.4,0) rectangle (6.4,4.7);
+    \draw[thick,defblue] (0,0) circle (5);
+    \draw[thick,lawngreen] (6,0) circle (3.6);
+    \draw[thick,propamber] (3,0) circle (3.2);
+  \end{scope}
+  \foreach \X/\k/\c in {0/1/defblue,6/2/lawngreen,3/3/propamber}{
+    \fill[\c] (\X,0) circle (2.6pt);
+    \node[below=2pt] at (\X,0) {$\vect{a}_\k$};}
+  \draw[densely dotted] (0,0) -- (3,4) (6,0) -- (3,4) (3,0) -- (3,4);
+  \draw[->,very thick,thmred] (3,4) -- (4.167,3.158);
+  \fill (3,4) circle (1.8pt) node[above=1pt] {$\x_0$};
+  \fill[thmred] (4.167,3.158) circle (1.8pt);
+  \node[thmred] at (4.35,3.55) {$\x_1$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=2.35,>=Stealth,font=\small]
+  \begin{scope}
+    \clip (2.55,2.35) rectangle (5.25,4.3);
+    \draw[defblue,densely dashed] (0,0) circle (5);
+    \draw[lawngreen,densely dashed] (6,0) circle (3.6);
+    \draw[propamber,densely dashed] (3,0) circle (3.2);
+    \draw[thick,defblue] (2.2,4.6) -- (5.4,2.2);
+    \draw[thick,lawngreen] (2.24,1.68) -- (6.24,4.68);
+    \draw[thick,propamber] (2,3.2) -- (6,3.2);
+  \end{scope}
+  \draw[black!50] (2.55,2.35) rectangle (5.25,4.3);
+  \draw[->,very thick,thmred] (3,4) -- (4.167,3.158);
+  \fill (3,4) circle (0.9pt) node[below left] {$\x_0$};
+  \fill[thmred] (4.167,3.158) circle (0.9pt);
+  \node[thmred] at (4.42,3.08) {$\x_1$};
+  \fill (4.010,3.014) circle (0.9pt);
+  \node at (3.75,2.95) {$\x^\star$};
+\end{tikzpicture}
+\caption{The Gauss--Newton step of \cref{ex:gnstep}. Left: the posts on the
+fence (grey), the circles of the three measured distances, each in the colour of
+its post, and the step (red). Right: enlarged. The tangent model at $\x_0$
+replaces the circles (dashed) by lines (solid), each perpendicular to the
+direction from $\x_0$ to its post. The step ends where the lines nearly meet,
+not
+yet at the minimum $\x^\star$, where the circles nearly meet.}
+\label{fig:gnstep}
+\end{figure}
+
+The next theorem says how fast the iteration converges near a stationary point,
+and when it does not.
 
 \begin{theorem}{Local behaviour of Gauss--Newton}{gnrate}
 Let $\x^\star$ be a stationary point of $F$ with $H(\x^\star)\succ0$,
@@ -105,6 +223,12 @@ radius (the largest modulus of an eigenvalue).
 \end{theorem}
 
 \begin{proof}
+We compute the derivative of $\varphi$ at its fixed point. A fixed-point
+iteration multiplies small errors by this derivative: (i) follows when it is
+less than $1$ in a suitable norm, and (iii) when it is more than $1$. For (ii)
+the derivative is zero, and the next term must be examined.
+
+\emph{The derivative.}
 $\vect{g}(\x^\star)=\vect0$, so $\varphi(\x^\star)=\x^\star$. Near
 $\x^\star$, $H(\x)$ is invertible and continuous, and
 $\vect{g}(\x)=\nabla^2F(\x^\star)(\x-\x^\star)+o(\norm{\x-\x^\star})$.
@@ -117,33 +241,36 @@ Hence
  +o(\norm{\x-\x^\star})\\
 &=-H(\x^\star)^{-1}S(\x^\star)(\x-\x^\star)+o(\norm{\x-\x^\star}),
 \end{align*}
-which is the derivative. From now on $H$ and $S$ are taken at
-$\x^\star$. Since
+which gives the derivative. From now on $H$ and $S$ are taken at
+$\x^\star$.
+
+\emph{Its eigenvalues.} Since
 \[
 H^{-1}S=H^{-1/2}\bigl(H^{-1/2}SH^{-1/2}\bigr)H^{1/2},
 \]
 the matrix $H^{-1}S$ is similar to the symmetric matrix
 $H^{-1/2}SH^{-1/2}$, so its eigenvalues are real.
 
-(i) In the norm $\norm{\vect{v}}_H=\norm{H^{1/2}\vect{v}}$, the operator
+\emph{(i)} In the norm $\norm{\vect{v}}_H=\norm{H^{1/2}\vect{v}}$, the operator
 norm of a matrix $A$ is $\norm{H^{1/2}AH^{-1/2}}_2$ (substitute
 $\vect{w}=H^{1/2}\vect{v}$ in $\norm{A\vect{v}}_H/\norm{\vect{v}}_H$).
 For $A=\varphi'(\x^\star)$ this is $\norm{H^{-1/2}SH^{-1/2}}_2$, the
 largest modulus of an eigenvalue of a symmetric matrix, that is,
 $\varrho$. The map $\varphi$ is continuously differentiable near
 $\x^\star$ ($\vect{r}$ is $C^2$, so $J$, $H$ and $\vect{g}$ are $C^1$).
-So $\varphi$ is a $C^1$ map with a fixed point at which the norm of its
-differential is $\varrho<1$: by the local convergence theorem for
-fixed-point iterations (companion book, chapter \emph{The Mean Value
-Inequality, Contractions and Newton's Method}, theorem \emph{Local
-convergence}), for every $\beta\in(\varrho,1)$ there is a closed ball
-around $\x^\star$ for $\norm{\cdot}_H$ that $\varphi$ maps into itself,
-and on which the iterates satisfy the stated bound. In short:
-$\norm{\varphi'(\x)}_H\le\beta$ on a small ball by continuity, and the
-mean value inequality gives $\norm{\varphi(\x)-\x^\star}_H\le
-\beta\norm{\x-\x^\star}_H$ there.
+Let $\beta\in(\varrho,1)$. By continuity $\norm{\varphi'(\x)}_H\le\beta$ on a
+closed ball around $\x^\star$ for $\norm{\cdot}_H$, and the mean value
+inequality gives on this ball
+\[
+\norm{\varphi(\x)-\x^\star}_H=\norm{\varphi(\x)-\varphi(\x^\star)}_H\le
+\beta\,\norm{\x-\x^\star}_H .
+\]
+Hence $\varphi$ maps the ball into itself, and by induction the iterates that
+start in the ball satisfy the stated bound. (This is the theorem \emph{Local
+convergence} of the companion book, chapter \emph{The Mean Value
+Inequality, Contractions and Newton's Method}.)
 
-(ii) $S(\x^\star)=\sum_ir_i(\x^\star)\nabla^2r_i(\x^\star)=0$, so
+\emph{(ii)} $S(\x^\star)=\sum_ir_i(\x^\star)\nabla^2r_i(\x^\star)=0$, so
 $\varphi'(\x^\star)=0$ and $\varrho=0$, and the iterates converge by (i). For
 the speed, take a closed ball around $\x^\star$ on which $H$ is invertible.
 The second derivatives of $\vect{r}$ are bounded on this ball, so Taylor's
@@ -161,7 +288,7 @@ $H^{-1}J\T\vect{r}=H^{-1}\vect{g}$ and $H^{-1}J\T J=I$,
 The matrix $H^{-1}J\T$ is continuous, hence bounded on the ball by some $M'$;
 therefore the claim holds with $C=MM'$ and $\x=\x_k$.
 
-(iii) Choose $\beta$ with $1<\beta<|\varphi'(x^\star)|$. By the
+\emph{(iii)} Choose $\beta$ with $1<\beta<|\varphi'(x^\star)|$. By the
 definition of the derivative there is $\varepsilon>0$ such that
 $|\varphi(x)-x^\star|\ge\beta\,|x-x^\star|$ whenever
 $|x-x^\star|\le\varepsilon$. If a sequence of iterates converges to
@@ -169,6 +296,11 @@ $x^\star$, then $|x_k-x^\star|\le\varepsilon$ for all $k\ge k_0$, hence
 $|x_k-x^\star|\ge\beta^{k-k_0}|x_{k_0}-x^\star|$ for these $k$; the left
 side tends to $0$ and $\beta>1$, so $x_{k_0}=x^\star$.
 \end{proof}
+
+In \cref{ex:gnstep} the residuals at the solution are small, about $0.2$, and
+the eigenvalues of $\varphi'(\x^\star)$ are $-0.003$ and $0.002$: near the
+solution
+each step divides the error by $300$ or more.
 
 The theorem does not decide the case $\varrho=1$, nor $\varrho>1$ when $n>1$.
 It also tells \emph{how} Gauss--Newton fails near a good minimum. If the true
@@ -245,6 +377,85 @@ $J$ is the slower and more accurate alternative.
 
 \section{Levenberg--Marquardt}
 
+\begin{example}{A step that goes too far}{toofar}
+The mower follows a straight row that passes at $2.4$\,m from a post. Its
+position $x$ on the row, counted from the point closest to the post, is
+the only unknown; the distance to the post is $\sqrt{x^2+2.4^2}$. One
+measurement gives $4.0$\,m, with $\sigma=0.1$\,m:
+\[
+  r(x)=\bigl(\sqrt{x^2+2.4^2}-4\bigr)/0.1,\qquad F(x)=\tfrac12r(x)^2 .
+\]
+The solution is $x^\star=3.2$, since $3.2^2+2.4^2=4^2$. Start at $x_0=0.7$. The
+distance is $2.5$, so $r=-15$ and $F=112.5$. The derivative of the distance is
+$x_0/2.5=0.28$: near the post, moving along the row hardly changes the distance.
+The tangent model believes that this remains so, and needs a long step to
+gain the missing $1.5$\,m:
+\[
+  \delta_{\mathrm{gn}}=\frac{1.5}{0.28}=5.36,\qquad x_0+\delta_{\mathrm{gn}}=
+  6.06 .
+\]
+There the distance is $6.52$\,m, and $F=316$: the cost has nearly tripled
+(\cref{fig:trust}, left). The direction was right, the step is too long.
+\end{example}
+
+The model $L$ is good near the current estimate and only there. A natural remedy
+is to minimise it not over all $\vect\delta$, but over a ball
+$\norm{\vect\delta}\le\Delta$, called the \emph{trust region}
+(\cref{fig:trust}, right). The next definition replaces the radius $\Delta$ by a
+number $\lambda$ that is easier to use; \cref{prop:lmprops}(iii) shows that the
+two descriptions are equivalent.
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[x=1.02cm,y=0.0145cm,>=Stealth,font=\small,
+    declare function={cost(\t)=50*(sqrt(\t*\t+5.76)-4)^2;
+      model(\t)=50*(-1.5+0.28*(\t-0.7))^2;}]
+  \draw[->] (0,0) -- (6.9,0) node[below] {$x$};
+  \draw[->] (0,0) -- (0,345) node[left] {$F$};
+  \foreach \k in {1,...,6} \draw (\k,4) -- (\k,-4) node[below] {$\k$};
+  \foreach \k in {100,200,300} \draw (0.06,\k) -- (-0.06,\k) node[left] {$\k$};
+  \draw[thick,defblue] plot[domain=0:6.15,samples=70] (\x,{cost(\x)});
+  \draw[thick,propamber,densely dashed] plot[domain=0:6.6,samples=50]
+    (\x,{model(\x)});
+  \draw[densely dotted] (6.057,0) -- (6.057,316);
+  \fill (0.7,112.5) circle (1.8pt) node[above right=-1pt] {$x_0$};
+  \fill[propamber] (6.057,0) circle (1.8pt);
+  \fill[thmred] (6.057,316) circle (1.8pt) node[left] {$316$};
+  \fill[defblue] (3.2,0) circle (1.8pt) node[above=1pt] {$x^\star$};
+  \node[propamber] at (2.45,85) {$L$};
+  \node[defblue] at (4.55,140) {$F$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.75,>=Stealth,font=\small]
+  \begin{scope}
+    \clip (-1.05,-2.1) rectangle (2.55,0.75);
+    \foreach \a/\b in {0.9208/0.5174,1.899/1.0672,2.75/1.545}
+      \draw[propamber] (1.1667,-0.8421) ellipse [x radius=\a,y radius=\b];
+    \draw[thick,densely dashed,fill=defblue!10,fill opacity=0.5] (0,0)
+      circle (0.6836);
+  \end{scope}
+  \draw[thick,thmred] plot[domain=0:12,samples=80]
+    ({0.84/(0.72+\x)},{-1.92/(2.28+\x)}) -- (0,0);
+  \draw[->,thick,black!70] (0,0) -- (0.60,-1.371) node[below left=-2pt]
+    {$-\vect{g}$};
+  \fill (0,0) circle (1.1pt) node[above] {$\vect0$};
+  \fill[propamber] (1.1667,-0.8421) circle (1.2pt)
+    node[right] {$\vect\delta_{\mathrm{gn}}$};
+  \fill[thmred] (0.42,-0.5393) circle (1.2pt);
+  \node[thmred] at (0.95,-0.18) {$\vect\delta(\lambda)$};
+\end{tikzpicture}
+\caption{Left: \cref{ex:toofar}. The model $L$ (amber, dashed) touches the cost
+$F$ (blue) at $x_0$; its minimum, at $6.06$, is far beyond that of $F$, and the
+true cost there is $316$ (red). Right: the step of \cref{ex:gnstep}, seen
+from $\x_0$: level lines of $L$ (amber) around its minimum
+$\vect\delta_{\mathrm{gn}}$, and a trust region (blue disc). The best point of
+the disc, $\vect\delta(\lambda)$, is where a level line touches the disc. When
+the
+radius varies, this point runs along the red curve, from
+$\vect\delta_{\mathrm{gn}}$ to $\vect0$, where the curve is tangent to
+$-\vect{g}$.}
+\label{fig:trust}
+\end{figure}
+
 \begin{definition}{Levenberg--Marquardt step}{lm}
 For a damping $\lambda>0$ and a diagonal matrix $D$ with positive
 diagonal entries, the \emph{Levenberg--Marquardt (LM) step} $\vect\delta$ is
@@ -311,11 +522,15 @@ Let $\vect\delta(\lambda)$ solve \eqref{eq:lm}.
 \end{proposition}
 
 \begin{proof}
-(i) $H\succeq0$ and $\lambda D\succ0$. Descent:
-$\vect{g}\T\vect\delta=-\vect{g}\T(H+\lambda D)^{-1}\vect{g}<0$.
+(i) $H\succeq0$ and $\lambda D\succ0$, so the sum is positive definite, hence
+invertible. Its inverse is positive definite too; therefore
+$\vect{g}\T\vect\delta=-\vect{g}\T(H+\lambda D)^{-1}\vect{g}<0$ when
+$\vect{g}\neq\vect0$.
+
 (ii) The first limit holds because the inverse of a matrix is a continuous
 function of the matrix. For the second,
 $\lambda\vect\delta=-(H/\lambda+D)^{-1}\vect{g}\to-D^{-1}\vect{g}$.
+
 (iii) $\vect\delta=\vect\delta(\lambda)$ is the unique minimiser of the
 strictly convex function $L(\vect\delta')+\frac\lambda2\norm{\vect
 \delta'}^2$, whose gradient $\vect{g}+H\vect\delta'+\lambda\vect\delta'$
@@ -333,6 +548,7 @@ $\norm{\vect\delta(\lambda)}^2=\sum_i(\vect{q}_i\T
 \vect{g})^2/(\mu_i+\lambda)^2$. Each term is a nonincreasing function of
 $\lambda>0$, and a decreasing one when $\vect{q}_i\T\vect{g}\neq0$,
 which happens for at least one $i$ if $\vect{g}\neq\vect0$.
+
 (iv) Multiply \eqref{eq:lm} by $\vect{v}\T$: $\vect{v}\T H=(J\vect{v})\T J=
 \vect0\T$ and $\vect{v}\T\vect{g}=(J\vect{v})\T\vect{r}=0$, so
 $\lambda\vect{v}\T D\vect\delta=0$, and $\lambda>0$.
@@ -376,19 +592,63 @@ $-\vect\delta\T\vect{g}>0$ by \cref{prop:lmprops}(i).
 
 The \emph{gain ratio}
 $\gamma=\bigl(F(\x)-F(\x+\vect\delta)\bigr)/\bigl(L(\vect0)-L(\vect
-\delta)\bigr)$ compares the actual and the predicted decrease. The step
-is accepted if $\gamma>0$. Nielsen's rule (from the notes of Madsen,
-Nielsen and Tingleff) then updates the damping
-smoothly, with an auxiliary factor $\nu$: on acceptance,
-$\lambda\leftarrow\lambda\max\{\tfrac13,\,1-
-(2\gamma-1)^3\}$ and $\nu\leftarrow2$; on rejection,
-$\lambda\leftarrow\nu\lambda$ and $\nu\leftarrow2\nu$. The iteration
+\delta)\bigr)$ compares the actual and the predicted decrease. A ratio near $1$
+means that the model is good and the damping can drop; a negative ratio
+means that the step was too ambitious: the cost has increased, and the step is
+retried with more damping. The rule of Nielsen (from the notes of Madsen,
+Nielsen and Tingleff) uses an auxiliary factor $\nu$:
+\begin{itemize}[nosep]
+\item if $\gamma>0$, \emph{accept}: $\x\leftarrow\x+\vect\delta$,
+  $\lambda\leftarrow\lambda\max\{\tfrac13,\,1-(2\gamma-1)^3\}$ and
+  $\nu\leftarrow2$;
+\item otherwise \emph{reject}: keep $\x$, $\lambda\leftarrow\nu\lambda$ and
+  $\nu\leftarrow2\nu$.
+\end{itemize}
+The factor of an accepted step is $\frac13$ for $\gamma$ near $1$, exactly $1$
+for $\gamma=\frac12$, and near $2$ when $\gamma$ is just above $0$. The
+iteration
 starts with $\nu=2$ and $\lambda=\tau$ for Marquardt's scaling,
 $\lambda=\tau\max_iH_{ii}$ for $D=I$, where $\tau$ is a small number
-($10^{-3}$ by default in the code). A ratio near 1
-means the model is good and the damping can drop; a negative ratio
-means the step was too ambitious and is retried with more damping. This
-is the algorithm in \code{optim.levenberg\_marquardt}. The solvers inside
+($10^{-3}$ by default in the code).
+
+\begin{example}{The damping at work}{lmhand}
+Take again \cref{ex:toofar}, with Marquardt's scaling. With one unknown
+$D=H$, and the damped step is $\delta=-g/(H+\lambda H)=
+\delta_{\mathrm{gn}}/(1+\lambda)$. We start with $\lambda=0.2$ and $\nu=2$.
+
+\smallskip
+\emph{First trial, in detail.} At $x=0.7$, $J=0.28/0.1=2.8$, $H=2.8^2=7.84$ and
+$g=2.8\times(-15)=-42$. The step is $\delta=5.36/1.2=4.46$. It leads to
+$x=5.16$, where the distance is $5.69$ and $F=143.6$: the actual ``decrease'' is
+$112.5-143.6=-31.1$. The model promised, by \cref{lem:gain},
+$\frac12\times4.46\,(0.2\times7.84\times4.46+42)=109$. Hence
+$\gamma=-31.1/109=-0.28$. The step is rejected, $\lambda$ becomes $2\times0.2$
+and $\nu$ becomes $4$.
+
+\smallskip
+\emph{The sequence.}
+\begin{center}
+\begin{tabular}{@{}cccccl@{}}
+\toprule
+$x$ & $\lambda$ & $\delta$ & $F(x)\to F(x+\delta)$ & $\gamma$ & decision\\
+\midrule
+$0.70$ & $0.20$ & $4.46$ & $112.5\to143.6$ & $-0.28$ &
+  reject, $\lambda\times2$\\
+$0.70$ & $0.40$ & $3.83$ & $112.5\to63.1$ & $0.48$ &
+  accept, $\lambda\times1.00$\\
+$4.53$ & $0.40$ & $-0.91$ & $63.1\to5.84$ & $0.99$ &
+  accept, $\lambda\times\frac13$\\
+$3.62$ & $0.13$ & $-0.36$ & $5.84\to0.10$ & $1.00$ &
+  accept, $\lambda\times\frac13$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The next iterates are $3.256$, $3.203$ and $3.200$. The second step brings
+about one half of the promised decrease, and the damping stays as it is; the
+following ones keep their promise, and the damping drops.
+\end{example}
+
+This is the algorithm in \code{optim.levenberg\_marquardt}. The solvers inside
 Ceres, g2o and GTSAM follow the same scheme and differ in details. Ceres and
 g2o update $\lambda$ by a rule of this form; GTSAM by default multiplies or
 divides $\lambda$ by $10$. Ceres takes $D=\diag(H)$, g2o and by default GTSAM
@@ -403,6 +663,9 @@ Consequently only finitely many steps in a row can be rejected.
 \end{proposition}
 
 \begin{proof}
+For a large $\lambda$ the step is short, and for a short step both decreases are
+close to $-\vect{g}\T\vect\delta$. We multiply each one by $\lambda$ and compute
+its limit.
 Let $a=\vect{g}\T D^{-1}\vect{g}>0$. By \cref{prop:lmprops}(ii),
 $\lambda\vect\delta\to-D^{-1}\vect{g}$, so $\norm{\vect\delta}=O(1/\lambda)$.
 For the predicted decrease, \cref{lem:gain} gives
@@ -505,7 +768,95 @@ with the weights recomputed at every iteration; the cost used to accept
 or reject steps is $F_\rho$ itself. This is what the solvers in
 \code{vslam.optim} do when given a \code{kernel}. The proposition says where
 the iteration can stop, not that it progresses. It does, because the frozen
-weights overestimate the cost.
+weights overestimate the cost, as shown after the example.
+
+\begin{example}{One wrong distance among five}{irls}
+The mower stands still and measures the distance $x$ to a post five times, with
+$\sigma=0.1$\,m:
+\[
+  5.0,\quad5.1,\quad4.9,\quad5.0,\quad8.0\ \text{(in metres)}.
+\]
+The last value is wrong (another post answered). The residuals are
+$r_i=(x-z_i)/\sigma$. The least-squares estimate is the mean, $5.6$: it is
+$0.5$\,m or more away from every good measurement.
+
+\smallskip
+\emph{One iteration.} The minimiser of $\frac12\sum_iw_i(x-z_i)^2/\sigma^2$ is
+the weighted mean $\sum_iw_iz_i/\sum_iw_i$. With Huber's kernel, $k=2$, we
+start from the mean $x=5.6$. The residuals are $6,\,5,\,7,\,6,\,-24$, all
+beyond the
+threshold, so the weights $k/|r_i|$ are
+$0.333,\,0.400,\,0.286,\,0.333,\,0.083$, and the weighted mean is $5.18$.
+
+\smallskip
+\noindent\begin{minipage}{\linewidth}
+\emph{The sequence.}
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Huber, $k=2$} & \multicolumn{2}{c}{Cauchy, $k=2$}\\
+iteration & $x$ & weights at $x$ & $x$ & weights at $x$\\
+\midrule
+$0$ & $5.600$ & $0.33,\,0.40,\,0.29,\,0.33,\,0.083$
+  & $5.600$ & $0.10,\,0.14,\,0.08,\,0.10,\,0.007$\\
+$1$ & $5.182$ & $1,\,1,\,0.71,\,1,\,0.071$
+  & $5.064$ & $0.91,\,0.97,\,0.60,\,0.91,\,0.005$\\
+$2$ & $5.064$ & $1,\,1,\,1,\,1,\,0.068$
+  & $5.015$ & $0.99,\,0.85,\,0.75,\,0.99,\,0.004$\\
+$3$ & $5.050$ & $1,\,1,\,1,\,1,\,0.068$
+  & $5.006$ & $1.00,\,0.82,\,0.78,\,1.00,\,0.004$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{minipage}
+
+\bigskip
+\emph{What is left of the outlier.} At the limit of Huber the four good
+residuals have the weight $1$, and the outlier has the influence
+$w_5r_5=-k=-2$. The sum $\sum_iw_ir_i$ vanishes when $(4x-20)/0.1=2$, so
+$x=5.05$. The outlier still pulls, with a force that does not depend on its
+distance: a wrong value of $80$ would give the same $5.05$. With Cauchy the
+influence of a residual of about $-30$ is $30/(1+30^2/4)=0.13$ in absolute
+value, and the limit is $5.0045$.
+
+\smallskip
+\emph{The price.} The Cauchy cost has a second local minimum, at $7.94$, beside
+the outlier (\cref{fig:robustcost}). An iteration started at $8$ ends there.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=2.9cm,y=3.4cm,>=Stealth,font=\small,
+    declare function={
+      hub(\r)=ifthenelse(abs(\r)<2,0.5*\r*\r,2*abs(\r)-2);
+      cau(\r)=2*ln(1+0.25*\r*\r);
+      lsq(\r)=0.5*\r*\r;}]
+  \draw[->] (4.4,0) -- (9.25,0) node[right] {$x$};
+  \foreach \k in {5,6,7,8,9} \draw (\k,0.02) -- (\k,-0.02) node[below] {$\k$};
+  \draw[thick,propamber] plot[domain=4.5:9,samples=60]
+    (\x,{(lsq(10*(\x-5))*2+lsq(10*(\x-5.1))+lsq(10*(\x-4.9))
+      +lsq(10*(\x-8)))/3251});
+  \draw[thick,defblue] plot[domain=4.5:9,samples=181]
+    (\x,{(hub(10*(\x-5))*2+hub(10*(\x-5.1))+hub(10*(\x-4.9))
+      +hub(10*(\x-8)))/330});
+  \draw[thick,lawngreen] plot[domain=4.5:9,samples=181]
+    (\x,{(cau(10*(\x-5))*2+cau(10*(\x-5.1))+cau(10*(\x-4.9))
+      +cau(10*(\x-8)))/54.47});
+  \fill[propamber] (5.6,0.111) circle (2pt);
+  \fill[defblue] (5.05,0.1773) circle (2pt);
+  \fill[lawngreen] (5.0045,0.2154) circle (2pt) (7.941,0.7933) circle (2pt);
+  \foreach \z/\h in {4.9/0,5/0,5.1/0,5/0.055,8/0}
+    \draw[thmred,fill=white,thick] (\z,\h) circle (2pt);
+  \node[propamber] at (7.95,0.32) {least squares};
+  \node[defblue] at (6.5,0.55) {Huber};
+  \node[lawngreen] at (6.3,0.86) {Cauchy};
+\end{tikzpicture}
+\caption{The costs of \cref{ex:irls} as functions of $x$, each divided by its
+value at $x=9$, and the five measurements (red circles; two of them are equal).
+The dots are the local minima: least squares (amber) at $5.6$, Huber (blue) at
+$5.05$, Cauchy (green) near $5.00$ and near $7.94$.}
+\label{fig:robustcost}
+\end{figure}
 
 \begin{proposition}{The reweighted cost is an upper bound}{majorise}
 Let $\x_k$ be the current estimate, $w_i=\rho'(s_i(\x_k))$ the frozen weights,
@@ -586,7 +937,41 @@ $\x\leftarrow\x\oplus\vect\delta$.
 \end{definition}
 
 Each iteration therefore solves an ordinary problem in a local chart
-centred on the current estimate. The map $\vect\delta\mapsto\x\oplus
+centred on the current estimate.
+
+\begin{example}{The heading of the mower from one direction}{heading}
+The mower sees a post straight ahead: in its frame the direction of the post is
+$\vect{a}=(1,0)$. The map says that this direction is $\vect{b}=(0,1)$ on the
+lawn. Which rotation $R$ of the plane turns $\vect{a}$ into $\vect{b}$? The
+answer is a quarter turn; we find it by Gauss--Newton, with the residual
+$\vect{r}(R)=R\vect{a}-\vect{b}$ and one unknown angle $\delta$ in
+$R\oplus\delta=
+R\exp(\delta\mathcal{J})$, where $\mathcal{J}$ is the matrix of
+\cref{ex:circle}.
+
+\smallskip
+\emph{One step from $R=I$.} The Jacobian is the derivative of
+$R\exp(\delta\mathcal{J})\vect{a}$ at $\delta=0$, that is,
+$R\mathcal{J}\vect{a}= (0,1)\T$. The residual is $(1,-1)\T$. Thus $H=1$, $g=-1$
+and $\delta=1$: a turn of $1$\,rad $=57.3^\circ$. The new estimate
+$\exp(\mathcal{J})$ is a rotation, which
+$I+\mathcal{J}$ is not.
+
+\smallskip
+\emph{The next steps.} If the angle that remains is $e$, then $H=1$ and $g=-\sin
+e$, so the step is $\sin e$ and the new remaining angle is $e-\sin e$. From
+$90^\circ$ the remaining angles are $32.7^\circ$, $1.75^\circ$, $0.0003^\circ$.
+The residual is zero at the solution, and the convergence is at least quadratic,
+as \cref{thm:gnrate}(ii) says for vector spaces.
+
+\smallskip
+\emph{A bad start.} At $e=180^\circ$ the step is zero. The iteration stays at
+the
+worst rotation, which is a stationary point too.
+\end{example}
+
+We now compare this iteration with that of $\R^n$.
+The map $\vect\delta\mapsto\x\oplus
 \vect\delta$ is a bijection from a neighbourhood of $\vect0$ (rotation
 parts of norm below $\pi$) onto a neighbourhood of $\x$, continuous and
 with the continuous inverse $\x'\mapsto\x'\ominus\x$: on a vector
@@ -714,6 +1099,30 @@ of their squares has, by definition, the $\chi^2$ law with $m-n$ degrees of
 freedom; each square has mean $1$ and variance $\E[\xi^4]-1=2$ for
 $\xi\sim\Normal(0,1)$.
 \end{proof}
+
+\begin{example}{How well is the mower located?}{postscov}
+\emph{Three distances.} At the solution $(4.010,3.014)$ of \cref{ex:gnstep},
+\[
+  H=100\begin{pmatrix}1.043&0.322\\0.322&1.957\end{pmatrix},\qquad
+  H^{-1}=0.01\begin{pmatrix}1.010&-0.166\\-0.166&0.538\end{pmatrix}.
+\]
+The standard deviations are $0.10$\,m along the fence and $0.07$\,m away from
+it. A distance informs about the position in the direction of its post, and
+together the three lines of sight point more across the fence than along it. The
+final cost gives $2F(\x^\star)=0.086$, for $m-n=1$ degree of freedom: the three
+circles nearly meet, a little better than expected. (A $\chi^2$ variable with
+one degree
+of freedom is smaller than this in $23\,\%$ of the cases.)
+
+\smallskip
+\emph{A linear problem.} In \cref{ex:threesol} the residuals are affine: $S=0$,
+and Gauss--Newton gives the solution in one step from any start
+(Exercise~\ref{ex:4linear}). The matrix $H^{-1}$ is the matrix $\Sigma$ of
+\cref{ex:threecov}, and (ii) is exact. Five residuals and four unknowns leave
+$m-n=1$, and $2F(\btheta^\star)=4$. A larger value appears in $4.6\,\%$ of the
+cases only: the disagreement of $0.4$\,m was rather large for errors of
+$0.1$\,m.
+\end{example}
 
 \emph{Two readings of $H^{-1}$.} In (i) the data are fixed and $\x$ is
 uncertain: $H^{-1}$ describes the posterior. In (ii) the true $\x_0$ is fixed
