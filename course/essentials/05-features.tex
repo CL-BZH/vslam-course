@@ -171,9 +171,9 @@ a pattern chosen to decorrelate the bits.
 The test asks not ``is the best match good?'' but ``is it clearly
 better than the alternative?'': an ambiguous match is worse than none.
 Neither test proves that a match is right.
-In the course's notebook, $\tau=0.8$ keeps 87\,\% of the correct
-nearest neighbours and 31\,\% of the wrong ones; geometry (RANSAC)
-must find the errors that survive.
+In the course's notebook, $\tau=0.8$ keeps $\cnum{ch05ratiocorrect}\,\%$ of the
+correct nearest neighbours and $\cnum{ch05ratiowrong}\,\%$ of the wrong ones;
+geometry (RANSAC) must find the errors that survive.
 \end{essmethod}
 
 \begin{essex}[3]{Grass matches well, until it moves}{fig:matching}
@@ -182,18 +182,19 @@ synthetic garden: random blades make every patch unique, whereas
 straight edges and uniform shapes produce look-alike corners. But a
 random rotation of each blade about its root by three degrees (a light
 breeze, or the passage of the mower) divides the number of correct
-matches by about three; at $12^\circ$ almost nothing is left, and what
-remains is half wrong.
+matches by about three (from $\cnum{ch05calm}$ to $\cnum{ch05breeze}$); at
+$12^\circ$ only $\cnum{ch05gust}$ are left, and nearly half of what the matcher
+returns is wrong.
 \end{essex}
 
-\essfig[0.8\linewidth]{figures/ch05_matching.pdf}{Precision of
+\essfig[\linewidth]{figures/ch05_matching.pdf}{Precision of
 oriented-BRIEF matching: fraction of the matches whose transfer error
 is below 3\,px (500 Shi--Tomasi corners per image, ratio test and
 mutual check, mean of 4 seeds; course, Figure~\bk{fig:matching}). Left:
-rigid planar textures viewed from an increasingly oblique angle, with
-and without a change of lighting. Right: the lawn at a fixed
+rigid planar textures viewed from an increasingly oblique angle, with (dashed)
+and without (solid) a change of lighting. Right: the lawn at a fixed
 $10^\circ$ change of view, while wind rotates each blade about its root
-by a random angle.}
+by a random angle; green: number of correct matches, orange: precision.}
 
 \esssection{Tracking a point: Lucas--Kanade}
 
@@ -235,8 +236,8 @@ enough. To extend its range:
 \end{steps}
 In the course's experiment ($15\times15$ window, pure translation of
 the garden texture) a single level degrades beyond 8\,px and fails
-between 12 and 16\,px; three or four levels reach 32\,px with an
-accuracy of $0.03$\,px; two levels do not.
+between 12 and 16\,px; three levels reach 32\,px with an
+error of $\cnum{ch05lkfar3}$\,px; two levels do not.
 \end{essmethod}
 
 \esssection{Removing wrong correspondences: RANSAC}
@@ -309,10 +310,12 @@ is updated from the best consensus set found so
 far (adaptive termination).
 \end{essex}
 
-\essfig[0.72\linewidth]{figures/ch05_ransac.pdf}{Left: the number of
+\essfig[\linewidth]{figures/ch05_ransac.pdf}{Left: the number of
 samples of Proposition~\bk{prop:ransacN} for $p=0.99$. Right:
 homography RANSAC on matches between two views of the lawn with
-$6^\circ$ of wind; green: the consensus set, all of which are correct;
+$6^\circ$ of wind (each segment goes from the first position of the point to the
+second one, the dot); green: the consensus set, all of whose matches are
+correct;
 red: the rejected matches (course, Figure~\bk{fig:ransac}).}
 
 \begin{esspitfall}
@@ -335,7 +338,8 @@ red: the rejected matches (course, Figure~\bk{fig:ransac}).}
         more than about 12\,px with a $15\times15$ window.
   \item On grass, track, do not re-match: under the wind that divides the
         correct descriptor matches by three, Lucas--Kanade still follows
-        about 80\,\% of the corners, and about 90\,\% of these tracks are
+        about $\cnum{ch05tracked}\,\%$ of the corners, and about
+        $\cnum{ch05trackedgood}\,\%$ of these tracks are
         accurate to a pixel. Long-term landmarks should be on
         rigid structure (fences, trunks, posts, walls).
   \item The synthetic lawn is optimistic: real grass is

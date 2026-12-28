@@ -141,17 +141,22 @@ $\vect{u}$ is a corner for $n_c=9$ but not for $n_c=12$.}
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch05_textures.pdf}
-\caption{The two synthetic textures used in this chapter. The garden's
-corners concentrate on the man-made shapes; the lawn has corners
-everywhere. Third panel: the square root of the Shi--Tomasi response of the
-garden, highest at the corners of the shapes and where lines end or cross.
-Right: a patch of lawn before and after a gust of wind
-that rotates each blade about its root by an independent random angle
+\caption{The two synthetic textures used in this chapter. Top: the $300$
+strongest corners (orange circles). The garden's corners concentrate on the
+man-made shapes; the lawn has corners everywhere. Bottom left: the square root
+of the Shi--Tomasi response of the garden, highest (dark green) at the corners
+of the shapes and where lines end or cross. The rows of corners along the
+oblique lines come from the pixels: a line drawn on a grid is a fine staircase,
+whose steps are small corners. Bottom right: a patch of lawn before and after a
+gust of wind that rotates each blade about its root by an independent random
+angle
 of standard deviation $0.2$\,rad ($11^\circ$).}
 \label{fig:textures}
 \end{figure}
 
-Will the same corners be found again when the camera or the light has changed?
+\Cref{fig:textures} shows the corners of the two synthetic images on which the
+methods of this chapter are tried. Will the same corners be found again when the
+camera or the light has changed?
 The answer depends on the change.
 
 \begin{proposition}[unbreakable]{What changes the corner response}{corninv}
@@ -351,8 +356,8 @@ several near-identical candidates and is rejected even when one of them
 is right, which is the behaviour we want: an ambiguous match is worse
 than none. The notebook shows the distribution of the ratio for correct
 and wrong matches (garden, change of view of $20^\circ$): at $\tau=0.8$ the
-test keeps 87\,\% of the correct nearest
-neighbours and 31\,\% of the wrong ones.
+test keeps $\cnum{ch05ratiocorrect}\,\%$ of the correct nearest
+neighbours and $\cnum{ch05ratiowrong}\,\%$ of the wrong ones.
 
 Neither test proves that a pair is right. If only one of several look-alikes was
 detected in image~1, or if the true partner is hidden, a wrong candidate can be
@@ -367,9 +372,11 @@ errors, and geometry must find them (\cref{sec:ransac}).
 \caption{Precision of oriented-BRIEF matching (fraction of matches whose
 transfer error is below 3\,px; 500 Shi--Tomasi corners per image, ratio
 test and mutual check, mean of 4 seeds). Left: rigid planar textures
-viewed from an increasingly oblique angle, with and without a change of
-lighting. Right: the lawn at a fixed $10^\circ$ change, while wind
-rotates each blade about its root by a random angle.}
+viewed from an increasingly oblique angle, with (dashed) and without (solid) a
+change of lighting, that is, a gain, an offset, a gamma curve and noise. Right:
+the lawn at a fixed $10^\circ$ change, while wind
+rotates each blade about its root by a random angle; green: number of correct
+matches, orange: precision.}
 \label{fig:matching}
 \end{figure}
 
@@ -379,8 +386,10 @@ whereas the garden's straight edges and uniform shapes produce
 look-alike corners. In this simulation the difficulty of grass is not its
 texture. It is that grass moves. A random rotation of each blade by three
 degrees, such as a breeze or the mower's own passage can cause, divides the
-number of correct matches by about three; at $12^\circ$ almost nothing is
-left, and what remains is half wrong.
+number of correct matches by about three, from $\cnum{ch05calm}$ to
+$\cnum{ch05breeze}$; at $12^\circ$ only $\cnum{ch05gust}$ are
+left, and nearly half of what the matcher returns is wrong (precision
+$\cnum{ch05gustprec}\,\%$).
 
 \section{Tracking a point: Lucas--Kanade}
 
@@ -482,13 +491,14 @@ coarsest level, double, and refine on the next finer one.
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.75\linewidth]{figures/ch05_lk.pdf}
+\includegraphics[width=\linewidth]{figures/ch05_lk.pdf}
 \caption{Median tracking error of Lucas--Kanade with a $15\times15$
 window on the garden texture, for a pure translation of growing size.
-A single level degrades beyond 8\,px ($0.07$\,px of error at 8\,px,
-$0.2$\,px at 12\,px) and fails between 12 and 16\,px; three or four
-levels reach 32\,px with a sub-pixel accuracy ($0.03$\,px), two levels
-do not. The dotted line marks $0.1$\,px.}
+A single level degrades beyond 8\,px ($\cnum{ch05lkeight}$\,px of error at
+8\,px, $\cnum{ch05lktwelve}$\,px at 12\,px) and fails between 12 and 16\,px
+(error of $\cnum{ch05lksixteen}$\,px at 16\,px); three and four levels reach
+32\,px with a sub-pixel accuracy ($\cnum{ch05lkfar3}$ and
+$\cnum{ch05lkfar4}$\,px), two levels do not. The dotted line marks $0.1$\,px.}
 \label{fig:lk}
 \end{figure}
 
@@ -542,7 +552,8 @@ need $(1-q)^N\le1-p$, that is, $N\log(1-q)\le\log(1-p)$; dividing by
 $\log(1-q)<0$ reverses the inequality.
 \end{proof}
 
-For $p=0.99$, the smallest $N$ that satisfies \eqref{eq:ransacN} is:
+For $p=0.99$, the smallest $N$ that satisfies \eqref{eq:ransacN} is (Hartley and
+Zisserman, Table~4.3, has other values of $s$, for $w\ge0.5$):
 \begin{center}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -578,11 +589,12 @@ shifted by one picket, they agree on a wrong motion.
 \emph{Unknown $w$.} In practice $w$ is unknown. \emph{Adaptive termination}
 replaces it by $\hat w$, the fraction of the data in the best consensus set
 found so far, and stops when the number of samples drawn reaches
-\eqref{eq:ransacN} for $\hat w$. As long as $\hat w\le w$, the
-bound for $\hat w$ is the larger one, and the search does not stop too early.
-This is what the notebook observes: the consensus sets miss a few inliers, and
-RANSAC draws more samples than \eqref{eq:ransacN} with the true $w$. A wrong
-model with a large consensus set, $\hat w>w$, can stop the search too early.
+\eqref{eq:ransacN} for $\hat w$ (Hartley and Zisserman, Algorithm~4.5). As long
+as $\hat w\le w$, the bound for $\hat w$ is the larger one, and the search does
+not stop too early. This is what the notebook observes: the consensus sets miss
+a few inliers, and RANSAC draws more samples than \eqref{eq:ransacN} with the
+true $w$. A wrong model with a large consensus set, $\hat w>w$, can stop the
+search too early.
 
 \begin{proposition}{The threshold and the noise}{threshold}
 Let the error $\vect{e}\in\R^\nu$ of an inlier be Gaussian with mean $\vect0$
@@ -618,11 +630,12 @@ $\sigma^2(I_2+JJ\T)=\sigma^2(1+\varsigma^2)I_2$.
 The epipolar constraint of Chapter~\ref{ch:twoview} is one equation, hence
 $\nu=1$; a homography gives two, hence $\nu=2$. In practice the threshold is
 taken larger, because a model computed from a noisy minimal sample is not the
-true one.
+true one. (Squared thresholds: Hartley and Zisserman, Table~4.2.)
 
 \begin{inwords}
-The cost of RANSAC is exponential in the sample size. That is the main
-reason for minimal solvers: at $w=0.3$ the five-point algorithm of
+The cost of RANSAC is exponential in the sample size (\cref{fig:ransac}, left).
+That is the main reason for minimal solvers: at $w=0.3$ the five-point
+algorithm of
 Chapter~\ref{ch:twoview} needs about two
 thousand samples, its eight-point cousin seventy thousand.
 \end{inwords}
@@ -631,8 +644,10 @@ thousand samples, its eight-point cousin seventy thousand.
 \centering
 \includegraphics[width=\linewidth]{figures/ch05_ransac.pdf}
 \caption{Left: \eqref{eq:ransacN} for $p=0.99$. Right: homography RANSAC
-on matches between two views of the lawn with $6^\circ$ of wind; green:
-consensus set, all of which are correct; red: rejected matches.}
+on matches between two views of the lawn with $6^\circ$ of wind. Each segment
+goes from the position of the point in the first view to its position in the
+second one (dot). Green: consensus set, all of whose
+$\cnum{ch05inliers}$ matches are correct; red: rejected matches.}
 \label{fig:ransac}
 \end{figure}
 
@@ -641,9 +656,10 @@ What the experiments say about the mower's front-end:
 \begin{itemize}[nosep]
 \item \emph{Track, don't re-match, on grass.} Under the wind that
   divides the correct descriptor matches by three, Lucas--Kanade still
-  follows about 80\,\% of the corners, and about 90\,\% of these tracks are
-  accurate to a pixel (notebook, section 4). Between consecutive frames
-  at 20--30\,Hz the blades have even less time to move.
+  follows about $\cnum{ch05tracked}\,\%$ of the corners, and about
+  $\cnum{ch05trackedgood}\,\%$ of these tracks are
+  accurate to a pixel (notebook, section 4). Between
+  consecutive frames at 20--30\,Hz the blades have even less time to move.
   Matching is for re-finding places seen long ago
   (Chapter~\ref{ch:loop}), and for
   that, grass is the wrong place to look.
@@ -682,15 +698,17 @@ Code & Formula\\
 \end{tabular}
 \end{center}
 The tests check the eigenvalue signature of corners, edges and flat
-regions; the covariance of the orientation and the rotation invariance
+regions; that the four corners of a square are found; the covariance of the
+orientation and the rotation invariance
 of steered BRIEF under an exact $90^\circ$ rotation; Hamming distances
 against a naive count; matching precision under a homography; sub-pixel
-LK and the need for a pyramid; \eqref{eq:ransacN}; and homography
-RANSAC with 50\,\% outliers. The notebook adds the ratio-test histogram,
+LK and the need for a pyramid; three values of \eqref{eq:ransacN}; and
+homography RANSAC with 50\,\% outliers. The notebook adds the ratio-test
+histogram,
 the aperture problem, RANSAC's iteration count against the formula,
-the lawn in the wind for both matching and tracking, and a comparison
-with OpenCV's ORB (which has a scale pyramid, and does better than our
-single-scale version on an oblique view).
+the lawn in the wind for both matching and tracking, and
+OpenCV's ORB, whose scale pyramid our version lacks and which does better on one
+oblique view.
 \end{practice}
 
 \section*{Further reading and C++ pointers}
@@ -705,8 +723,8 @@ robust independent elementary features'', ECCV 2010; E.~Rublee et al.,
 D.~G.~Lowe, ``Distinctive image features from scale-invariant
 keypoints'', IJCV 2004 (the ratio test); B.~D.~Lucas and T.~Kanade,
 ``An iterative image registration technique with an application to
-stereo vision'', IJCAI 1981, and S.~Baker and I.~Matthews, ``Lucas--
-Kanade 20 years on'', IJCV 2004; M.~A.~Fischler and R.~C.~Bolles,
+stereo vision'', IJCAI 1981, and S.~Baker and I.~Matthews,
+``Lucas--Kanade 20 years on'', IJCV 2004; M.~A.~Fischler and R.~C.~Bolles,
 ``Random sample consensus'', CACM 1981. In C++: OpenCV's
 \code{ORB}, \code{FastFeatureDetector}, \code{goodFeaturesToTrack},
 \code{calcOpticalFlowPyrLK} and \code{findHomography(..., RANSAC)}. The
