@@ -1,6 +1,6 @@
 """Chapter 5 practical: corners, matching, the lawn, RANSAC and LK.
 
-Produces four figures in course/figures:
+Produces four figures and a file of numbers in course/figures:
 
   ch05_textures.pdf  the garden and lawn textures with their corners, the
                      Shi-Tomasi response, and a patch of lawn before and
@@ -11,6 +11,7 @@ Produces four figures in course/figures:
                      the lawn matches
   ch05_lk.pdf        Lucas-Kanade tracking error versus displacement for
                      one to four pyramid levels
+  numbers-ch05.tex   numbers quoted in the course
 
 Usage:
   python examples/ch05_features.py [--outdir DIR] [--seeds N]
@@ -29,6 +30,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import features as ft  # noqa: E402
 from vslam import flow, image, ransac  # noqa: E402
+
+from numbers_file import Numbers  # noqa: E402
 
 K = np.array([[500.0, 0.0, 320.0], [0.0, 500.0, 240.0], [0.0, 0.0, 1.0]])
 
@@ -197,6 +200,24 @@ def fig_lk(outdir: Path) -> None:
     fig.savefig(outdir / "ch05_lk.pdf")
 
 
+def unrelated_distances(outdir: Path, seeds=(0, 50)) -> None:
+    """Hamming distances between the descriptors of two textures that have
+    nothing in common (two gardens, two lawns)."""
+    num = Numbers("05", outdir)
+    for tex, name in [(image.garden_texture, "garden"),
+                      (image.lawn_texture, "lawn")]:
+        _, d0 = corners_and_descriptors(tex(rng=np.random.default_rng(
+            seeds[0])))
+        _, d1 = corners_and_descriptors(tex(rng=np.random.default_rng(
+            seeds[1])))
+        D = ft.hamming(d0, d1)
+        num.put(f"ham{name}mean", D.mean(), "{:.0f}")
+        num.put(f"ham{name}std", D.std(), "{:.0f}")
+        print(f"unrelated {name}s: Hamming distance {D.mean():.1f} +- "
+              f"{D.std():.1f}")
+    num.save()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--outdir", type=Path,
@@ -209,7 +230,8 @@ def main() -> None:
     fig_matching(args.outdir, args.seeds)
     fig_ransac(args.outdir)
     fig_lk(args.outdir)
-    print("figures written to", args.outdir)
+    unrelated_distances(args.outdir)
+    print("figures and numbers written to", args.outdir)
 
 
 if __name__ == "__main__":

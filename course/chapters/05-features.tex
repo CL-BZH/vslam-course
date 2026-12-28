@@ -9,21 +9,24 @@ engineering of a real system goes. This chapter builds the classical
 front-end from its mathematical core. A single matrix, the structure
 tensor, tells us which image points can be localised at all. Binary
 descriptors make points recognisable across views. Lucas--Kanade
-tracking is Gauss--Newton applied to image patches. And RANSAC removes
-the wrong correspondences that remain, with a cost that follows from one
-line of probability. Along the way we meet the specific way grass breaks
-this machinery: not the way one might expect.
+tracking is Gauss--Newton applied to image patches. And RANSAC rejects
+the correspondences that contradict the geometry, with a cost that follows
+from one line of probability. Along the way we meet the specific way grass
+breaks this machinery: not the way one might expect.
 
 \section{Which points can be localised?}
 
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
-coordinates $\vect{u}=(u,v)$ of Chapter~\ref{ch:cameras}), with partial
+coordinates $\vect{u}=(u,v)$ of Chapter~\ref{ch:cameras}, interpolated
+between the pixels), with partial
 derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)\T$, and $g\ge0$ a
-window function centred on a candidate point, typically a Gaussian.
+window function centred on a candidate point and nonzero at finitely many
+pixels, typically a Gaussian cut off at some distance. The sums below run
+over the pixels $\vect{u}$ of the window.
 
 \begin{proposition}{Local autocorrelation and the structure tensor}{stensor}
-The weighted sum of squared differences between the window and a copy
-shifted by $\vect\Delta$,
+Let $I$ be differentiable at every pixel of the window. The weighted sum of
+squared differences between the window and a copy shifted by $\vect\Delta$,
 \[
 E(\vect\Delta)=\sum_{\vect{u}}g(\vect{u})\bigl(I(\vect{u}+\vect\Delta)
 -I(\vect{u})\bigr)^2,
@@ -42,16 +45,22 @@ with eigenvalues
 \sqrt{\tfrac14(M_{11}-M_{22})^2+M_{12}^2}\ ,\qquad
 0\le\lambda_{\min}\le\lambda_{\max},
 \end{equation}
-and to second order
-$\min_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\min}\epsilon^2$ and
-$\max_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\max}\epsilon^2$.
+and, as $\epsilon\to0$,
+\[
+\min_{\norm{\vect\Delta}=\epsilon}E(\vect\Delta)=
+\lambda_{\min}\epsilon^2+o(\epsilon^2),\qquad
+\max_{\norm{\vect\Delta}=\epsilon}E(\vect\Delta)=
+\lambda_{\max}\epsilon^2+o(\epsilon^2).
+\]
 \end{proposition}
 
 \begin{proof}
-By Taylor's theorem, $I(\vect{u}+\vect\Delta)-I(\vect{u})=\nabla I(
+As $I$ is differentiable at $\vect{u}$,
+$I(\vect{u}+\vect\Delta)-I(\vect{u})=\nabla I(
 \vect{u})\T\vect\Delta+o(\norm{\vect\Delta})$, so each squared term is
-$\vect\Delta\T\nabla I\nabla I\T\vect\Delta+o(\norm{\vect\Delta}^2)$,
-and summing with the weights gives $\vect\Delta\T M\vect\Delta$. $M$ is
+$\vect\Delta\T\nabla I\nabla I\T\vect\Delta+o(\norm{\vect\Delta}^2)$. The
+sum of these finitely many terms, with the weights, is
+$\vect\Delta\T M\vect\Delta+o(\norm{\vect\Delta}^2)$. $M$ is
 a nonnegative combination of positive semidefinite rank-one matrices,
 hence positive semidefinite. Its eigenvalues are the roots of
 $\lambda^2-(\tr M)\lambda+\det M=0$, namely $\tfrac12\tr M\mp
@@ -59,17 +68,30 @@ $\lambda^2-(\tr M)\lambda+\det M=0$, namely $\tfrac12\tr M\mp
 M_{11}M_{22}+M_{12}^2=\tfrac14(M_{11}-M_{22})^2+M_{12}^2$. For
 $\norm{\vect\Delta}=\epsilon$, the
 Rayleigh quotient $\vect\Delta\T M\vect\Delta/\epsilon^2$ ranges exactly
-over $[\lambda_{\min},\lambda_{\max}]$.
+over $[\lambda_{\min},\lambda_{\max}]$. On this circle $E$ differs from
+$\vect\Delta\T M\vect\Delta$ by at most $o(\epsilon^2)$; therefore the
+minimum and the maximum of $E$ differ from $\lambda_{\min}\epsilon^2$ and
+$\lambda_{\max}\epsilon^2$ by at most $o(\epsilon^2)$.
 \end{proof}
+
+\emph{What the expansion does not say.} The neglected terms are small only
+for a shift that is short compared with the details of the image. A large
+$\lambda_{\min}$ says that the window differs from its copies shifted by a
+\emph{little}. It does not say that the window is unique: the tops of the
+pickets of a fence all have a large $\lambda_{\min}$, and they look alike.
+Telling them apart is not the job of $M$ but of the descriptors
+and of the geometry.
 
 \begin{inwords}
 A point can be pinned down only if its neighbourhood changes when moved
 in \emph{every} direction. In a flat region nothing changes
-($\lambda_{\max}\approx0$). On an edge, moving along the edge changes
+($\lambda_{\max}\approx0$). On a straight edge, moving along the edge changes
 nothing ($\lambda_{\min}\approx0$): you can tell you are on the edge, not
-where. At a corner both eigenvalues are large. The smaller eigenvalue is
-therefore the natural ``cornerness''; it measures how badly the point
-can be confused with its own shifted copy.
+where. At a corner both eigenvalues are large. (They are also large on a small
+spot or in a patch of irregular texture; all these points are called corners.)
+The smaller eigenvalue is
+therefore the natural ``cornerness'': the larger it is, the more the
+window differs from \emph{all} its slightly shifted copies.
 \end{inwords}
 
 \begin{definition}{Corner detectors}{corners}
@@ -121,12 +143,68 @@ $\vect{u}$ is a corner for $n_c=9$ but not for $n_c=12$.}
 \includegraphics[width=\linewidth]{figures/ch05_textures.pdf}
 \caption{The two synthetic textures used in this chapter. The garden's
 corners concentrate on the man-made shapes; the lawn has corners
-everywhere. Third panel: the Shi--Tomasi response of the garden, high
-only at corners. Right: a patch of lawn before and after a gust of wind
+everywhere. Third panel: the square root of the Shi--Tomasi response of the
+garden, highest at the corners of the shapes and where lines end or cross.
+Right: a patch of lawn before and after a gust of wind
 that rotates each blade about its root by an independent random angle
 of standard deviation $0.2$\,rad ($11^\circ$).}
 \label{fig:textures}
 \end{figure}
+
+Will the same corners be found again when the camera or the light has changed?
+The answer depends on the change.
+
+\begin{proposition}[unbreakable]{What changes the corner response}{corninv}
+Let $M$, $\lambda_{\min}$, $\lambda_{\max}$ be computed at the origin for the
+image $I$ and the window $g$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item \emph{Rotation.} Replace the sum over the pixels by an integral, let
+  $g(\vect{u})$ depend on $\norm{\vect{u}}$ only, and let
+  $I'(\vect{u})=I(R_\alpha^{-1}\vect{u})$, with $R_\alpha$ the rotation of
+  the plane by $\alpha$. The structure tensor of $I'$ is
+  $M'=R_\alpha MR_\alpha\T$: the eigenvalues, the Shi--Tomasi and the Harris
+  responses do not change.
+\item \emph{Brightness.} The structure tensor of $aI+b$ is $a^2M$: the
+  offset $b$ has no effect, and the gain $a$ multiplies the Shi--Tomasi
+  response by $a^2$ and the Harris response by $a^4$. The FAST test with the
+  threshold $a\eta$ on $aI+b$, $a>0$, gives the answer of the threshold
+  $\eta$ on $I$.
+\item \emph{Scale.} With a fixed window, the responses do change under
+  $I'(\vect{u})=I(\vect{u}/s)$, $s\ne1$. For the spot
+  $I(\vect{u})=1-\frac12\norm{\vect{u}}^2$, the eigenvalues are divided by
+  $s^4$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) By the chain rule $\nabla I'(\vect{u})=R_\alpha\nabla
+I(R_\alpha^{-1}\vect{u})$. Substitute $\vect{u}=R_\alpha\vect{y}$, which
+preserves areas, and use $g(R_\alpha\vect{y})=g(\vect{y})$:
+\[
+M'=\int g(\vect{y})\,R_\alpha\nabla I(\vect{y})\nabla I(\vect{y})\T
+R_\alpha\T\,\mathrm d\vect{y}=R_\alpha MR_\alpha\T .
+\]
+The matrices $M'$ and $M$ are similar; hence they have the same eigenvalues, and
+both responses are functions of the eigenvalues.
+(ii) $\nabla(aI+b)=a\nabla I$, so $M$ and its eigenvalues are multiplied by
+$a^2$; $\det M$ and $(\tr M)^2$ are of degree two in the eigenvalues and are
+multiplied by $a^4$. For FAST,
+$aI(\vect{y})+b>aI(\vect{u})+b+a\eta$ if and only if
+$I(\vect{y})>I(\vect{u})+\eta$, and likewise with $<$ and $-\eta$.
+(iii) $\nabla I(\vect{u})=-\vect{u}$ and
+$I'(\vect{u})=1-\norm{\vect{u}}^2/(2s^2)$ has $\nabla I'(\vect{u})=
+-\vect{u}/s^2$; therefore $M'=M/s^4$.
+\end{proof}
+
+The local maxima of the response stay in place when the brightness is changed
+by $aI+b$, but a fixed threshold does not select the same ones: a cloud that
+halves the contrast divides the Harris response by $16$. Two usual remedies
+are to keep the $n$ strongest corners, whatever their response, or to lower
+the threshold where too few corners are found. The remedy for the scale is to
+detect in a \emph{pyramid} of copies of the image, each smaller than the
+previous one by a constant factor: a post seen from $2$\,m in one image looks,
+in a reduced copy, as it does from $4$\,m in another image. ORB does this;
+our detector works at one scale.
 
 \section{Recognising a point: binary descriptors}
 
@@ -146,7 +224,7 @@ about the keypoint by $\alpha$, giving the image
 $I'(\vect{u})=I(R_\alpha^{-1}\vect{u})$ with $R_\alpha$ the planar
 rotation of angle $\alpha$, then the angle $\theta'$ computed from $I'$
 is $\theta'=\theta+\alpha$ (modulo $2\pi$, when $(m_{10},m_{01})\neq
-\vect0$).
+\vect0$). The image $aI+b$ with $a>0$ has the same angle $\theta$ as $I$.
 \end{proposition}
 
 \begin{proof}
@@ -157,13 +235,18 @@ which maps $D$ onto itself and has unit Jacobian,
 \vect{c}'=\int_D\vect{u}\,I(R_\alpha^{-1}\vect{u})\,\mathrm d\vect{u}=
 \int_DR_\alpha\vect{y}\,I(\vect{y})\,\mathrm d\vect{y}=R_\alpha\vect{c}.
 \]
-Rotating a vector by $\alpha$ adds $\alpha$ to its polar angle.
+Rotating a vector by $\alpha$ adds $\alpha$ to its polar angle. For $aI+b$ the
+vector is $a\vect{c}+b\int_D\vect{u}\,\mathrm d\vect{u}=a\vect{c}$, because the
+disc is symmetric about the origin and the integral of $\vect{u}$ over it is
+$\vect0$; and $a\vect{c}$ has the polar angle of $\vect{c}$ when $a>0$.
 \end{proof}
 
 The disc matters: a square window is not mapped onto itself by a
 rotation, and the property would only hold approximately. On pixels the
 integral becomes a sum and the identity holds up to interpolation
-error.
+error. The angle is reliable only if $\vect{c}$ is not close to $\vect0$: for
+a patch that is as bright on one side as on the other, a little noise can turn
+$\vect{c}$ by any angle.
 
 \subsection{BRIEF}
 
@@ -185,14 +268,68 @@ exclusive-or and a population count.
 
 Two properties make BRIEF attractive on a small computer. It is cheap:
 256 comparisons to build, 32 bytes to store, a few machine instructions
-to compare. And it is invariant to any affine change of brightness
-$I\mapsto aI+b$ with $a>0$, since smoothing commutes with such a map and
-comparisons are preserved by it (Exercise~\ref{ex:5affine}); it is
-approximately invariant to any increasing change, such as a gamma
-curve. Steering by $\theta$ (\cref{prop:centroid}) adds invariance to
-in-plane rotation. ORB, the descriptor of ORB-SLAM, is exactly this
-construction plus a scale pyramid and a pattern chosen to decorrelate the
-bits.
+to compare. And it ignores some of the changes that we expect.
+
+\begin{proposition}{What leaves steered BRIEF unchanged}{briefinv}
+Let the image be defined on the whole plane, and let the vector
+$(m_{10},m_{01})$ of the keypoint be nonzero. The descriptor is the same for
+\begin{enumerate}[label=(\roman*),nosep]
+\item the image $aI+b$, for all $a>0$ and $b\in\R$;
+\item the image rotated about the keypoint by any angle.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) The angle $\theta$ is the same by \cref{prop:centroid}, and for a given
+$\theta$ the bits are the same by Exercise~\ref{ex:5affine}.
+(ii) Put the origin at the keypoint, and let $I'(\vect{u})=
+I(R_\alpha^{-1}\vect{u})$. The Gaussian that smooths the image depends only on
+the distance, so smoothing and rotating can be exchanged:
+$I'_s(\vect{u})=I_s(R_\alpha^{-1}\vect{u})$. The new angle is
+$\theta+\alpha$ by \cref{prop:centroid}. The first intensity of the $i$-th
+test is therefore
+\[
+I'_s(R_{\theta+\alpha}\vect{a}_i)=I_s(R_\alpha^{-1}R_\alpha R_\theta
+\vect{a}_i)=I_s(R_\theta\vect{a}_i),
+\]
+the same as before; so is the second one, with $\vect{b}_i$ in place of
+$\vect{a}_i$.
+\end{proof}
+
+On pixels both properties hold up to the errors of interpolation, and (i)
+holds as long as no intensity leaves the range of the sensor. A nonlinear
+increasing change, such as a gamma curve, changes some of the bits and
+usually keeps most of them (Exercise~\ref{ex:5affine}). A change of scale is
+not covered. ORB, the descriptor of ORB-SLAM, follows this construction; it
+adds a scale pyramid, for that reason, and a pattern chosen on training images
+so that the bits vary much and are little correlated.
+
+\begin{example}{How far apart are unrelated descriptors?}{unrelated}
+The Hamming distance counts the tests on which two patches disagree. How large
+is it for two patches that have nothing in common?
+
+\smallskip
+\emph{An ideal case.} If the bits were independent, each equal to $0$ or $1$
+with probability $\frac12$, the two descriptors would differ at each bit with
+probability $\frac12$, and the distance would have the law
+$\mathrm{Binomial}(256,\frac12)$: mean $128$, standard deviation
+$\frac12\sqrt{256}=8$. A distance of $96$ or less, four standard deviations
+below the mean, would have the probability $4\times10^{-5}$.
+
+\smallskip
+\emph{Real bits.} They are neither fair nor independent. Steering turns every
+patch so that its bright side is on the same side of the pattern; a test that
+compares the two sides then has a preferred answer. If the $i$-th bit is $1$
+with probability $p_i$ in both patches, independently, it differs with
+probability $2p_i(1-p_i)\le\frac12$, so the mean is at most $128$. And tests
+that compare neighbouring places tend to agree with each other, which spreads
+the distance. Between the $500$ corners of a synthetic garden and those of
+another garden, the mean distance is $\cnum{ch05hamgardenmean}$ and its standard
+deviation $\cnum{ch05hamgardenstd}$; between two lawns,
+$\cnum{ch05hamlawnmean}$ and $\cnum{ch05hamlawnstd}$. A threshold on the
+distance computed from the binomial law would let many wrong pairs through. The
+test that follows needs no such law.
+\end{example}
 
 \subsection{Matching}
 
@@ -213,9 +350,16 @@ better than the alternative?''. A feature on a repetitive structure has
 several near-identical candidates and is rejected even when one of them
 is right, which is the behaviour we want: an ambiguous match is worse
 than none. The notebook shows the distribution of the ratio for correct
-and wrong matches: at $\tau=0.8$ it keeps 87\,\% of the correct nearest
-neighbours and 31\,\% of the wrong ones. What survives still contains
-errors, which geometry removes (\cref{sec:ransac}).
+and wrong matches (garden, change of view of $20^\circ$): at $\tau=0.8$ the
+test keeps 87\,\% of the correct nearest
+neighbours and 31\,\% of the wrong ones.
+
+Neither test proves that a pair is right. If only one of several look-alikes was
+detected in image~1, or if the true partner is hidden, a wrong candidate can be
+clearly better than all the others and passes the ratio test. The mutual check
+guarantees that no two descriptors of image~0 get the same partner (ties
+being decided by a fixed rule), and nothing more. What survives still contains
+errors, and geometry must find them (\cref{sec:ransac}).
 
 \begin{figure}[ht]
 \centering
@@ -230,59 +374,110 @@ rotates each blade about its root by a random angle.}
 \end{figure}
 
 \Cref{fig:matching} holds a surprise. On a rigid plane the lawn matches
-\emph{better} than the garden: random blades make every patch unique,
+\emph{better} than the garden: random blades make every patch different,
 whereas the garden's straight edges and uniform shapes produce
-look-alike corners. The difficulty of grass is not its texture. It is
-that grass moves. A random rotation of each blade by a few degrees, the
-effect of a light breeze or of the mower's own passage, divides the
-number of correct matches by three; at $12^\circ$ almost nothing is
+look-alike corners. In this simulation the difficulty of grass is not its
+texture. It is that grass moves. A random rotation of each blade by three
+degrees, such as a breeze or the mower's own passage can cause, divides the
+number of correct matches by about three; at $12^\circ$ almost nothing is
 left, and what remains is half wrong.
 
 \section{Tracking a point: Lucas--Kanade}
 
-Between consecutive frames of a video, motion is small, and we can track
-points instead of re-detecting and matching them.
+Between consecutive frames of a video, the image moves little, and we can track
+points instead of re-detecting and matching them. ``Little'' depends on the
+motion. A mower that turns on the spot at $45^\circ$ per second, filmed at
+$30$\,Hz, turns by $1.5^\circ=0.026$\,rad between two frames; with a focal
+length of $500$\,px the centre of the image moves by $500\times0.026=13$\,px.
+
+The tracker assumes \emph{brightness constancy}: the window moves as a block, by
+some displacement $\vect{d}^\star$, and its intensities do not change,
+$I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$.
 
 \begin{proposition}{Lucas--Kanade is Gauss--Newton}{lk}
-Let $W$ be a window around a point of $I_0$, and seek the displacement
+Let $I_0$, $I_1$ be continuously differentiable, let $W$ be a finite window
+of pixels around a point of $I_0$, and seek the displacement
 $\vect{d}$ minimising $E(\vect{d})=\sum_{\vect{u}\in W}\bigl(I_1(
-\vect{u}+\vect{d})-I_0(\vect{u})\bigr)^2$ (brightness constancy). One
-Gauss--Newton step from $\vect{d}$, with $\nabla I_1(\vect{u}+\vect{d})$
-approximated by $\nabla I_0(\vect{u})$, solves
+\vect{u}+\vect{d})-I_0(\vect{u})\bigr)^2$.
+\begin{enumerate}[label=(\roman*),nosep]
+\item One Gauss--Newton step from $\vect{d}$, with
+$\nabla I_1(\vect{u}+\vect{d})$ replaced by $\nabla I_0(\vect{u})$, solves
 \begin{equation}\label{eq:lk}
 M\,\vect\delta=-\sum_{\vect{u}\in W}\nabla I_0(\vect{u})\bigl(I_1(
 \vect{u}+\vect{d})-I_0(\vect{u})\bigr),\qquad
 M=\sum_{\vect{u}\in W}\nabla I_0\nabla I_0\T,
 \end{equation}
-the structure tensor of the window (with a box window). The step is
-uniquely defined if and only if the gradients in $W$ are not all
-parallel; otherwise only the component of the motion along the common
-gradient direction is determined (the \emph{aperture problem}).
+where $M$ is the structure tensor of $I_0$ for the window $g=1$ on $W$, $g=0$
+elsewhere.
+\item The step is uniquely defined if and only if the gradients
+$\nabla I_0(\vect{u})$, $\vect{u}\in W$, are not all parallel to one
+direction. If they are all parallel to a unit vector $\vect{m}$ and not all
+zero, \eqref{eq:lk} determines only the component $\vect{m}\T\vect\delta$ (the
+\emph{aperture problem}); if they are all zero, it determines nothing.
+\item Let $I_0$, $I_1$ be twice continuously differentiable, $M$ invertible,
+and $I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$ for all $\vect{u}$ in a
+neighbourhood of $W$. Then the iteration
+$\vect{d}\leftarrow\vect{d}+\vect\delta$ converges quadratically to
+$\vect{d}^\star$ from every start close enough to $\vect{d}^\star$.
+\end{enumerate}
 \end{proposition}
 
 \begin{proof}
-The residuals are $r_{\vect{u}}(\vect{d})=I_1(\vect{u}+\vect{d})-I_0(
-\vect{u})$, with Jacobian rows $\nabla I_1(\vect{u}+\vect{d})\T\approx
-\nabla I_0(\vect{u})\T$. The Gauss--Newton normal equations
-\eqref{eq:gn} are then \eqref{eq:lk}. $M$ is singular if and only if
+(i) The residuals are $r_{\vect{u}}(\vect{d})=I_1(\vect{u}+\vect{d})-I_0(
+\vect{u})$, with the Jacobian rows $\nabla I_1(\vect{u}+\vect{d})\T$. With
+$\nabla I_0(\vect{u})\T$ in their place, the Gauss--Newton normal equations
+\eqref{eq:gn} are \eqref{eq:lk}.
+
+(ii) $M$ is singular if and only if
 there is $\vect{n}\neq\vect0$ with $\vect{n}\T M\vect{n}=\sum(\nabla I_0
-\T\vect{n})^2=0$, i.e.\ every gradient in $W$ is orthogonal to
-$\vect{n}$, i.e.\ all gradients are parallel. Then the residuals do not
-change to first order when $\vect{d}$ moves along $\vect{n}$, so that
-component is unobservable.
+\T\vect{n})^2=0$, i.e.\ if every gradient in $W$ is orthogonal to
+$\vect{n}$, i.e.\ if all the gradients are parallel to one direction. In that
+case write $\nabla I_0(\vect{u})=\gamma_{\vect{u}}\vect{m}$. Then $M=
+\bigl(\sum\gamma_{\vect{u}}^2\bigr)\vect{m}\vect{m}\T$, and \eqref{eq:lk}
+reduces to the single equation $\bigl(\sum\gamma_{\vect{u}}^2\bigr)\,
+\vect{m}\T\vect\delta=-\sum\gamma_{\vect{u}}r_{\vect{u}}$. It gives
+$\vect{m}\T\vect\delta$ if some $\gamma_{\vect{u}}$ is nonzero, and says
+nothing about the component orthogonal to $\vect{m}$.
+
+(iii) Let $\varphi(\vect{d})=\vect{d}-M^{-1}\sum_{\vect{u}\in W}\nabla
+I_0(\vect{u})\bigl(I_1(\vect{u}+\vect{d})-I_0(\vect{u})\bigr)$ be one
+iteration. The residuals vanish at $\vect{d}^\star$, so
+$\varphi(\vect{d}^\star)=\vect{d}^\star$. Differentiating
+$I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$ with respect to $\vect{u}$ gives
+$\nabla I_1(\vect{u}+\vect{d}^\star)=\nabla I_0(\vect{u})$, and the Jacobian
+of $\varphi$ at $\vect{d}^\star$ is
+\[
+I-M^{-1}\sum_{\vect{u}\in W}\nabla I_0(\vect{u})\nabla I_1(\vect{u}+
+\vect{d}^\star)\T=I-M^{-1}M=0
+\]
+(here $I$ is the identity matrix). As $\varphi$ is twice continuously
+differentiable, Taylor's formula gives a constant $C$ with
+$\norm{\varphi(\vect{d})-\vect{d}^\star}\le C\norm{\vect{d}-
+\vect{d}^\star}^2$ near $\vect{d}^\star$. If the start satisfies
+$C\norm{\vect{d}-\vect{d}^\star}\le\frac12$, each step at least halves the
+error; the iterates therefore stay near $\vect{d}^\star$ and converge to it, and
+the inequality says that the convergence is quadratic.
 \end{proof}
+
+The replacement of $\nabla I_1$ by $\nabla I_0$ is what makes the method fast:
+$M$ is computed once and serves for all the iterations. It is harmless when
+brightness is constant. With noise or a change of light the residuals do not
+vanish, and the iteration stops where
+$\sum\nabla I_0(\vect{u})r_{\vect{u}}(\vect{d})=\vect0$, which is close to the
+minimum of $E$ but not exactly there.
 
 \begin{inwords}
 The same matrix decides whether a point is a good corner and whether it
-can be tracked: Shi and Tomasi called their detector ``good features to
+can be tracked: Shi and Tomasi called such points ``good features to
 track'' for exactly this reason. Like any Gauss--Newton method,
-Lucas--Kanade converges only from close enough: in the experiment of
-\cref{fig:lk}, with a $15\times15$ window, for displacements up to about
-$12$\,px. A Gaussian pyramid
+Lucas--Kanade converges only from close enough: the intensity must be nearly
+an affine function over the distance to cover. In the experiment of
+\cref{fig:lk}, with a $15\times15$ window, it works for displacements up to
+about $12$\,px. A Gaussian pyramid
 extends the range: at level $\ell$ of a pyramid of half-resolution
-images a displacement $\vect{d}$ becomes $\vect{d}/2^\ell$; solve at the
-coarsest level, double, and refine on the next finer one
-(\cref{fig:lk}).
+images (level $0$ is the image itself) a displacement $\vect{d}$ becomes
+$\vect{d}/2^\ell$; solve at the
+coarsest level, double, and refine on the next finer one.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -304,64 +499,132 @@ After matching, a fraction $1-w$ of the correspondences is still wrong,
 and Chapter~\ref{ch:nls} showed that even robust kernels need a
 reasonable starting point. The remedy is to use the \emph{geometry}:
 correct correspondences agree on one model (a homography, an essential
-matrix, a pose), wrong ones do not.
+matrix, a pose), and wrong ones, if their errors have nothing in common, do not.
 
 \begin{definition}{RANSAC}{ransac}
-Given $n$ data, a solver that computes a model from a minimal sample of
-$s$ data, and an inlier threshold $t$: repeat $N$ times: draw $s$ data
+Given $n$ data, a solver that computes a model from a minimal sample ($s$ data,
+the smallest number that determines the model, or finitely many candidates that
+are all tried), and an inlier threshold $t$, repeat $N$ times: draw $s$ data
 at random, fit the model, and count the data whose residual is below $t$
 (its \emph{consensus set}). Keep the model with the largest consensus
 set, then refit it on all its inliers.
 \end{definition}
 
 \begin{proposition}{How many samples?}{ransacN}
-If a fraction $w$ of the data are inliers and samples are drawn
-independently, a sample is outlier-free with probability $w^s$ (for
-large $n$), and $N$ samples contain at least one outlier-free sample
-with probability at least $p$ as soon as
-\begin{equation}\label{eq:ransacN}
-N\ \ge\ \frac{\log(1-p)}{\log(1-w^s)} .
-\end{equation}
+Let $m$ of the $n$ data be inliers, $s\le m<n$, and $w=m/n$. Draw $N$ samples of
+$s$ data independently of each other, and let $q$ be the probability that one
+sample contains no outlier.
+\begin{enumerate}[label=(\roman*),nosep]
+\item If the $s$ data of a sample are drawn with replacement, $q=w^s$. If they
+  are $s$ different data, all choices being equally likely,
+  \[
+  q=\prod_{i=0}^{s-1}\frac{m-i}{n-i}\ \le\ w^s,
+  \]
+  and $q\to w^s$ when $n\to\infty$ with $w$ fixed.
+\item Let $0<p<1$. At least one of the $N$ samples contains no outlier with
+  probability at least $p$ if and only if $N\ge\log(1-p)/\log(1-q)$. For
+  $q=w^s$ this is
+  \begin{equation}\label{eq:ransacN}
+  N\ \ge\ \frac{\log(1-p)}{\log(1-w^s)} .
+  \end{equation}
+\end{enumerate}
 \end{proposition}
 
 \begin{proof}
-Drawing with replacement, each of the $s$ data is an inlier with
-probability $w$, independently, so the sample is clean with probability
-$w^s$ (without replacement the probability is $\prod_{i<s}\frac{wn-i}
-{n-i}$, which tends to $w^s$ as $n\to\infty$). The $N$ samples are
-independent, so all are contaminated with probability $(1-w^s)^N$. We
-need $(1-w^s)^N\le1-p$, that is, $N\log(1-w^s)\le\log(1-p)$; dividing by
-$\log(1-w^s)<0$ reverses the inequality and gives \eqref{eq:ransacN}.
+(i) With replacement, each of the $s$ data is an inlier with
+probability $w$, independently; hence $q=w^s$. Without replacement, when $i$
+inliers have been drawn, $m-i$ inliers remain among $n-i$ data, and the
+probabilities multiply. Each factor is at most $m/n$, because $(m-i)n\le
+m(n-i)$ is equivalent to $mi\le ni$; each one tends to $w$ when $n\to\infty$.
+(ii) We have $0<q<1$, since $s\le m<n$. The $N$ samples are
+independent, so all are contaminated with probability $(1-q)^N$. We
+need $(1-q)^N\le1-p$, that is, $N\log(1-q)\le\log(1-p)$; dividing by
+$\log(1-q)<0$ reverses the inequality.
 \end{proof}
 
-For $p=0.99$, the smallest such $N$ is:
+For $p=0.99$, the smallest $N$ that satisfies \eqref{eq:ransacN} is:
 \begin{center}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Model & $s$ & $N$ at $w=0.5$ & $N$ at $w=0.3$\\
 \midrule
-Pose from 3 points (P3P, Chapter 7) & 3 & 35 & 169\\
+Pose from 3 points (P3P, Chapter~\ref{ch:vo}) & 3 & 35 & 169\\
 Homography & 4 & 72 & 567\\
-Essential matrix, five-point (Chapter 6) & 5 & 146 & 1893\\
-Fundamental matrix, eight-point (Chapter 6) & 8 & 1177 & 70\,188\\
-\bottomrule
+Essential matrix, five-point (Chapter~\ref{ch:twoview}) & 5 & 146 & 1893\\
+Fundamental matrix, seven-point (Chapter~\ref{ch:twoview}) & 7 & 588 & 21\,055\\
+Fundamental matrix, eight-point (Chapter~\ref{ch:twoview}) & 8 & 1177 &
+70\,188\\ \bottomrule
 \end{tabular}
 \end{center}
 
+
+The samples of the code contain $s$ different data, so \eqref{eq:ransacN} is
+right for large $n$ only. With $n=20$ matches, $m=10$ inliers and $s=5$,
+\[
+q=\frac{10\cdot9\cdot8\cdot7\cdot6}{20\cdot19\cdot18\cdot17\cdot16}=0.0163
+\qquad\text{instead of}\qquad w^5=0.0313,
+\]
+and $282$ samples are needed, not $146$.
+
+\emph{What $p$ promises.} It is the probability that at least one sample is free
+of outliers. It is not the probability that the result is right.
+First, a sample without outliers can give a poor model: its data are noisy, and
+they may be nearly degenerate, such as four points of which three are nearly on
+a line (\cref{prop:fourpoints}). Practice therefore draws more samples than
+\eqref{eq:ransacN} asks for. Second, the largest consensus set may belong to
+another model. If most of the matches are on a fence and all are
+shifted by one picket, they agree on a wrong motion.
+
+\emph{Unknown $w$.} In practice $w$ is unknown. \emph{Adaptive termination}
+replaces it by $\hat w$, the fraction of the data in the best consensus set
+found so far, and stops when the number of samples drawn reaches
+\eqref{eq:ransacN} for $\hat w$. As long as $\hat w\le w$, the
+bound for $\hat w$ is the larger one, and the search does not stop too early.
+This is what the notebook observes: the consensus sets miss a few inliers, and
+RANSAC draws more samples than \eqref{eq:ransacN} with the true $w$. A wrong
+model with a large consensus set, $\hat w>w$, can stop the search too early.
+
+\begin{proposition}{The threshold and the noise}{threshold}
+Let the error $\vect{e}\in\R^\nu$ of an inlier be Gaussian with mean $\vect0$
+and covariance $\Sigma\succ0$. Then $\vect{e}\T\Sigma^{-1}\vect{e}$ has the
+$\chi^2$ law with $\nu$ degrees of freedom. In particular, for pixel noise that
+is independent, with standard deviation $\sigma$ on every coordinate, $95\,\%$
+of the inliers satisfy
+\begin{enumerate}[label=(\roman*),nosep]
+\item $|e|<1.96\,\sigma$ for a scalar error of standard deviation $\sigma$;
+\item $\norm{\vect{e}}<2.45\,\sigma$ for the transfer error
+  $\vect{e}=\vect{u}_2-H(\vect{u}_1)$ of the true homography $H$, if only the
+  points $\vect{u}_2$ of the second image are noisy;
+\item $\norm{\vect{e}}<2.45\sqrt{1+\varsigma^2}\,\sigma$ for the same error to
+  first order in the noise, if the points of both images are noisy and the
+  Jacobian of $H$ at $\vect{u}_1$ is $\varsigma$ times a rotation. For
+  $\varsigma=1$ this is $3.46\,\sigma$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+The vector $\Sigma^{-1/2}\vect{e}$ is Gaussian with mean $\vect0$ and covariance
+$\Sigma^{-1/2}\Sigma\Sigma^{-1/2}=I_\nu$; its squared norm
+$\vect{e}\T\Sigma^{-1}\vect{e}$ is a sum of $\nu$ squares of independent
+$\Normal(0,1)$ variables, which is the definition of the $\chi^2$ law. The
+$95\,\%$ quantiles of this law are $3.84=1.96^2$ for $\nu=1$ and $5.99=2.45^2$
+for $\nu=2$. This gives (i). In (ii), $\vect{e}$ is the noise of $\vect{u}_2$,
+with $\Sigma=\sigma^2I_2$. In (iii), let $\vect{n}_1,\vect{n}_2$ be the two
+noises and $J=\varsigma Q$ the Jacobian, $Q$ a rotation. To first order
+$\vect{e}=\vect{n}_2-J\vect{n}_1$, with the covariance
+$\sigma^2(I_2+JJ\T)=\sigma^2(1+\varsigma^2)I_2$.
+\end{proof}
+
+The epipolar constraint of Chapter~\ref{ch:twoview} is one equation, hence
+$\nu=1$; a homography gives two, hence $\nu=2$. In practice the threshold is
+taken larger, because a model computed from a noisy minimal sample is not the
+true one.
+
 \begin{inwords}
-The cost of RANSAC is exponential in the sample size. That is the whole
-reason minimal solvers exist and why the five-point algorithm of
-Chapter~6 matters more than its eight-point cousin: at $w=0.3$, which
-is not pessimistic on a lawn, it is the difference between about two
-thousand hypotheses and seventy thousand. In practice $w$ is unknown,
-so $N$ is updated from
-the best consensus set found so far (adaptive termination); the notebook
-shows that this estimate is slightly pessimistic, so RANSAC draws more
-samples than \eqref{eq:ransacN} with the true $w$. The threshold comes
-from the noise: for Gaussian pixel noise of standard deviation $\sigma$,
-the squared transfer error of an inlier is $\sigma^2$ times a $\chi^2$
-variable with 2 degrees of freedom, so $t=2.45\sigma$ keeps 95\,\% of
-inliers.
+The cost of RANSAC is exponential in the sample size. That is the main
+reason for minimal solvers: at $w=0.3$ the five-point algorithm of
+Chapter~\ref{ch:twoview} needs about two
+thousand samples, its eight-point cousin seventy thousand.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -376,16 +639,19 @@ consensus set, all of which are correct; red: rejected matches.}
 \begin{mower}
 What the experiments say about the mower's front-end:
 \begin{itemize}[nosep]
-\item \emph{Track, don't re-match, on grass.} Between consecutive frames
-  at 20--30\,Hz the blades barely move, and Lucas--Kanade keeps about
-  90\,\% of its tracks accurate to a pixel under the same wind that
-  divides correct descriptor matches by three (notebook, section 4).
-  Matching is for re-finding places seen long ago (Chapter~10), and for
+\item \emph{Track, don't re-match, on grass.} Under the wind that
+  divides the correct descriptor matches by three, Lucas--Kanade still
+  follows about 80\,\% of the corners, and about 90\,\% of these tracks are
+  accurate to a pixel (notebook, section 4). Between consecutive frames
+  at 20--30\,Hz the blades have even less time to move.
+  Matching is for re-finding places seen long ago
+  (Chapter~\ref{ch:loop}), and for
   that, grass is the wrong place to look.
 \item \emph{Prefer rigid structure.} Long-term landmarks should be on
-  fences, trunks, posts, walls and flower-bed edges. Giving them priority
-  (by keeping the best corners per image cell, or by masking the lawn)
-  is cheap.
+  fences, trunks, posts, walls and flower-bed edges. A cheap way to get
+  them is to divide the image into cells and to keep the best corners of
+  each cell: the lawn, which has corners everywhere, then cannot take all
+  the places. Masking the lawn goes further.
 \item \emph{What the simulation leaves out.} Real grass is
   three-dimensional: blades occlude each other and change appearance with
   viewpoint even without wind, and far from the camera its texture falls
@@ -423,8 +689,8 @@ LK and the need for a pyramid; \eqref{eq:ransacN}; and homography
 RANSAC with 50\,\% outliers. The notebook adds the ratio-test histogram,
 the aperture problem, RANSAC's iteration count against the formula,
 the lawn in the wind for both matching and tracking, and a comparison
-with OpenCV's ORB (which, with its scale pyramid, does better than our
-single-scale version on the oblique views).
+with OpenCV's ORB (which has a scale pyramid, and does better than our
+single-scale version on an oblique view).
 \end{practice}
 
 \section*{Further reading and C++ pointers}
@@ -443,22 +709,25 @@ stereo vision'', IJCAI 1981, and S.~Baker and I.~Matthews, ``Lucas--
 Kanade 20 years on'', IJCV 2004; M.~A.~Fischler and R.~C.~Bolles,
 ``Random sample consensus'', CACM 1981. In C++: OpenCV's
 \code{ORB}, \code{FastFeatureDetector}, \code{goodFeaturesToTrack},
-\code{calcOpticalFlowPyrLK} and \code{findHomography(..., RANSAC)}; the
-ORB-SLAM3 extractor adds per-cell quotas to spread features over the
-image.
+\code{calcOpticalFlowPyrLK} and \code{findHomography(..., RANSAC)}. The
+extractor of ORB-SLAM3 spreads the features over the image: it runs FAST cell by
+cell, with a lower threshold in the cells where nothing was found, then thins
+the corners out with a quadtree.
 
 \FloatBarrier
 \section*{Exercises}
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{enumerate}[label=\textbf{5.\arabic*},ref=5.\arabic*]
-\item\label{ex:5harris} Write $q=\lambda_{\min}/\lambda_{\max}$ (with
-  $\lambda_{\max}>0$). Show
+\item\label{ex:5harris} Let $0<k<\frac14$ and write
+  $q=\lambda_{\min}/\lambda_{\max}$ (with $\lambda_{\max}>0$). Show
   that the Harris response is positive exactly when $q$ exceeds a
   threshold depending only on $k$, and compute it for $k=0.04$.
-\item\label{ex:5affine} Show that the BRIEF bits are unchanged when the
-  image is replaced by $aI+b$ with $a>0$. Why is the invariance only
-  approximate for a gamma change $I\mapsto I^\gamma$?
+\item\label{ex:5affine} Show that, for a given orientation $\theta$, the
+  BRIEF bits are unchanged when the
+  image is replaced by $aI+b$ with $a>0$. Why is this no longer
+  true for a gamma change $I\mapsto I^\gamma$ of an image with values in
+  $[0,1]$? Find a bit that changes for $\gamma=\frac12$.
 \item\label{ex:5aperture} Let $I_0(u,v)=f(u)$ (vertical stripes) and
   $I_1(\vect{u})=I_0(\vect{u}-\vect{d})$. Compute $M$ in
   \eqref{eq:lk}, and show which component of $\vect{d}$ Lucas--Kanade can
@@ -472,7 +741,8 @@ image.
 
 \textbf{5.1.} Divide by $\lambda_{\max}^2>0$: the response is positive
 iff $q-k(1+q)^2>0$, i.e.\ $kq^2-(1-2k)q+k<0$. The roots of this
-quadratic are $q_\pm=\bigl(1-2k\pm\sqrt{1-4k}\bigr)/(2k)$, with $q_-q_+=1$,
+quadratic are $q_\pm=\bigl(1-2k\pm\sqrt{1-4k}\bigr)/(2k)$ (the
+discriminant is $(1-2k)^2-4k^2=1-4k>0$); both are positive, with $q_-q_+=1$,
 so $q_-\le1\le q_+$ and on $[0,1]$ the condition is $q>q_-$. For $k=0.04$,
 $q_-=0.0436$: Harris accepts a point when its weaker direction carries at
 least about 4\,\% of the gradient energy of the stronger one.
@@ -480,20 +750,26 @@ least about 4\,\% of the gradient energy of the stronger one.
 \textbf{5.2.} Gaussian smoothing is linear and its kernel integrates to
 one, so $(aI+b)_s=aI_s+b$, and $aI_s(\vect{u})+b<aI_s(\vect{y})+b$ iff
 $I_s(\vect{u})<I_s(\vect{y})$ when $a>0$. For $h(I)=I^\gamma$,
-$h(I)_s\neq h(I_s)$ because smoothing does not commute with a nonlinear
-map; but $h$ is increasing, so comparisons between pixels whose
-smoothed values are not too close are still preserved, and only bits
-from nearly equal pairs can flip.
+$h(I)_s\neq h(I_s)$ in general, because smoothing does not commute with a
+nonlinear map. An example with $\gamma=\frac12$: let $\vect{y}$ be on a straight
+edge between a black region ($0$) and a white one ($1$), and $\vect{u}$ in a
+grey region of value $0.3$. The smoothing weights at $\vect{y}$ fall half on
+black and half on white, so $I_s(\vect{y})=0.5>I_s(\vect{u})=0.3$. After the
+change, black and white are unchanged and the grey becomes $\sqrt{0.3}=0.55$:
+now $0.5<0.55$, and the bit flips. A bit cannot flip when every intensity around
+one point is below every intensity around the other, because $h$ is increasing.
+The orientation $\theta$ can change too, since the centroid is not that of $I$.
 
-\textbf{5.3.} $\nabla I_0=(f'(u),0)$, so $M=\begin{pmatrix}\sum f'^2&0
+\textbf{5.3.} Let $f'$ be nonzero somewhere in the window. $\nabla
+I_0=(f'(u),0)$, so $M=\begin{pmatrix}\sum f'^2&0
 \\0&0\end{pmatrix}$, singular with null direction $(0,1)$. The
 right-hand side of \eqref{eq:lk} has a zero second component, so any
 $\vect\delta$ with $\delta_u=-\sum f'(I_1-I_0)/\sum f'^2$ solves the
-equations: LK recovers $d_u$ (motion across the stripes) and nothing
-about $d_v$. The minimum-norm solution sets $\delta_v=0$; our
-implementation instead flags the point as untrackable.
+equations. The iteration recovers $d_u$ (motion across the stripes), if it
+starts close enough, and nothing about $d_v$. The minimum-norm solution sets
+$\delta_v=0$; our implementation instead flags the point as untrackable.
 
 \textbf{5.4.} $w^5=0.01024$ gives $N=\lceil\log0.01/\log0.98976\rceil=
 448$; $w^8=6.55\times10^{-4}$ gives $N=7025$. At 30 hypotheses per
-millisecond the five-point solver needs about 15\,ms, the eight-point
-one about 230\,ms: only the minimal solver fits in a frame.
+millisecond the samples of five need about 15\,ms, those of eight
+about 230\,ms: only the smaller samples fit in a frame.

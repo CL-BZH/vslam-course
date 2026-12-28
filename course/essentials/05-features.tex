@@ -3,10 +3,10 @@
 structure tensor, says which image points can be localised and which can
 be tracked. Binary descriptors with the ratio test match points across
 distant views; Lucas--Kanade, which is Gauss--Newton on image patches,
-tracks them between consecutive frames; RANSAC removes the wrong
-correspondences at a cost exponential in the size of the minimal
-sample. On grass, the difficulty is not the texture but that it moves:
-track, do not re-match.}
+tracks them between consecutive frames; RANSAC rejects the
+correspondences that contradict the geometry, at a cost exponential in the
+size of the minimal sample. On grass, the difficulty is not the texture but that
+it moves: track, do not re-match.}
 
 \esssection{Which points can be localised?}
 
@@ -15,8 +15,9 @@ track, do not re-match.}
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
 coordinates $\vect{u}=(u,v)$), with partial derivatives $I_u,I_v$ and
 gradient $\nabla I=(I_u,I_v)\T$, and $g\ge0$ a window function centred
-on a candidate point, typically a Gaussian. The weighted sum of squared
-differences between the window and a copy shifted by $\vect\Delta$,
+on a candidate point and nonzero at finitely many pixels, typically a
+truncated Gaussian. Let $I$ be differentiable at these pixels. The weighted sum
+of squared differences between the window and a copy shifted by $\vect\Delta$,
 \[
   E(\vect\Delta)=\sum_{\vect{u}}g(\vect{u})\bigl(I(\vect{u}+\vect\Delta)
   -I(\vect{u})\bigr)^2,
@@ -35,14 +36,16 @@ with the eigenvalues
   \sqrt{\tfrac14(M_{11}-M_{22})^2+M_{12}^2}\ ,\qquad
   0\le\lambda_{\min}\le\lambda_{\max},
 \]
-and to second order
+and, up to $o(\epsilon^2)$,
 $\min_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\min}\epsilon^2$ and
 $\max_{\norm{\vect\Delta}=\epsilon}E=\lambda_{\max}\epsilon^2$.
 \esswords{a point can be pinned down only if its neighbourhood changes
 when moved in \emph{every} direction. Flat region: nothing changes
 ($\lambda_{\max}\approx0$). Edge: moving along the edge changes nothing
 ($\lambda_{\min}\approx0$). Corner: both eigenvalues are large. The
-smaller eigenvalue is the natural ``cornerness''.}
+smaller eigenvalue is the natural ``cornerness'': it says how much the
+window differs from its copies shifted by a \emph{little}, not that the
+window is unique in the image.}
 \end{essthm}
 
 \esstikz{\begin{tikzpicture}[scale=0.9,>=Stealth,font=\small]
@@ -100,6 +103,19 @@ threshold, kept at a minimum distance from each other (non-maximum
 suppression).
 \end{essdef}
 
+\begin{essthm}[2]{What changes the corner response}{prop:corninv}
+\begin{tight}
+  \item \emph{Rotation of the image}: nothing changes (window that depends
+        on the distance only, sums replaced by integrals).
+  \item \emph{Brightness} $I\mapsto aI+b$: $M$ becomes $a^2M$. The offset
+        $b$ has no effect; the Shi--Tomasi response is multiplied by $a^2$,
+        the Harris response by $a^4$. The maxima stay in place, but a fixed
+        threshold does not select the same ones.
+  \item \emph{Scale}: the responses change; one detects in a pyramid of
+        reduced copies of the image.
+\end{tight}
+\end{essthm}
+
 \esssection{Recognising a point: binary descriptors}
 
 \begin{essthm}[1]{The intensity centroid is covariant}{prop:centroid}
@@ -111,7 +127,8 @@ image is rotated about the keypoint by $\alpha$, giving
 $I'(\vect{u})=I(R_\alpha^{-1}\vect{u})$ with $R_\alpha$ the planar
 rotation of angle $\alpha$, then the angle $\theta'$ computed from $I'$
 is $\theta'=\theta+\alpha$ (modulo $2\pi$, when
-$(m_{10},m_{01})\neq\vect0$). The disc matters: a square window is not
+$(m_{10},m_{01})\neq\vect0$). The image $aI+b$, $a>0$, has the same angle
+as $I$. The disc matters: a square window is not
 mapped onto itself by a rotation.
 \end{essthm}
 
@@ -131,10 +148,11 @@ and $R_\theta$ is the planar rotation of angle $\theta$. Descriptors
 are compared by the \emph{Hamming distance} (the number of differing
 bits), computed with an exclusive-or and a population count.
 
-It is cheap (256 comparisons, 32 bytes), invariant to any affine change
-of brightness $I\mapsto aI+b$ with $a>0$, approximately invariant to
-any increasing change, and, through the steering by $\theta$, invariant
-to in-plane rotation. ORB is this construction plus a scale pyramid and
+It is cheap (256 comparisons, 32 bytes), and unchanged
+(Proposition~\bk{prop:briefinv}) by any affine change
+of brightness $I\mapsto aI+b$ with $a>0$ and, through the steering by
+$\theta$, by a rotation of the image about the keypoint. A change of scale is
+not covered. ORB follows this construction, with a scale pyramid and
 a pattern chosen to decorrelate the bits.
 \end{essdef}
 
@@ -152,22 +170,23 @@ a pattern chosen to decorrelate the bits.
 \end{steps}
 The test asks not ``is the best match good?'' but ``is it clearly
 better than the alternative?'': an ambiguous match is worse than none.
+Neither test proves that a match is right.
 In the course's notebook, $\tau=0.8$ keeps 87\,\% of the correct
 nearest neighbours and 31\,\% of the wrong ones; geometry (RANSAC)
-removes the errors that survive.
+must find the errors that survive.
 \end{essmethod}
 
 \begin{essex}[3]{Grass matches well, until it moves}{fig:matching}
 On a rigid plane the synthetic lawn matches \emph{better} than the
 synthetic garden: random blades make every patch unique, whereas
 straight edges and uniform shapes produce look-alike corners. But a
-random rotation of each blade about its root by a few degrees (a light
+random rotation of each blade about its root by three degrees (a light
 breeze, or the passage of the mower) divides the number of correct
-matches by three; at $12^\circ$ almost nothing is left, and what
+matches by about three; at $12^\circ$ almost nothing is left, and what
 remains is half wrong.
 \end{essex}
 
-\essfig[0.85\linewidth]{figures/ch05_matching.pdf}{Precision of
+\essfig[0.8\linewidth]{figures/ch05_matching.pdf}{Precision of
 oriented-BRIEF matching: fraction of the matches whose transfer error
 is below 3\,px (500 Shi--Tomasi corners per image, ratio test and
 mutual check, mean of 4 seeds; course, Figure~\bk{fig:matching}). Left:
@@ -179,11 +198,12 @@ by a random angle.}
 \esssection{Tracking a point: Lucas--Kanade}
 
 \begin{essthm}[3]{Lucas--Kanade is Gauss--Newton}{prop:lk}
-Let $I_0$, $I_1$ be two images, $W$ a window around a point of $I_0$,
-and seek the displacement $\vect{d}$ minimising
+Let $I_0$, $I_1$ be two differentiable images, $W$ a window around a point
+of $I_0$, and seek the displacement $\vect{d}$ minimising
 $E(\vect{d})=\sum_{\vect{u}\in W}\bigl(I_1(\vect{u}+\vect{d})-
-I_0(\vect{u})\bigr)^2$ (brightness constancy). One Gauss--Newton step
-from $\vect{d}$, with $\nabla I_1(\vect{u}+\vect{d})$ approximated by
+I_0(\vect{u})\bigr)^2$ (\emph{brightness constancy}: the window moves as a
+block and keeps its intensities). One Gauss--Newton step
+from $\vect{d}$, with $\nabla I_1(\vect{u}+\vect{d})$ replaced by
 $\nabla I_0(\vect{u})$, solves
 \[
   M\,\vect\delta=-\sum_{\vect{u}\in W}\nabla I_0(\vect{u})\bigl(I_1(
@@ -192,8 +212,11 @@ $\nabla I_0(\vect{u})$, solves
 \]
 the structure tensor of the window (with a box window). The step is
 uniquely defined if and only if the gradients in $W$ are not all
-parallel; otherwise only the component of the motion along the common
-gradient direction is determined (the \emph{aperture problem}).
+parallel to one direction; if they are, and are not all zero, only the
+component of the motion along this direction is determined (the
+\emph{aperture problem}). If brightness constancy holds exactly around
+$W$, $M$ is invertible and the images are $C^2$, the iteration converges
+quadratically to the true displacement from every start close enough.
 \esswords{the same matrix decides whether a point is a good corner and
 whether it can be tracked: ``good features to track''.}
 \end{essthm}
@@ -228,27 +251,36 @@ $s$ data, and an inlier threshold $t$:
   \item Keep the model with the largest consensus set.
   \item Refit it on all its inliers.
 \end{steps}
-The threshold comes from the noise: for Gaussian pixel noise of
-standard deviation $\sigma$, the squared transfer error of an inlier is
-$\sigma^2$ times a $\chi^2$ variable with 2 degrees of freedom, so
-$t=2.45\sigma$ keeps 95\,\% of the inliers.
+The threshold comes from the noise (Proposition~\bk{prop:threshold}). For
+the true model and independent Gaussian pixel noise of standard deviation
+$\sigma$, $95\,\%$ of the inliers have an error below $1.96\,\sigma$ for one
+equation (Sampson distance to an epipolar constraint, $\chi^2$ law with 1
+degree of freedom), below $2.45\,\sigma$ for the transfer error of a homography
+(2 degrees of freedom) when only the second image is noisy, and below
+$2.45\sqrt2\,\sigma=3.46\,\sigma$ when both are, for two views at the same
+scale. One takes somewhat more, because the model of a minimal sample is not the
+true one.
 \end{essmethod}
 
 \begin{essthm}[3]{How many samples?}{prop:ransacN}
 In RANSAC with minimal samples of $s$ data, if a fraction $w$ of the
 data are inliers and the samples are drawn independently, a sample is
-outlier-free with probability $w^s$ (for a large number $n$ of data),
+outlier-free with probability $w^s$ (for a large number $n$ of data; less
+if the $s$ data are different and $n$ is small),
 and $N$ samples contain at least one outlier-free sample with
-probability at least $p$ as soon as
+probability at least $p$ if and only if
 \[
-  N\ \ge\ \frac{\log(1-p)}{\log(1-w^s)} .
+  N\ \ge\ \frac{\log(1-p)}{\log(1-w^s)}\qquad(0<w<1,\ 0<p<1).
 \]
+Here $p$ is not the probability that the result is right: an outlier-free
+sample can be nearly degenerate, and the largest consensus set can belong to
+another model.
 \end{essthm}
 
 \begin{essproof}[3]{All samples contaminated: $(1-w^s)^N$}{prop:ransacN}
-Each of the $s$ data of a sample is an inlier with probability $w$,
-independently, so the sample is clean with probability $w^s$. The $N$
-samples are independent, so all are contaminated with probability
+Drawn with replacement, each of the $s$ data of a sample is an inlier with
+probability $w$, independently, so the sample is clean with probability $w^s$.
+The $N$ samples are independent, so all are contaminated with probability
 $(1-w^s)^N$. Requiring $(1-w^s)^N\le1-p$ and dividing
 $N\log(1-w^s)\le\log(1-p)$ by $\log(1-w^s)<0$, which reverses the
 inequality, gives the bound.
@@ -264,19 +296,20 @@ Model & $s$ & $N$ at $w=0.5$ & $N$ at $w=0.3$\\
 Pose from 3 points (P3P) & 3 & 35 & 169\\
 Homography & 4 & 72 & 567\\
 Essential matrix, five-point & 5 & 146 & 1893\\
+Fundamental matrix, seven-point & 7 & 588 & 21\,055\\
 Fundamental matrix, eight-point & 8 & 1177 & 70\,188\\
 \bottomrule
 \end{tabular}
 \end{center}
 At $w=0.4$ (\exr{ex:5ransac}), $N=448$ for $s=5$ and $7025$ for $s=8$:
 at 30 hypotheses per millisecond, about 15\,ms against 230\,ms, so
-only the minimal solver fits in a 33\,ms frame. This is the whole
-reason why minimal solvers exist. In practice $w$ is unknown, and $N$
+only the smaller sample fits in a 33\,ms frame. This is the main
+reason for minimal solvers. In practice $w$ is unknown, and $N$
 is updated from the best consensus set found so
 far (adaptive termination).
 \end{essex}
 
-\essfig[0.85\linewidth]{figures/ch05_ransac.pdf}{Left: the number of
+\essfig[0.72\linewidth]{figures/ch05_ransac.pdf}{Left: the number of
 samples of Proposition~\bk{prop:ransacN} for $p=0.99$. Right:
 homography RANSAC on matches between two views of the lawn with
 $6^\circ$ of wind; green: the consensus set, all of which are correct;
@@ -290,17 +323,20 @@ red: the rejected matches (course, Figure~\bk{fig:ransac}).}
         the edge (aperture problem).
   \item The orientation is covariant on a \emph{disc}; on pixels the
         property holds up to the interpolation error.
-  \item BRIEF is only approximately invariant to a nonlinear change of
+  \item BRIEF is not invariant to a nonlinear change of
         brightness (a gamma curve): smoothing does not commute with
-        it, and bits from nearly equal pairs can flip.
+        it, and some bits flip (\exr{ex:5affine}).
+  \item The distance between unrelated descriptors is not
+        $\mathrm{Binomial}(256,\frac12)$: the bits are neither fair nor
+        independent (Example~\bk{ex:unrelated}).
   \item The ratio test rejects features on repetitive structures even
         when one candidate is right: that is intended.
   \item Lucas--Kanade without a pyramid fails for displacements of
         more than about 12\,px with a $15\times15$ window.
-  \item On grass, track, do not re-match: between frames at
-        20--30\,Hz Lucas--Kanade keeps about 90\,\% of its tracks
-        accurate to a pixel under the wind that divides the correct
-        descriptor matches by three. Long-term landmarks should be on
+  \item On grass, track, do not re-match: under the wind that divides the
+        correct descriptor matches by three, Lucas--Kanade still follows
+        about 80\,\% of the corners, and about 90\,\% of these tracks are
+        accurate to a pixel. Long-term landmarks should be on
         rigid structure (fences, trunks, posts, walls).
   \item The synthetic lawn is optimistic: real grass is
         three-dimensional (occlusions, appearance changing with the
@@ -316,7 +352,7 @@ red: the rejected matches (course, Figure~\bk{fig:ransac}).}
         only on $k$ ($0.0436$ for $k=0.04$) (trains:
         Definition~\bk{def:corners}).
   \item \exr{ex:5affine}: the BRIEF bits are unchanged by
-        $I\mapsto aI+b$, $a>0$, and only approximately by a gamma
+        $I\mapsto aI+b$, $a>0$, but not all by a gamma
         change (trains: Definition~\bk{def:brief}).
   \item \exr{ex:5aperture}: vertical stripes, where Lucas--Kanade
         recovers only the motion across the stripes (trains:
