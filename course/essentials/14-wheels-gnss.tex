@@ -86,10 +86,11 @@ scale error of the wheels, slip).
 
 \begin{essex}[3]{What the wheel factor buys, and costs}{fig:wheels}
 With the camera blind for 4\,s in the first turn, the VIO alone drifts
-to 60\,cm on its unresolved accelerometer bias; with the wheel factor
+to \cnum{ch13blindone}\,cm on its unresolved accelerometer bias; with the
+wheel factor
 the velocity cannot drift and the error peaks at about 10\,cm. With the
 camera working, the wheel factor makes the VIO slightly \emph{worse}:
-3.0\,cm RMS instead of 2.5\,cm. The slip of the wheels in the turns
+3.0\,cm RMS instead of \cnum{ch13rms}\,cm. The slip of the wheels in the turns
 (6\,\% in the simulation, 6\,cm/s at 1\,m/s, three times $\sigma_s$) is
 a bias, not noise, and the factor passes it on. The radius errors matter
 much less: they nearly cancel in the mean speed, too large by
@@ -280,7 +281,7 @@ of 2.3\,m. Position errors with the GNSS factors in the window:
 \toprule
 system & RMS & worst\\
 \midrule
-VIO alone & 2.5\,cm & (growing)\\
+VIO alone & \cnum{ch13rms}\,cm & (growing)\\
 + GNSS, least squares on the reported uncertainties & 1.0\,cm &
   2.6\,cm\\
 + GNSS, Cauchy kernel on the whitened residual ($k=2$) & 0.8\,cm &

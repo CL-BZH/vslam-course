@@ -11,6 +11,8 @@ camera. Produces in course/figures:
   ch13_td.pdf     error against an uncalibrated camera-IMU time offset,
                   and where along the drive it builds up
 
+and numbers-ch13.tex, the numbers that the text quotes.
+
 Usage:
   python examples/ch13_vio.py [--outdir DIR]
 """
@@ -28,6 +30,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import imu, lie, sim, vio, vo  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 CAM_RATE, KF_EVERY = 20.0, 5          # keyframes at 4 Hz
 EZ = np.array([0.0, 0.0, 1.0])
@@ -133,6 +136,32 @@ def window_hessian(V, use_imu=True):
     return Hs - W @ Vi @ W.T
 
 
+def sci(x: float) -> str:
+    """x with one significant digit, for the text: 5\\times10^{-12}."""
+    m, e = f"{x:.0e}".split("e")
+    return rf"{m}\times10^{{{int(e)}}}"
+
+
+def blackout_model(m, t0: float, t1: float, db):
+    """Position error at t1 when the camera is blind from t0 on, for an
+    accelerometer bias error db (true minus estimated, body frame) that the
+    tilt error compensates at t0: the acceleration error is (R_z(psi) - I)
+    R db, with psi the heading since t0. Also the largest acceleration
+    error."""
+    h = 0.002
+    R0 = m.R(t0)
+    a0 = np.arctan2(R0[1, 0], R0[0, 0])
+    v, p, amax = np.zeros(3), np.zeros(3), 0.0
+    for i in range(int(round((t1 - t0) / h))):
+        R = m.R(t0 + (i + 0.5) * h)
+        psi = np.arctan2(R[1, 0], R[0, 0]) - a0
+        a = (lie.so3_exp(psi * EZ) - np.eye(3)) @ R0 @ db
+        p = p + v * h + 0.5 * a * h ** 2
+        v = v + a * h
+        amax = max(amax, np.linalg.norm(a))
+    return p, amax
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--outdir", type=Path,
@@ -140,9 +169,12 @@ def main() -> None:
                     / "course" / "figures")
     out = ap.parse_args().outdir
     out.mkdir(parents=True, exist_ok=True)
+    num = Numbers("13", out)
 
     m, P, data, S, Tbc, ts, frames = setup()
     V, est = run_vio(m, P, data, S, Tbc, ts, frames)
+    num.put("npts", 10 * round(np.mean(V.stats.n_points) / 10))
+    num.put("nobs", 100 * round(np.mean(V.stats.n_obs) / 100))
     print(f"VIO: {len(est)} keyframes in {V.runtime:.0f} s, "
           f"{np.mean(V.stats.n_points):.0f} points and "
           f"{np.mean(V.stats.n_obs):.0f} observations per window")
@@ -165,7 +197,18 @@ def main() -> None:
     kb = (tv >= blind[0]) & (tv < blind[1] + 0.3)
     kb2 = (tv >= blind2[0]) & (tv < blind2[1] + 0.3)
     print(f"largest error during blackout 1: {100 * eb[kb].max():.1f} cm, "
-          f"blackout 2: {100 * eb2[kb2].max():.1f} cm")
+          f"blackout 2: {100 * eb2[kb2].max():.1f} cm, there without "
+          f"blackout: {100 * ev[kb2].max():.1f} cm")
+    num.put("vorms", 100 * np.sqrt(np.mean(eo ** 2)), "{:.0f}")
+    num.put("rms", 100 * np.sqrt(np.mean(ev ** 2)), "{:.1f}")
+    num.put("final", 100 * ev[-1], "{:.1f}")
+    num.put("blindone", 100 * eb[kb].max(), "{:.0f}")
+    num.put("blindtwo", 100 * eb2[kb2].max(), "{:.1f}")
+    num.put("cleantwo", 100 * ev[kb2].max(), "{:.1f}")
+    for key, dt in [("backhalf", 0.5), ("backone", 1.0)]:
+        k = np.argmin(np.abs(tv - blind[1] - dt))
+        num.put(key, 100 * eb[k], "{:.0f}")
+        print(f"  {dt} s after blackout 1: {100 * eb[k]:.1f} cm")
     bga = np.array([[np.linalg.norm(s.bg - data.bg[int(round(t / P.dt))]),
                      np.linalg.norm(s.ba - data.ba[int(round(t / P.dt))])]
                     for t, s in est])
@@ -173,6 +216,26 @@ def main() -> None:
     print(f"true accelerometer bias at the start: norm "
           f"{np.linalg.norm(data.ba[k_still]):.4f} m/s^2, horizontal part "
           f"{np.linalg.norm(data.ba[k_still][:2]):.4f} m/s^2")
+    hor = np.linalg.norm(data.ba[k_still][:2])
+    num.put("bastart", bga[0, 1], "{:.2f}")
+    num.put("bahor", hor, "{:.3f}")
+    num.put("bahortilt", np.degrees(hor / 9.81), "{:.2f}")
+    num.put("bgstart", np.degrees(bga[0, 0]), "{:.2f}")
+    num.put("tiltstart", tilt_v[0], "{:.2f}")
+    num.put("tiltmax", tilt_v.max(), "{:.1f}")
+    k = np.argmin(np.abs(tv - 12.0))
+    num.put("tilttwelve", tilt_v[k], "{:.2f}")
+    num.put("batwelve", bga[k, 1], "{:.3f}")
+    num.put("gtilttwelve", 9.81 * np.radians(tilt_v[k]), "{:.3f}")
+    row1 = (tv > 5) & (tv < TURNS[0][0])
+    num.put("barow", bga[row1, 1].max(), "{:.1f}")
+    after = tv > TURNS[0][1]                   # after the first turn
+    num.put("tiltafter", tilt_v[after].max(), "{:.2f}")
+    num.put("baafter", bga[after, 1].max(), "{:.3f}")
+    print(f"after the first turn: tilt error at most "
+          f"{tilt_v[after].max():.3f} deg, accel bias error at most "
+          f"{bga[after, 1].max():.4f} m/s^2; smallest bias error in the "
+          f"turn {bga[(tv > 12.5) & (tv < 16.4), 1].min():.4f}")
     for T in (2.0, 7.0, 12.0, 17.0, 40.0, 65.0):
         k = np.argmin(np.abs(tv - T))
         print(f"  t = {T:4.1f} s: tilt error {tilt_v[k]:.3f} deg")
@@ -233,6 +296,10 @@ def main() -> None:
                                    for k in range(len(W.kfs))])
     ev_v = np.sort(np.linalg.eigvalsh(H_v[np.ix_(pose, pose)]))
     ev_v /= ev_v[-1]
+    straight, turn = spectra.values()
+    for key, x in [("rowfive", straight[4]), ("rowsix", straight[5]),
+                   ("turnfive", turn[4]), ("turnsix", turn[5])]:
+        num.put("eig" + key, sci(x))
     print("smallest eigenvalues, stereo poses only:", ev_v[:8])
     fig = plt.figure(figsize=(TEXTWIDTH, 5.0), layout="constrained")
     gs = fig.add_gridspec(2, 2)
@@ -256,7 +323,8 @@ def main() -> None:
     ax[1].set_xlabel("time [s]")
     ax[1].set_ylabel("orientation error [deg]")
     ax[1].set_title("tilt and yaw errors")
-    ax[1].legend(ncol=2)
+    ax[1].set_ylim(-0.1, 3.3)                  # room for the legend
+    ax[1].legend(ncol=2, loc="upper center")
     ax[2].plot(tv, np.degrees(bga[:, 0]) * 100, label=r"gyro [$0.01^\circ$/s]")
     ax[2].plot(tv, 100 * bga[:, 1], label=r"accel. [cm/s$^2$]")
     for k, (a, b) in enumerate(TURNS):
@@ -271,6 +339,8 @@ def main() -> None:
           f"{tilt_o[-1]:.2f}")
     print(f"yaw error: VIO final {yaw_v[-1]:.2f} deg; VO final "
           f"{yaw_o[-1]:.2f} deg")
+    num.put("votilt", tilt_o[-1], "{:.1f}")
+    num.put("voyaw", np.abs(yaw_o[-1]), "{:.0f}")
 
     # ---------------------------------------------------- dynamic init
     # VO started from the identity: its frame is the first camera frame,
@@ -298,13 +368,18 @@ def main() -> None:
           f"deg, |g| = {np.linalg.norm(g):.3f}; gyro bias error "
           f"{np.degrees(np.linalg.norm(bg - data.bg[k_mid])):.4f} deg/s "
           f"(true bias {np.degrees(np.linalg.norm(data.bg[k_mid])):.3f})")
+    num.put("aligndir", ang, "{:.2f}")
+    num.put("alignnorm", np.linalg.norm(g), "{:.3f}")
+    num.put("alignbg", np.degrees(np.linalg.norm(bg - data.bg[k_mid])),
+            "{:.2f}")
+    num.put("truebg", np.degrees(np.linalg.norm(data.bg[k_mid])), "{:.2f}")
 
     # ---------------------------------------------------- time offset
     tds = [0.0, 0.005, 0.01, 0.02, 0.04]
     rms = []
     for td in tds:
         mm, PP, dd, SS, TT, tts, ff = setup(td=td)
-        _, e_td = run_vio(mm, PP, dd, SS, TT, tts, ff)
+        V_td, e_td = run_vio(mm, PP, dd, SS, TT, tts, ff)
         e, _, y = errors(mm, [(t, s.R, s.p) for t, s in e_td])
         if td == 0.01:
             # where the error builds up: the rows are along x, so the
@@ -322,10 +397,41 @@ def main() -> None:
                       f"{100 * d10[kb_, 1]:6.1f})")
             print(f"  end of the drive: ({100 * d10[-1, 0]:6.1f}, "
                   f"{100 * d10[-1, 1]:6.1f})")
+            # error across the rows, over each turn and over its halves
+            # (the second one up to the keyframe after the turn)
+            dy = [[100 * d10[np.argmin(np.abs(t10 - t)), 1]
+                   for t in (a, (a + b) / 2, b, b + 0.25)]
+                  for a, b in TURNS]
+            over = [q[2] - q[0] for q in dy]
+            half1 = [q[1] - q[0] for q in dy]
+            half2 = [q[3] - q[1] for q in dy]
+            for key, x in zip(("one", "two", "three", "four"), over):
+                num.put("tdturn" + key, x, "{:.1f}")
+            num.put("tdturns", sum(float(f"{x:.1f}") for x in over),
+                    "{:.1f}")
+            num.put("tdacross", 100 * d10[-1, 1], "{:.1f}")
+            num.put("tdalong", np.ceil(100 * np.abs(d10[:, 0]).max()),
+                    "{:.0f}")
+            for key, x in [("tdfirstmin", min(half1)),
+                           ("tdfirstmax", max(half1)),
+                           ("tdsecondmin", min(half2)),
+                           ("tdsecondmax", max(half2))]:
+                num.put(key, x, "{:.0f}")
+            print("  across the rows, first and second half of each turn:",
+                  np.round(half1, 1), np.round(half2, 1))
         rms.append((np.sqrt(np.mean(e ** 2)), e[-1], np.abs(y).max()))
         print(f"time offset {1000 * td:4.0f} ms: RMS {100 * rms[-1][0]:.1f} "
               f"cm, final {100 * rms[-1][1]:.1f} cm, max |yaw| "
-              f"{rms[-1][2]:.2f} deg")
+              f"{rms[-1][2]:.2f} deg; observations rejected: "
+              f"{V_td.stats.rejected}")
+        if td == 0.0:
+            rejected = V_td.stats.rejected
+        if td == 0.04:
+            num.put("tdrejected", V_td.stats.rejected / rejected, "{:.1f}")
+        if td in (0.005, 0.01, 0.02, 0.04):
+            key = {0.005: "five", 0.01: "ten", 0.02: "twenty",
+                   0.04: "forty"}[td]
+            num.put("td" + key, 100 * e[-1], "{:.0f}")
     rms = np.array(rms)
     fig, (ax, ax3) = plt.subplots(1, 2, figsize=(TEXTWIDTH, 2.8),
                                   layout="constrained")
@@ -339,6 +445,8 @@ def main() -> None:
     ax2.plot(1000 * np.array(tds), rms[:, 2], "^-", color="tab:red", ms=4,
              label="max |yaw error| [deg]")
     ax2.set_ylabel("deg")
+    ax.set_ylim(-10, 1.45 * 100 * rms[:, :2].max())    # room for the legend
+    ax2.set_ylim(0, 1.6 * rms[:, 2].max())
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2, l1 + l2, fontsize=6, loc="upper left")
@@ -353,7 +461,38 @@ def main() -> None:
     ax3.set_ylabel("position error, offset 10 ms [cm]")
     ax3.legend(fontsize=6)
     fig.savefig(out / "ch13_td.pdf")
-    print("figures written to", out)
+
+    # ---------------------------------------------------- blackouts again
+    # the camera blind for 4 s on the first row and in the first turn, for
+    # four draws of the noise and of the biases (seed 0: the drive above)
+    drive = (m, P, data, S, Tbc, ts, frames)
+    for seed, word in enumerate(["", "a", "b", "c"]):
+        if seed:
+            drive = setup(seed=seed)
+        m_, P_, data_, S_, T_, ts_, fr_ = drive
+        for name, (t0, t1) in [("row", (8.0, 12.0)), ("turn", blind)]:
+            n = int(round((t1 + 0.3) * CAM_RATE))
+            _, e = run_vio(m_, P_, data_, S_, T_, ts_[:n], fr_[:n],
+                           blind=(t0, t1))
+            er, _, _ = errors(m_, [(t, s.R, s.p) for t, s in e])
+            t = np.array([x for x, _ in e])
+            k = np.flatnonzero(t < t0)[-1]     # last keyframe that sees
+            db = data_.ba[int(round(t[k] / P_.dt))] - e[k][1].ba
+            p_mod, amax = blackout_model(m_, t[k], t1, db)
+            worst, pred = 100 * er[k:].max(), 100 * np.linalg.norm(p_mod)
+            print(f"seed {seed}, blind {t0}-{t1} s ({name}): bias error "
+                  f"{np.linalg.norm(db):.3f} m/s^2 at {t[k]:.2f} s, largest "
+                  f"error {worst:.1f} cm; tilt and bias errors alone: "
+                  f"acceleration error up to {amax:.3f} m/s^2, {pred:.1f} cm")
+            if seed or name == "row":          # "blindone": seed 0, turn
+                num.put("blind" + name + word, worst, "{:.0f}")
+            if name == "turn":
+                num.put("blindmodel" + word, pred, "{:.0f}")
+                if seed == 0:
+                    num.put("blindbias", np.linalg.norm(db), "{:.3f}")
+                    num.put("blindacc", amax, "{:.2f}")
+    num.save()
+    print("figures and numbers written to", out)
 
 
 if __name__ == "__main__":

@@ -124,11 +124,12 @@ the first turn (\cref{fig:viotraj}), without and with the wheel factor.}
 \end{figure}
 
 With the camera blind for 4\,s in the first turn, the VIO of
-Chapter~\ref{ch:vio} drifted to 60\,cm on its unresolved accelerometer
+Chapter~\ref{ch:vio} drifted to \cnum{ch13blindone}\,cm on its
+unresolved accelerometer
 bias. With the wheel factor the velocity cannot drift, and the error
 peaks at about 10\,cm (\cref{fig:wheels}, right). There is a price,
 though. With the camera working, the wheel factor makes the VIO slightly
-\emph{worse}: 3.0\,cm RMS instead of 2.5\,cm. The wheels' slip in the
+\emph{worse}: 3.0\,cm RMS instead of \cnum{ch13rms}\,cm. The wheels' slip in the
 turns (6\,\% in our simulation, that is 6\,cm/s at 1\,m/s, three times
 $\sigma_s$) is a bias, not noise, and the factor passes it on. The
 radius errors matter much less here: they nearly cancel in the mean
@@ -409,7 +410,7 @@ With the GNSS factors in the window:
   1.9\,cm at worst, the outliers being down-weighted;
 \item with the wheels as well: 0.9\,cm RMS, 1.7\,cm at worst;
 \item without the lever arm: 5.5\,cm RMS and 24\,cm in the turns;
-\item the VIO alone: 2.5\,cm RMS, and growing.
+\item the VIO alone: \cnum{ch13rms}\,cm RMS, and growing.
 \end{itemize}
 The difference between least squares and the Cauchy kernel is small
 here, because the VIO is strong and the window holds only 2\,s: an

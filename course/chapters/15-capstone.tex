@@ -94,7 +94,8 @@ transformations that the system cannot observe.
 \end{definition}
 
 Aligning more than the gauge flatters the system. The stereo VO of
-Chapter~\ref{ch:vo} has 46\,cm of ATE in the true frame, and 17.6\,cm
+Chapter~\ref{ch:vo} has \cnum{ch13vorms}\,cm of ATE in the true
+frame, and 17.6\,cm
 after a 4-DoF alignment that rotates its drifted trajectory back
 (\cref{tab:eval}). Only the first number says how far it would put the
 mower from where it believes it is.
@@ -180,7 +181,8 @@ position for the three systems with a covariance; grey: the central
 \Cref{tab:eval} and \cref{fig:eval15} sum up Part~IV.
 \begin{itemize}[nosep]
 \item The \emph{VIO} is almost twenty times more accurate than the
-  stereo VO in the true frame (2.5\,cm against 46\,cm). It is consistent
+  stereo VO in the true frame (\cnum{ch13rms}\,cm against
+  \cnum{ch13vorms}\,cm). It is consistent
   on average: its ANEES, 2.82,
   is inside the interval, its median NEES a little below that of
   $\chi^2_3$, and no sample exceeds the 99\,\% quantile. Its NEES does
@@ -258,7 +260,8 @@ cross marks the fix that the gate rejected).}
 \Cref{fig:failure} replays the failures of the previous chapters with
 this question in mind.
 \begin{itemize}[nosep]
-\item The VIO blind in the first turn drifts to 60\,cm, but its reported
+\item The VIO blind in the first turn drifts to
+  \cnum{ch13blindone}\,cm, but its reported
   $3\sigma$ grows faster, to about a metre: the covariance carries the
   unresolved accelerometer bias. The alarm goes off at 15.0\,s, when the
   error is still about 13\,cm, and the mower would stop. The alarm should
@@ -384,7 +387,7 @@ navigation in ROS~2.
 \addcontentsline{toc}{section}{Exercises}
 
 \begin{enumerate}[label=\textbf{15.\arabic*},ref=15.\arabic*]
-\item\label{ex:15align} The stereo VO has an ATE of 46\,cm without
+\item\label{ex:15align} The stereo VO has an ATE of \cnum{ch13vorms}\,cm without
   alignment and 17.6\,cm with a 4-DoF alignment. What does each number
   measure? Which alignment is fair for a VIO, and which for a system with
   RTK-GNSS?

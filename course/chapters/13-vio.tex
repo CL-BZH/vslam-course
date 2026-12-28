@@ -113,7 +113,7 @@ motion. With every new keyframe it:
   eliminating the landmarks with the Schur complement exactly as in
   \cref{thm:schurba}. The window holds $N+1$ keyframes at this point
   (the $N$ kept and the new one), so the reduced system has
-  $15(N+1)=135$ unknowns, against some 670 landmarks;
+  $15(N+1)=135$ unknowns, against some \cnum{ch13npts} landmarks;
 \item removes the observations whose whitened error exceeds the 99\,\%
   point of $\chi^2_3$;
 \item if the window holds more than $N$ keyframes, marginalises the
@@ -310,7 +310,8 @@ becomes known.
 \includegraphics[width=\linewidth]{figures/ch13_obs.pdf}
 \caption{Top left: the twelve smallest eigenvalues of the Gauss--Newton
 Hessian of a window (landmarks eliminated, no prior), divided by the
-largest. Stereo only (poses): six zero eigenvalues. Visual--inertial:
+largest, on the same drive with another draw of the noise and of the
+biases. Stereo only (poses): six zero eigenvalues. Visual--inertial:
 four zero eigenvalues (\cref{thm:vionull})
 and, on a straight row, two more that are tiny (\cref{prop:tiltbias});
 they grow by about three orders of magnitude when the window contains a
@@ -322,29 +323,37 @@ turns.}
 
 \Cref{fig:vioobs} checks both statements on the garden drive.
 \begin{itemize}[nosep]
-\item The Hessian of a window has exactly four zero eigenvalues (to
-  $10^{-17}$ of the largest), and the test suite checks that they are the
+\item The Hessian of a window has exactly four zero eigenvalues (up to
+  rounding: below $10^{-16}$ of the largest), and the test suite checks
+  that they are the
   directions \eqref{eq:vionull}.
-\item On a straight row, two more eigenvalues are tiny ($10^{-12}$ and
-  $10^{-11}$ of the largest): the small pitch and roll of the bumpy lawn
-  are all that separate tilt from bias. With a turn in the window they
-  are $10^{-8}$.
-\item The accelerometer bias error of the VIO starts at 0.03\,m/s$^2$
+\item On a straight row, two more eigenvalues are tiny
+  ($\cnum{ch13eigrowfive}$ and $\cnum{ch13eigrowsix}$ of the largest): the
+  small pitch and roll of the bumpy lawn are all that separate tilt from
+  bias. With a turn in the window they are $\cnum{ch13eigturnfive}$ and
+  $\cnum{ch13eigturnsix}$.
+\item The accelerometer bias error of the VIO starts at
+  \cnum{ch13bastart}\,m/s$^2$
   (the true bias; the estimate starts at zero), jumps briefly when the
-  mower starts moving, grows to 0.1\,m/s$^2$ along the first row, and
-  drops below 0.01\,m/s$^2$ during the first
-  turn.
-\item The tilt error starts at $0.16^\circ$, the error of the static
-  initialisation of \cref{prop:staticinit} below. Along the first row it
-  drifts to $0.7^\circ$ together with the bias, in the ratio $g$ of
-  \cref{prop:tiltbias} (at 12\,s the tilt error is $0.59^\circ$ and the
-  bias error 0.100\,m/s$^2$, and $g\times0.59^\circ=0.101$\,m/s$^2$):
+  mower starts moving, grows to \cnum{ch13barow}\,m/s$^2$ along the first
+  row, and falls during the first turn, after which it stays below
+  0.02\,m/s$^2$ (at most \cnum{ch13baafter}\,m/s$^2$).
+\item The tilt error starts at $\cnum{ch13tiltstart}^\circ$, the error of
+  the static initialisation of \cref{prop:staticinit} below. It jumps with
+  the bias at the start, and along the first row it
+  drifts to $\cnum{ch13tiltmax}^\circ$ together with the bias, in the ratio
+  $g$ of \cref{prop:tiltbias} (at 12\,s the tilt error is
+  $\cnum{ch13tilttwelve}^\circ$ and the bias error
+  \cnum{ch13batwelve}\,m/s$^2$, and $g\times\cnum{ch13tilttwelve}^\circ=
+  \cnum{ch13gtilttwelve}$\,m/s$^2$):
   the estimate slides along the direction that the straight row leaves
-  almost unobservable. In the first turn it falls to below $0.1^\circ$ and
-  stays there: gravity makes it observable. The yaw error does not grow
+  almost unobservable. The first turn removes the tilt error, which stays
+  below $0.1^\circ$ afterwards (at most $\cnum{ch13tiltafter}^\circ$):
+  gravity makes it observable. The yaw error does not grow
   much here, but nothing would bring it back if it did.
-\item The stereo VO, without gravity, ends with a $0.6^\circ$ tilt error
-  and a $2^\circ$ yaw error.
+\item The stereo VO, without gravity, ends with a
+  $\cnum{ch13votilt}^\circ$ tilt error and a $\cnum{ch13voyaw}^\circ$ yaw
+  error.
 \end{itemize}
 
 A \emph{monocular} system loses one more direction on a straight row,
@@ -474,9 +483,10 @@ perpendicular to it tilts the measured vertical by $\arctan(|\vect{b}_a^
 \end{proof}
 
 A mower starts at rest, so this is how our VIO starts: 2\,s in the shed
-give the gyroscope bias to $0.01^\circ$/s and the tilt to the
-accelerometer bias, here $0.16^\circ$ (the horizontal part of the bias
-is about 0.03\,m/s$^2$). Along the first straight row the tilt and the bias
+give the gyroscope bias to $\cnum{ch13bgstart}^\circ$/s and the tilt to the
+accelerometer bias, here $\cnum{ch13tiltstart}^\circ$ (the horizontal part
+of the bias is about 0.03\,m/s$^2$). Along the first straight row the tilt
+and the bias
 then drift together, and the first turn corrects both
 (\cref{fig:vioobs}). A system that starts in motion (a
 drone thrown in the air, a car) needs \emph{dynamic} initialisation:
@@ -566,11 +576,14 @@ $\vect{g}-R\,\vect{b}_a$ instead of $\vect{g}$, wrong in direction by
 about $|\vect{b}_a^\perp|/g$.
 
 On the garden drive, aligning 2\,s of stereo VO started from an
-arbitrary frame gives the direction of gravity to $0.23^\circ$ and its
-magnitude as 9.833\,m/s$^2$; most of the $0.23^\circ$ is the
-accelerometer bias, whose horizontal part of $0.029$\,m/s$^2$ gives
-$0.029/9.81$\,rad\,$=0.17^\circ$. The gyroscope bias,
-$0.19^\circ$/s, is recovered to $0.05^\circ$/s. ORB-SLAM3 replaces this
+arbitrary frame gives the direction of gravity to
+$\cnum{ch13aligndir}^\circ$ and its magnitude as
+\cnum{ch13alignnorm}\,m/s$^2$; most of the $\cnum{ch13aligndir}^\circ$ is
+the accelerometer bias, whose horizontal part of
+$\cnum{ch13bahor}$\,m/s$^2$ gives $\cnum{ch13bahor}/9.81$\,rad\,$=
+\cnum{ch13bahortilt}^\circ$. The gyroscope bias,
+$\cnum{ch13truebg}^\circ$/s, is recovered to $\cnum{ch13alignbg}^\circ$/s.
+ORB-SLAM3 replaces this
 linear system by a small inertial-only optimisation, which also
 estimates the biases, before it starts the full VIO.
 
@@ -590,36 +603,50 @@ garden simulator of the previous chapters.
 \caption{The garden drive. Left: trajectories (red and purple dots: the
 VIO while the camera is blind). Right: position errors, in the same
 colours. Stereo VO of
-Chapter~\ref{ch:vo}: 46\,cm RMS. VIO: 2.5\,cm RMS. Camera blind for 4\,s
-in the first turn: 60\,cm at the end of the blackout, before the
-accelerometer bias is known; in the second turn: no visible effect.}
+Chapter~\ref{ch:vo}: \cnum{ch13vorms}\,cm RMS. VIO: \cnum{ch13rms}\,cm RMS.
+Camera blind for 4\,s in the first turn: \cnum{ch13blindone}\,cm at the end
+of the blackout, before the accelerometer bias is known; in the second
+turn: \cnum{ch13blindtwo}\,cm.}
 \label{fig:viotraj}
 \end{figure}
 
-The VIO reaches 2.5\,cm RMS and 4.1\,cm at the end, against 46\,cm RMS
+The VIO reaches \cnum{ch13rms}\,cm RMS and \cnum{ch13final}\,cm at the end,
+against \cnum{ch13vorms}\,cm RMS
 for the stereo VO, with nothing but odometry: no loop closure. In
 Python it processes the 68\,s in about 45\,s, faster than real time,
-with some 670 landmarks and 1800 observations per window.
+with some \cnum{ch13npts} landmarks and \cnum{ch13nobs} observations per
+window.
 
 The two blackouts tell more. Blind for 4\,s during the \emph{second}
-turn, the VIO coasts on the IMU and loses nothing: its error stays below
-4\,cm. Blind during the \emph{first} turn, it drifts to 60\,cm. The bias
+turn, the VIO coasts on the IMU and loses little: its error rises to
+\cnum{ch13blindtwo}\,cm, where it would have been
+\cnum{ch13cleantwo}\,cm. Blind during the \emph{first} turn, it drifts to
+\cnum{ch13blindone}\,cm. The bias
 was still unresolved, because the row before was straight: at the start of
 the blackout the accelerometer bias is wrong by $\norm{\delta\vect{b}}=
-0.105$\,m/s$^2$ and the tilt by the angle that compensates it
+\cnum{ch13blindbias}$\,m/s$^2$ and the tilt by the angle that compensates it
 (\cref{prop:tiltbias}). As long as the mower drives straight, the two
-errors cancel in the acceleration, and a blackout on the row itself costs
-several times less. In the turn they no longer cancel. The tilt error is a
+errors cancel in the acceleration: a blackout of the same length on the
+first row, from 8 to 12\,s, costs \cnum{ch13blindrow}\,cm only. In the
+turn they no longer cancel. The tilt error is a
 vector of the world, the bias error a vector of the body; when the
 heading has changed by $\psi$, the error of the integrated acceleration
 is $(R_z(\psi)-I)\,\delta\vect{b}$, with $\delta\vect{b}$ taken in the
 axes of the world at the start, of norm $2\norm{\delta\vect{b}}\,
-|\sin(\psi/2)|$. It grows from 0 to $2\norm{\delta\vect{b}}=0.21$\,m/s$^2$
-at the end of the half turn.
+|\sin(\psi/2)|$. It grows from 0 to $2\norm{\delta\vect{b}}=
+\cnum{ch13blindacc}$\,m/s$^2$ at the end of the half turn.
 Integrated twice along the headings of the drive, over 4\,s, it
-gives 57\,cm. A second after the
-camera comes back, the error has fallen to 4\,cm. The returning images
-fix the velocity, the turn fixes the bias, and the marginalisation prior,
+gives \cnum{ch13blindmodel}\,cm. Three other draws of the noise and of the
+biases confirm the computation: the blackout in the first turn costs
+\cnum{ch13blindturna}, \cnum{ch13blindturnb} and
+\cnum{ch13blindturnc}\,cm, where it predicts \cnum{ch13blindmodela},
+\cnum{ch13blindmodelb} and \cnum{ch13blindmodelc}\,cm, and the blackout on
+the row costs \cnum{ch13blindrowa}, \cnum{ch13blindrowb} and
+\cnum{ch13blindrowc}\,cm.
+
+Half a second after the camera comes back, the error has fallen to
+\cnum{ch13backhalf}\,cm, and after a second to \cnum{ch13backone}\,cm. The
+returning images fix the velocity, the turn fixes the bias, and the marginalisation prior,
 which still remembers the IMU chain through the blackout and its
 dependence on the bias, lets the smoother correct the blind stretch
 retroactively.
@@ -737,13 +764,19 @@ four turns. The error builds up in the turns, across the rows.}
 \end{figure}
 
 \Cref{fig:viotd} agrees with this estimate in size and direction: 5\,ms
-costs 40\,cm at the
-end of the drive and 10\,ms costs 93\,cm. For 10\,ms the right panel
-shows where: the error across the rows grows by 22, 24, 22 and 17\,cm in
-the four turns, 85 of the final 93\,cm, against the 16\,cm of
-the estimate for the end of a turn: 3 to 8\,cm of it come in the first
-half of the turn, 11 to 18\,cm in the second. The error along the rows
-stays below 7\,cm. The
+costs \cnum{ch13tdfive}\,cm at the end of the drive, 10\,ms costs
+\cnum{ch13tdten}\,cm and 20\,ms costs \cnum{ch13tdtwenty}\,cm, about in
+proportion. At 40\,ms the first-order picture ends: the cost is
+\cnum{ch13tdforty}\,cm, and the $\chi^2$ test of the window removes
+\cnum{ch13tdrejected} times as many observations as without offset. For 10\,ms
+the right panel shows where: the error across the rows grows by
+\cnum{ch13tdturnone}, \cnum{ch13tdturntwo}, \cnum{ch13tdturnthree} and
+\cnum{ch13tdturnfour}\,cm in the four turns, together
+\cnum{ch13tdturns}\,cm of the \cnum{ch13tdacross}\,cm at the end. In each
+turn, \cnum{ch13tdfirstmin} to \cnum{ch13tdfirstmax}\,cm come in the first
+half and \cnum{ch13tdsecondmin} to \cnum{ch13tdsecondmax}\,cm in the
+second, for which the estimate is 16\,cm. The error along the rows
+stays below \cnum{ch13tdalong}\,cm. The
 remedies are a shared clock (hardware
 triggering, or a sensor that timestamps both) or estimating $t_d$
 online. Qin and Shen do the latter by shifting each feature along its
@@ -790,7 +823,9 @@ Code & Formula\\
 The tests check the visual Jacobians against finite differences, the
 accuracy of a short drive and the positive semidefiniteness of the
 marginalisation prior, that the four directions of \eqref{eq:vionull}
-annihilate the window Hessian while roll does not, the equivalence of
+annihilate the window Hessian while roll does not, that a change of the
+accelerometer bias compensates a tilt without rotation and not for two
+headings (\cref{prop:tiltbias}), the equivalence of
 \cref{prop:msckf} with the Schur complement, the static initialisation,
 and the recovery of gravity, velocities and gyroscope bias by
 alignment.
@@ -833,7 +868,7 @@ VINS-Fusion, OKVIS2, Basalt, ORB-SLAM3, and GTSAM's
 \item\label{ex:13td} Estimate the sideways error that a time offset of
   2\,ms causes at the end of a turn at $1.6$\,rad/s, with the scene 10\,m
   away. What clock accuracy makes it negligible next to the VIO's
-  2.5\,cm?
+  \cnum{ch13rms}\,cm?
 \end{enumerate}
 
 \subsection*{Solutions}
@@ -850,7 +885,8 @@ $9.81\times0.01745=0.17$\,m/s$^2$.
 
 \textbf{13.2.} $15N$ state unknowns plus $3L$ for $L$ landmarks. Our
 implementation optimises $N+1=9$ keyframes (the new one is added before
-the oldest is marginalised): $135+3\times670\approx2150$. Eliminating
+the oldest is marginalised): $135+3\times\cnum{ch13npts}\approx2150$.
+Eliminating
 the $L$ landmarks costs one
 $3\times3$ inverse each, because their block of the Hessian is block
 diagonal; the reduced system is $135\times135$ and dense. Eliminating

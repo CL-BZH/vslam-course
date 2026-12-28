@@ -145,7 +145,8 @@ full stack & 0.9 & 0.7 & 0.7 & 2.76 & 2.57 & 0\,\%\\
 median over 5\,m segments; the full stack is the VIO with the wheels and
 RTK-GNSS through the $\chi^2$ gate.
 \begin{tight}
-  \item The stereo VO has 46\,cm of ATE in the true frame and 17.6\,cm
+  \item The stereo VO has \cnum{ch13vorms}\,cm of ATE in the true
+        frame and 17.6\,cm
         after a 4-DoF alignment that rotates its drifted trajectory
         back. Only the first number says how far it would put the mower
         from where it believes it is.
@@ -215,7 +216,8 @@ which costs nothing (\exr{ex:15gate}).
 
 \begin{essex}[3]{Does the stack know when it is wrong?}{fig:failure}
 \begin{tight}
-  \item The VIO, blind for 4\,s in the first turn, drifts to 60\,cm, but
+  \item The VIO, blind for 4\,s in the first turn, drifts to
+        \cnum{ch13blindone}\,cm, but
         its reported $3\sigma$ grows faster, to about a metre: the
         covariance carries the unresolved accelerometer bias. The alarm
         goes off at 15.0\,s, when the error is still about 13\,cm. At
