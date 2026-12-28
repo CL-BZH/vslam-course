@@ -73,7 +73,7 @@ def add_alignment_covariance(V, src, dst, sigma, sigma_z):
     fixes dst: add the covariance of that alignment (sigma, sigma_z: errors
     of a fix) to the prior of the window, P -> P + U S U^T, its mean kept.
     The columns of U are the translations and the yaw about the centroid c
-    of the fixes. In information form (Woodbury),
+    of the fixes. In information form (Proposition 14.16),
     H -> H - H U (S^-1 + U^T H U)^-1 U^T H, and the same factor for g."""
     n, c = len(src), dst.mean(axis=0)
     a = (src - src.mean(axis=0))[:, :2]
@@ -385,7 +385,7 @@ def main() -> None:
           f"{lag_p[1]:.2f} s (position), {lag_y[0]:.2f} and {lag_y[1]:.2f} s "
           "(heading)")
     num.put("alfixes", npairs)
-    # Proposition 14.8: standard deviation of the heading
+    # Proposition 14.14: standard deviation of the heading
     c = src[:, :2] - src[:, :2].mean(axis=0)
     num.put("alsigma", np.degrees(sens["rx"].sigma_fix
                                   / np.sqrt(np.sum(c ** 2))), "{:.2f}")
@@ -418,7 +418,7 @@ def main() -> None:
         dR = Rk @ m.R(tw[k]).T
         lengths.append(np.linalg.norm(m.p(T) - m.p(m.still)))
         yerr.append(abs(np.degrees(np.arctan2(dR[1, 0], dR[0, 0]))))
-        # Proposition 14.9: fixes spread along a straight segment of length
+        # Proposition 14.15: fixes spread along a straight segment of length
         # L; the fixes taken at rest add no direction information
         n_mov = sum(1 for t, _ in est_w
                     if m.still < t <= T and

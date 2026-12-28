@@ -8,9 +8,10 @@ tied to its tilt, so a blind spell in the first turn is expensive.
 A mower carries two more sensors that address exactly these. Its
 \emph{wheels} measure its speed, and its motion is constrained: as long
 as they grip, it rolls forward and does not slide sideways. A \emph{GNSS
-receiver} with RTK
-corrections measures the position of its antenna to a centimetre or
-two, in a frame attached to the Earth, under open sky. This chapter
+receiver} (global navigation satellite systems: GPS, Galileo and others), with
+the RTK corrections explained in \cref{sec:rtk}, measures the position of its
+antenna to a centimetre or two, in a frame attached to the Earth, under open
+sky. This chapter
 turns both into factors of the VIO window, shows how to bring the VIO's
 arbitrary frame into the Earth's, and studies what happens under the
 trees, where the satellites become unreliable.
@@ -25,7 +26,8 @@ $v_r$ of the right one is the radius of the wheel times its rotation rate,
 positive when the wheel rolls forward.
 \end{definition}
 
-\begin{proposition}{Speed and yaw rate of a differential drive}{drivekin}
+\begin{proposition}[unbreakable]{Speed and yaw rate of a differential
+  drive}{drivekin}
 Let a differential drive move on a plane, its two wheels rolling without
 slipping. Take the origin of the body axes at the axle centre, $x$
 forward, $y$ to the left and $z$ up. The axle centre moves along $x$ with the
@@ -55,9 +57,53 @@ $v_r-v_l=\omega b$. The point $(0,y,0)$ has the velocity $(v-\omega y)\,
 \vect{e}_x$, parallel to $x$, and zero for $y=v/\omega$.
 \end{proof}
 
+\begin{figure}[ht]
+\newcommand{\axle}{\draw[thick] (0,-1) -- (0,1);
+  \foreach \y in {-1,1} \draw[thick,fill=black!25]
+    (-0.32,\y-0.07) rectangle (0.32,\y+0.07);
+  \fill (0,0) circle (1.6pt);}
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \begin{scope}
+    \axle
+    \draw[->,very thick,defblue] (0,1) -- (1.2,1) node[right] {$v_l$};
+    \draw[->,very thick,defblue] (0,-1) -- (1.2,-1) node[right] {$v_r$};
+    \draw[->,very thick,propamber] (0,0) -- (1.2,0) node[right] {$v$};
+    \draw[<->] (-0.6,-1) -- node[left] {$b$} (-0.6,1);
+    \node at (0.4,-1.75) {$v_l=v_r$: a row};
+  \end{scope}
+  \begin{scope}[xshift=5.2cm]
+    \axle
+    \draw[densely dashed,black!60] (0,1) -- (0,1.25) -- (2.16,-1);
+    \draw[->,very thick,defblue] (0,1) -- (0.24,1);
+    \node[defblue,right] at (0.35,1) {$v_l$};
+    \draw[->,very thick,defblue] (0,-1) -- (2.16,-1) node[right] {$v_r$};
+    \draw[->,very thick,propamber] (0,0) -- (1.2,0) node[right] {$v$};
+    \fill[thmred] (0,1.25) circle (2pt) node[above] {centre of rotation};
+    \draw[<->] (-0.6,0) -- node[left] {$\dfrac v\omega$} (-0.6,1.25);
+    \node at (0.8,-1.75) {$0<v_l<v_r$: a turn to the left};
+  \end{scope}
+  \begin{scope}[xshift=11.6cm]
+    \axle
+    \draw[densely dashed,black!60] (-1.2,1) -- (1.2,-1);
+    \draw[->,very thick,defblue] (0,1) -- (-1.2,1) node[left] {$v_l$};
+    \draw[->,very thick,defblue] (0,-1) -- (1.2,-1) node[right] {$v_r$};
+    \fill[thmred] (0,0) circle (2pt);
+    \node[thmred,right] at (0.35,0.05) {centre of rotation};
+    \node at (0.2,-1.75) {$v_l=-v_r$: on the spot};
+  \end{scope}
+\end{tikzpicture}
+\caption{A differential drive from above, forward is to the right. The
+velocities along the axle (blue: wheels, amber: axle centre) vary linearly
+(dashed) and vanish at the centre of rotation (red). The middle drawing is to
+scale for $v_l=0.2$\,m/s, $v_r=1.8$\,m/s and $b=1$\,m.}
+\label{fig:drivekin}
+\end{figure}
+
 With $b=1$\,m, $v_l=0.2$\,m/s and $v_r=1.8$\,m/s, the axle centre moves at
 $1$\,m/s, the mower turns to the left at $1.6$\,rad/s, and the centre of
-rotation is $1/1.6=0.625$\,m to the left of the axle centre. Only the points of
+rotation is $1/1.6=0.625$\,m to the left of the axle centre
+(\cref{fig:drivekin}, middle). Only the points of
 the axle line have no sideways velocity: a point $d$ ahead of the axle moves
 sideways at $\omega d$ (Exercise~\ref{ex:14offset}).
 
@@ -66,12 +112,18 @@ differential drives. A mower with a steered front axle follows the
 bicycle model instead, but the same two quantities, the forward speed of the
 rear axle and the yaw rate, come out of it.
 
-\begin{proposition}{Planar dead reckoning}{deadreck}
-Integrate the planar pose $(x,y,\psi)$ over steps of $\Delta t$ with the
+The wheels give the speed and the yaw rate; the pose is looked for. Adding up
+the small motions from a known start is called \emph{dead reckoning}. Each step
+needs a direction, but the heading changes during the step. The heading at the
+middle of the step is a good compromise.
+
+\begin{proposition}[unbreakable]{Planar dead reckoning}{deadreck}
+Integrate the planar pose $(x,y,\psi)$, with $\psi$ the heading, over steps of
+$\Delta t$ with the
 midpoint heading $\bar\psi=\psi+\frac12\omega\Delta t$:
 $x\leftarrow x+v\Delta t\cos\bar\psi$, $y\leftarrow y+v\Delta t\sin\bar\psi$,
-$\psi\leftarrow\psi+\omega\Delta t$. If $v$ and $\omega$ carry independent
-white errors of densities $\sigma_v$ and $\sigma_\omega$, the pose
+$\psi\leftarrow\psi+\omega\Delta t$. If the measured $v$ and $\omega$ carry
+independent white errors of densities $\sigma_v$ and $\sigma_\omega$, the pose
 covariance propagates to first order as $P\leftarrow FPF\T+GQG\T$ with
 $Q=\diag(\sigma_v^2,\sigma_\omega^2)/\Delta t$ and
 \begin{equation}\label{eq:odocov}
@@ -87,14 +139,84 @@ G=\begin{pmatrix}\Delta t\cos\bar\psi&-\frac12v\Delta t^2\sin\bar\psi\\
 $F$ and $G$ are the Jacobians of the update with respect to the pose and
 to $(v,\omega)$. The heading enters through $\bar\psi$, with
 $\partial\bar\psi/\partial\psi=1$ and $\partial\bar\psi/\partial\omega=
-\frac12\Delta t$. The per-sample covariance of the inputs comes from
-\cref{prop:discnoise}. The errors of successive steps are independent of
-the current pose error, so the covariances add.
+\frac12\Delta t$; for instance $\partial(v\Delta t\cos\bar\psi)/\partial\omega=
+-v\Delta t\sin\bar\psi\cdot\frac12\Delta t$. The per-sample covariance of the
+inputs comes from \cref{prop:discnoise}. The errors of successive steps are
+independent of the current pose error, so the covariances add.
 \end{proof}
 
-How good is the midpoint step? If $v$ and $\omega\ne0$ are constant during the
-step, the exact path is an arc of circle of radius $v/|\omega|$ and angle
-$|\omega|\Delta t$. Its chord has the direction $\bar\psi$ and, with
+\begin{example}{Half a second of a turn, two seconds of a row}{odostep}
+\emph{The pose.} The mower of \cref{fig:drivekin}, middle, starts at the origin
+with $\psi=0$ and keeps $v=1$\,m/s and $\omega=1.6$\,rad/s for
+$\Delta t=0.5$\,s. The heading changes by $0.8$\,rad, the midpoint heading is
+$0.4$\,rad, and the step leads to $(0.5\cos0.4,\,0.5\sin0.4)=(0.461,\,0.195)$.
+The exact path is an arc of radius $0.625$\,m that ends at $(0.625\sin0.8,\,
+0.625(1-\cos0.8))=(0.448,\,0.190)$. Seen from the start, both points are in the
+direction $0.4$\,rad, at the distances $0.500$ and $0.487$\,m: the step is
+$1.3$\,cm too long. With the heading at the start of the step instead,
+the end would be $(0.5,\,0)$, $20$\,cm off (\cref{fig:odostep}, left).
+
+\smallskip
+\emph{The covariance.} Now two steps of $\Delta t=1$\,s straight ahead
+($\psi=\omega=0$, $v=1$\,m/s), from a pose known exactly, with $\sigma_v=
+0.02$\,m$/\sqrt{\text{s}}$ and $\sigma_\omega=0.02$\,rad$/\sqrt{\text{s}}$.
+Then $Q=4\times10^{-4}I$ and
+\[
+F=\begin{pmatrix}1&0&0\\0&1&1\\0&0&1\end{pmatrix},\qquad
+G=\begin{pmatrix}1&0\\0&\frac12\\0&1\end{pmatrix},
+\]
+\[
+P_1=GQG\T=10^{-4}\begin{pmatrix}4&0&0\\0&1&2\\0&2&4\end{pmatrix},\qquad
+P_2=FP_1F\T+P_1=10^{-4}\begin{pmatrix}8&0&0\\0&10&8\\0&8&8\end{pmatrix}.
+\]
+Along the row the standard deviation goes from $2$ to $2.8$\,cm: two independent
+errors add up. Across the row it goes from $1$ to $3.2$\,cm
+(\cref{fig:odostep}, right), because a heading error moves everything that
+follows. With the errors $n_1$ and $n_2$ of the yaw rate in the two steps, the
+sideways error is $\frac12n_1$ after the first step and $\frac12n_1+n_1+
+\frac12n_2$ after the second one, of variance $(1.5^2+0.5^2)\times4\times
+10^{-4}=10\times10^{-4}$, the entry of $P_2$. After ten such steps the standard
+deviations are $6$\,cm along the row and $36$\,cm across it.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,x=11.5cm,y=11.5cm]
+  \draw[thick] (0,0) arc (-90:-44.16:0.625);
+  \draw[densely dashed] (0,0) -- (0.4605,0.1947);
+  \draw[densely dashed,thmred] (0,0) -- (0.5,0);
+  \draw (0.2,0) arc (0:22.9:0.2);
+  \node at (0.235,0.022) {$\bar\psi$};
+  \fill (0,0) circle (1.8pt) node[below] {start};
+  \fill (0.4484,0.1896) circle (1.8pt);
+  \fill[propamber] (0.4605,0.1947) circle (1.8pt);
+  \fill[thmred] (0.5,0) circle (1.8pt);
+  \node[above left] at (0.45,0.19) {exact arc};
+  \node[propamber,right] at (0.465,0.195) {midpoint step};
+  \node[thmred,below left] at (0.515,-0.005) {heading at the start};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,x=3cm,y=3cm]
+  \draw[thick] (0,0) -- (2,0);
+  \draw[defblue,thick,fill=defblue!15,fill opacity=0.6] (1,0)
+    ellipse [x radius=0.2,y radius=0.1];
+  \draw[defblue,thick,fill=defblue!15,fill opacity=0.6] (2,0)
+    ellipse [x radius=0.283,y radius=0.316];
+  \foreach \x in {0,1,2} \fill (\x,0) circle (1.6pt);
+  \node[below] at (0,-0.02) {start};
+  \node[below] at (1,-0.13) {$P_1$};
+  \node[below] at (2,-0.35) {$P_2$};
+\end{tikzpicture}
+\caption{\Cref{ex:odostep}. Left: half a second at $1$\,m/s and $1.6$\,rad/s:
+the exact arc (black), the midpoint step (amber) and the step with the
+heading at the start (red). Right: two steps of one second straight ahead, with
+the ellipses of one standard deviation of the position, enlarged $10$ times:
+the uncertainty grows faster across the row than along it.}
+\label{fig:odostep}
+\end{figure}
+
+How good is the midpoint step in general? If $v$ and $\omega\ne0$ are constant
+during the step, the exact path is an arc of circle of radius $v/|\omega|$ and
+angle $|\omega|\Delta t$. Its chord has the direction $\bar\psi$ and, with
 $u=\frac12\omega\Delta t$, the length $2\frac v\omega\sin u=v\Delta t\,
 \frac{\sin u}u$. The direction of the step and the new heading are therefore
 exact; only the length of the step is too large, by the fraction $1-\frac{\sin
@@ -102,11 +224,16 @@ u}u\approx\frac16u^2=\frac1{24}(\omega\Delta t)^2$, that is $4\times10^{-5}$ in
 a turn at $1.6$\,rad/s sampled at 50\,Hz. The formula of the arc divides by
 $\omega$, the midpoint step does not: it also holds on a straight line.
 
-White errors are the harmless part. The harmful ones are systematic.
-Let the wheel radii that the odometry uses be too large by the fractions
-$\epsilon_l$ and $\epsilon_r$, so that it reads the speeds $(1+\epsilon_l)v_l$
-and $(1+\epsilon_r)v_r$. By \eqref{eq:diffdrive}, with $v_l=v-\frac12\omega b$
-and $v_r=v+\frac12\omega b$, the measured yaw rate is off by
+White errors are the harmless part. The simulated encoders have a noise of
+1\,cm/s per sample and wheel, at 50\,Hz. By \eqref{eq:diffdrive} the yaw rate of
+a sample has the error $\sqrt2\times0.01/1=0.014$\,rad/s, and the 3250 samples
+of a drive of 65\,s make the heading uncertain by
+$0.014\times0.02\times\sqrt{3250}=0.016$\,rad, less than a degree. The harmful
+errors are systematic. Let the wheel radii that the odometry uses be too large
+by the fractions $\epsilon_l$ and $\epsilon_r$, so that it reads the speeds
+$(1+\epsilon_l)v_l$ and $(1+\epsilon_r)v_r$. By \eqref{eq:diffdrive}, with
+$v_l=v-\frac12\omega b$ and $v_r=v+\frac12\omega b$, the measured yaw rate is
+off by
 \[
 \frac{\epsilon_rv_r-\epsilon_lv_l}b=\frac{(\epsilon_r-\epsilon_l)\,v}b+
 \tfrac12(\epsilon_l+\epsilon_r)\,\omega .
@@ -121,7 +248,7 @@ off by
 For our simulated mower, $\epsilon_l=1\,\%$, $\epsilon_r=-0.8\,\%$ and
 $b=1$\,m, so over the 65\,m of the drive $\delta\psi=-1.17$\,rad, or
 $-67^\circ$: the odometry believes that the mower turns to the right. The
-simulation gives $-\cnum{ch14odoyaw}^\circ$ and an error of
+simulation gives $-\cnum{ch14odoyaw}^\circ$ and an error of the position of
 \cnum{ch14odo}\,m at the end (\cref{fig:wheels}, left). Grass makes it worse:
 in tight turns on wet grass the wheels \emph{slip} (they turn faster than the
 mower moves), and on a slope they slide sideways.
@@ -133,7 +260,12 @@ drive. In the simulation the heading is off by $\cnum{ch14odogyroyaw}^\circ$
 at the end, and the final position error falls to \cnum{ch14odogyro}\,m. In the
 VIO, the gyroscope is already there; what the wheels add is the velocity.
 
-\begin{proposition}{The wheel factor}{wheelfactor}
+What do the wheels say about the state of a keyframe? The state holds the
+velocity in the axes of the world. The wheels speak about the same velocity in
+the axes of the mower: so much forward, nothing sideways, nothing up or down.
+The factor compares the two.
+
+\begin{proposition}[unbreakable]{The wheel factor}{wheelfactor}
 Let the body origin be at the axle centre, and let the wheels measure
 the forward speed $s$, along the body's $x$ axis (the body frame has $x$
 forward, $y$ to the left and $z$ up, as in all of Part~IV). The
@@ -162,8 +294,9 @@ $(R\Exp(\delta\bphi))\T\vect{v}=\Exp(-\delta\bphi)R\T\vect{v}\approx R\T
 
 ``Non-holonomic'' says that the constraint bears on the velocity and does not
 reduce to one on the pose: the mower cannot slide sideways, yet by driving and
-turning it can reach any position with any heading. The constraint holds at the
-axle, and the position and the velocity of the state are those of the IMU
+turning it can reach any position with any heading. (To end one metre to the
+left: turn by $90^\circ$, drive one metre, turn back.) The constraint holds at
+the axle, and the position and the velocity of the state are those of the IMU
 (Chapter~\ref{ch:imu}). In our simulation the IMU is at the axle centre. On a
 machine it is elsewhere, and the factor needs the lever arm between the two
 (Exercise~\ref{ex:14offset}).
@@ -172,10 +305,32 @@ The standard deviations are not those of the encoders. They must cover
 what the factor does not model: the bumps, which give the axle a
 vertical velocity of a few cm/s; the scale error of the wheels; and
 slip. Our implementation uses $\sigma_s=2$\,cm/s and
-$\sigma_{\mathrm{lat}}=\sigma_{\mathrm{vert}}=5$\,cm/s with a Huber kernel.
+$\sigma_{\mathrm{lat}}=\sigma_{\mathrm{vert}}=5$\,cm/s with a Huber kernel
+($k=2$).
 The factor is evaluated at the keyframes, from the encoder sample
 nearest in time; an implementation on a real machine would preintegrate
 the wheel speeds between keyframes, as the IMU's are.
+
+\begin{example}[unbreakable]{One wheel residual}{wheelhand}
+In a turn the mower faces the $y$ axis of the world: $R=R_z(90^\circ)$, and
+$R\T\vect{v}=(v_y,-v_x,v_z)$. The state says
+$\vect{v}=(0.04,\,1.00,\,0.02)$\,m/s; in the axes of the mower this is
+$(1.00,\,-0.04,\,0.02)$: $1$\,m/s forward, $4$\,cm/s to the right and $2$\,cm/s
+up. The wheels slip by $6\,\%$ and report $s=1.06$\,m/s. The residual is
+\[
+\vect{r}=\Bigl(\frac{1.00-1.06}{0.02},\,\frac{-0.04}{0.05},\,\frac{0.02}{0.05}
+\Bigr)=(-3,\,-0.8,\,0.4).
+\]
+The slip counts as three standard deviations. The Huber kernel gives the factor
+the weight $k/\norm{\vect{r}}=2/3.13=0.64$: it reduces the influence of the slip
+but does not remove it.
+
+What does the heading do? The third column of $\hatop{(R\T\vect{v})}$ is
+$(1.00,-0.04,0.02)\times(0,0,1)=(-0.04,\,-1.00,\,0)$. A state turned by
+$1^\circ=0.0175$\,rad more to the left thus moves sideways by another
+$-1.7$\,cm/s, $0.35$ standard deviations of the second row: driving
+forward reveals an error of the angle between the heading and the velocity.
+\end{example}
 
 \begin{figure}[ht]
 \centering
@@ -187,24 +342,30 @@ the first turn (\cref{fig:viotraj}), without and with the wheel factor.}
 \label{fig:wheels}
 \end{figure}
 
-With the camera blind for 4\,s in the first turn, the VIO of
-Chapter~\ref{ch:vio} drifted to \cnum{ch13blindone}\,cm on its
-unresolved accelerometer
-bias. With the wheel factor the error of the velocity stays bounded, and the
+What does the factor buy? With the camera blind for 4\,s in the first turn, the
+VIO of Chapter~\ref{ch:vio} drifted to \cnum{ch13blindone}\,cm on its
+unresolved accelerometer bias. An error of the acceleration is integrated twice
+before it reaches the position, an error of the speed only once. With the wheel
+factor the error of the velocity stays bounded, and the
 position error peaks at about \cnum{ch14blindwheels}\,cm (\cref{fig:wheels},
-right). There is a price, though. The wheels' slip in the
-turns (6\,\% in our simulation wherever the yaw rate exceeds 0.8\,rad/s, that
-is 6\,cm/s at 1\,m/s, three times
-$\sigma_s$) is a bias, not noise, and the factor passes it on. In the blind
-turn it leaves an error that the rest of the drive does not remove,
-\cnum{ch14blindleftmin} to \cnum{ch14blindleftmax}\,cm, where the VIO without
-wheels is back at \cnum{ch13backone}\,cm one second after the images return: it
-explains the blackout afterwards, once the turn has shown the accelerometer
-bias (Chapter~\ref{ch:vio}). And with the camera working, the wheel factor
-makes the VIO slightly \emph{worse}: \cnum{ch14wheelsrms}\,cm RMS instead of
-\cnum{ch13rms}\,cm. The radius errors matter much less here: they nearly cancel
-in the mean speed $\frac12(v_l+v_r)$, which is too large by
-$\frac12(\epsilon_l+ \epsilon_r)=0.1\,\%$ on a straight row.
+right).
+
+There is a price, though. In our simulation the wheels slip by 6\,\% wherever
+the yaw rate exceeds 0.8\,rad/s, for about two seconds in each turn. At 1\,m/s
+this is 6\,cm/s, three times $\sigma_s$. It is a bias, not noise, and the factor
+passes it on.
+\begin{itemize}[nosep]
+\item In the blind turn the slip leaves an error that the rest of the drive does
+  not remove, \cnum{ch14blindleftmin} to \cnum{ch14blindleftmax}\,cm. The VIO
+  without wheels, for comparison, is back at \cnum{ch13backone}\,cm one second
+  after the images return: once the turn has shown the accelerometer bias, the
+  smoother corrects the blind stretch after the fact (Chapter~\ref{ch:vio}).
+\item With the camera working, the wheel factor makes the VIO slightly
+  \emph{worse}: \cnum{ch14wheelsrms}\,cm RMS instead of \cnum{ch13rms}\,cm.
+\item The radius errors matter much less here: they nearly cancel
+  in the mean speed $\frac12(v_l+v_r)$, which is too large by
+  $\frac12(\epsilon_l+\epsilon_r)=0.1\,\%$ on a straight row.
+\end{itemize}
 
 The remedy depends on the cause. A wrong radius is constant: the two radii, or
 a single scale factor, can be added to the state, and the vision makes them
@@ -214,58 +375,225 @@ the turns. For slip, use a larger $\sigma_s$ while the gyroscope reports a
 turn, or switch the factor on only when the vision is weak.
 
 \section{RTK-GNSS}
+\label{sec:rtk}
 
-A GNSS receiver measures its distance to each satellite in view from
-the travel time of the signal (the \emph{code}, metres of accuracy) and
-from the phase of the carrier (millimetres, but up to an unknown whole
-number of wavelengths, 19\,cm for the main frequency of GPS). Both contain the
-error of the receiver's own clock, one more unknown. Real-time kinematic
-positioning
-(RTK) uses a \emph{base station} at a known position, nearby or through
-an NTRIP correction service. Most errors (satellite clocks and orbits,
-the ionosphere and troposphere) are nearly the same at the base and at the
-rover, and differencing the two receivers' measurements cancels them; a second
-difference, between two satellites, cancels the clocks of the two receivers.
-What remains grows with the distance to the base, by about 1\,mm per kilometre.
-Once the integer numbers of wavelengths are resolved, the solution is
-\emph{fixed} and its error is about a centimetre horizontally and up to twice
-that vertically. If they cannot be resolved, the solution is
-\emph{float}, with errors of decimetres that wander slowly. And the resolution
-can fail without notice: with a wrong integer the receiver announces a fixed
-solution that is off by decimetres or more. RTK gives the position relative to
-the base; an error in the coordinates of the base shifts every fix by the same
-amount.
+\subsection*{From the signals to a position}
+
+A GNSS receiver measures its distance to each satellite in view in two ways.
+The \emph{code}, a known pattern carried by the signal, gives the travel time,
+with metres of accuracy: light covers 30\,cm in a nanosecond. The \emph{phase}
+of the carrier, the wave itself, can be read to about a hundredth of a
+wavelength. The wavelength is 19\,cm for the main frequency of GPS, so this is a
+matter of millimetres. But one period of a wave looks like the next one: the
+phase gives the distance up to an unknown whole number of wavelengths, the
+\emph{integer ambiguity}.
+
+Both measurements contain errors that are much larger than a centimetre: those
+of the clock of the receiver, of the clock and the orbit of the satellite, and
+the delays in the ionosphere and the troposphere. Real-time kinematic
+positioning (RTK) removes them with a second receiver, the \emph{base station},
+at a known position. It stands in the garden, or it belongs to a network that
+sends its measurements over the internet (an \emph{NTRIP} service, after the
+name of the protocol). Let the receiver on the
+mower, the \emph{rover}, measure $m^s=d^s+c+e^s$ for the satellite $s$: the true
+distance $d^s$, the error $c$ of its own clock (in metres, the same for all
+satellites), and the errors $e^s$ of the satellite and the atmosphere. The base
+measures $m_0^s=d_0^s+c_0+e^s$, with nearly the same $e^s$, because it sees the
+same satellite through nearly the same air. The difference $m^s-m_0^s$ is free
+of $e^s$, and a second difference, between two satellites $s$ and $t$, is also
+free of the clocks:
+\begin{equation}\label{eq:doublediff}
+(m^s-m_0^s)-(m^t-m_0^t)=(d^s-d_0^s)-(d^t-d_0^t).
+\end{equation}
+The right-hand side depends only on the place of the rover relative to the
+base. What remains of the errors grows with the distance to the base, by about
+1\,mm per kilometre. For the phase, the left-hand side is known up to a whole
+number of wavelengths. How can this number be found?
+
+\begin{example}{The whole number of wavelengths}{carrier}
+The rover is somewhere on a line through the base, $x$ metres ahead of it.
+Satellite~1 is on the horizon, straight ahead; satellite~2 is higher, and the
+unit vector towards it has the component $0.7$ along the line. The satellites
+are so far away that the rover is closer to them than the base by $x$ and by
+$0.7x$. We take the errors of clocks, satellites and atmosphere as
+removed. The code gives $x=1.2$\,m, to about a metre. The phases give, with the
+wavelength $0.19$\,m,
+\[
+x=0.043+0.19\,k,\qquad 0.7\,x=0.068+0.19\,l,
+\]
+with unknown whole numbers $k$ and $l$. Around $1.2$\,m the candidates for $x$
+are, in metres (\cref{fig:carrier}),
+\begin{center}
+\small
+\begin{tabular}{@{}l*{9}{@{\hspace{7pt}}l}@{}}
+satellite 1, $k=2,\dots,10$: & 0.423 & 0.613 & 0.803 & 0.993 & \textbf{1.183} &
+  1.373 & 1.563 & 1.753 & 1.943\\
+satellite 2, $l=1,\dots,7$: & 0.369 & 0.640 & 0.911 & & \textbf{1.183} & 1.454 &
+  & 1.726 & 1.997
+\end{tabular}
+\end{center}
+Only one place is on both lists, $x=1.183$\,m, with $k=6$ and $l=4$. The next
+best pairs, $0.613$ with $0.640$ and $1.753$ with $1.726$, disagree by $27$\,mm,
+more than phases read to a few millimetres allow. A code good to a metre and
+two phases have given the position to millimetres.
+
+\smallskip
+\emph{A wrong integer.} Now a reflection adds $19$\,mm to the second phase:
+$0.7x=0.087+0.19\,l$. The candidates of satellite~2 move by $0.019/0.7=0.027$\,m
+to the right, among them $1.183$ to $1.210$ and $1.726$ to $1.753$. The two
+lists now agree at $1.753$\,m: the receiver takes $k=9$ and $l=6$, and announces
+a position to millimetres that is off by $57$\,cm.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,x=5.6cm,y=1cm]
+  \fill[black!8] (0.2,-0.75) rectangle (2.2,1.45);
+  \fill[wordsgreen!35] (1.168,-0.75) rectangle (1.198,1.45);
+  \draw[->] (-0.02,-0.75) -- (2.4,-0.75) node[below] {$x$ [m]};
+  \foreach \x in {0,0.5,1,1.5,2} \draw (\x,-0.75) -- (\x,-0.83)
+    node[below] {\x};
+  \draw[black!40] (0,0.85) -- (2.4,0.85) (0,0) -- (2.4,0);
+  \foreach \k in {0,...,12} \draw[very thick,defblue]
+    (0.043+0.19*\k,0.62) -- (0.043+0.19*\k,1.08);
+  \foreach \k in {0,...,8} \draw[very thick,propamber]
+    ({(0.068+0.19*\k)/0.7},-0.23) -- ({(0.068+0.19*\k)/0.7},0.23);
+  \draw[thick,thmred] (1.7395,0.42) ellipse [x radius=0.045,y radius=0.95];
+  \draw[thick,thmred] (0.6265,0.42) ellipse [x radius=0.045,y radius=0.95];
+  \node[defblue,left] at (-0.02,0.85) {satellite 1};
+  \node[propamber,left] at (-0.02,0) {satellite 2};
+  \node[wordsgreen,above] at (1.183,1.45) {both agree};
+  \node[thmred,above] at (1.74,1.45) {$27$\,mm apart};
+  \node[thmred,above] at (0.627,1.45) {$27$\,mm apart};
+\end{tikzpicture}
+\caption{\Cref{ex:carrier}: the places that the phase of each satellite allows
+(blue, amber), in the range that the code leaves (grey). They agree at one place
+(green). At two others (red) they nearly agree: an error of 2\,cm of one phase
+is enough to choose the wrong one.}
+\label{fig:carrier}
+\end{figure}
+
+A real receiver does this in three dimensions, with many more satellites, and
+often with two or three frequencies: false agreements become rarer. It
+announces how the search went.
+\begin{itemize}[nosep]
+\item The integers are found: the solution is \emph{fixed}, and its error is
+  about a centimetre horizontally and up to twice that vertically.
+\item No choice of integers stands out: the receiver keeps real numbers in their
+  place. The solution is \emph{float}, with errors of decimetres that wander
+  slowly.
+\item The search can also fail without notice: with a wrong integer the receiver
+  announces a fixed solution that is off by decimetres or more.
+\end{itemize}
+RTK gives the position relative to the base; an error in the coordinates of the
+base shifts every fix by the same amount.
+
+\subsection*{Under the trees and near the house}
 
 Two things break RTK in a garden. Trees attenuate and scatter the
 signals, so the receiver tracks fewer satellites and often loses the fix under
 a canopy. Walls and roofs reflect the signals (\emph{multipath}). A reflected
 path is longer than the direct one: it falsifies the code by metres and
-the phase by centimetres, which also spoils the search for the integers. The
+the phase by centimetres, which also spoils the search for the integers, as in
+\cref{ex:carrier}. The
 position can then be off by metres while the receiver still reports a small
-uncertainty. The
-simulated receiver in \code{fusion.RTKReceiver} reproduces both. Under
-the canopy of the young tree in the lawn (2.5\,m around its trunk) and
-near the house, it delivers float solutions and, with probability 15\,\% at
-each epoch, multipath outliers of 1 to 3\,m. The error of a float solution is
-mainly a random walk in each coordinate, of standard deviation $8\sqrt t$\,cm
-after $t$ seconds in the zone. On our drive this makes \cnum{ch14floatrms}\,cm
-RMS in a horizontal coordinate. The receiver reports 10\,cm there from the
-first second to the last, and 20\,cm for the height. The size is thus not far
-from the truth; what the report hides is that the errors of successive epochs
-are nearly the same. Elsewhere the receiver delivers fixes with independent
-errors of 1.5\,cm in each horizontal coordinate and 3\,cm in height.
+uncertainty.
+
+The simulated receiver in \code{fusion.RTKReceiver} reproduces both. In the open
+it delivers fixes with independent errors of 1.5\,cm in each horizontal
+coordinate and 3\,cm in height. There are two degraded zones, the canopy of the
+young tree in the lawn (2.5\,m around its trunk) and the surroundings of the
+house. There it delivers float solutions and, with probability 15\,\% at each
+epoch (each time at which it computes a position), multipath outliers of 1 to
+3\,m.
+
+The error of a float solution is mainly a random walk in each coordinate, of
+standard deviation $8\sqrt t$\,cm after $t$ seconds in the zone. On our drive
+this makes \cnum{ch14floatrms}\,cm RMS in a horizontal coordinate. The receiver
+reports 10\,cm there from the first second to the last, and 20\,cm for the
+height. The size is thus not far from the truth; what the report hides is that
+the errors of successive epochs are nearly the same. The mean of 16 independent
+errors is four times smaller than one of them. The mean of the 16 float
+solutions of four seconds is hardly better than one of them.
 
 \subsection*{Coordinates}
 
-A receiver reports latitude, longitude and height on the WGS84
-ellipsoid. The mower needs metres in a local frame. The natural choice
-is an east--north--up (ENU) frame at a reference point near the garden:
-its $z$ axis is the local vertical, which is the direction of gravity
-up to the deflection of the vertical (a few arcseconds in most places, up to
-about an arcminute in high mountains), so it can be
-identified with the world frame of the VIO.
+A receiver reports latitude, longitude and height above an ellipsoid, WGS84,
+that approximates the Earth. The mower needs metres in a local frame. The
+natural choice is an east--north--up (ENU) frame at a reference point near the
+garden. Its $z$ axis is the normal of the ellipsoid. This is the direction of
+gravity up to the deflection of the vertical (a few arcseconds in most places,
+up to about an arcminute in high mountains), so the ENU frame can take the place
+of the world frame of the VIO. The passage from one to the other goes through a
+third frame, fixed to the Earth, with its origin at the centre of the ellipsoid
+and its $z$ axis through the north pole (\cref{fig:ecef}).
 
-\begin{proposition}{Geodetic, ECEF and ENU coordinates}{enu}
+\begin{figure}[ht]
+\noindent
+% orthographic view from the azimuth 20 deg and the elevation 25 deg
+\begin{tikzpicture}[>=Stealth,font=\small,
+  x={(-0.684cm,-0.794cm)},y={(1.879cm,-0.289cm)},z={(0cm,1.813cm)}]
+  \shade[ball color=defblue!12,opacity=0.35] (0,0,0) circle [radius=2cm];
+  \draw[black!50] (0,0,0) circle [radius=2cm];
+  \draw[black!60] plot[domain=-70:110,samples=60,variable=\a]
+    ({cos(\a)},{sin(\a)},0);
+  \draw[black!40,densely dashed] plot[domain=110:290,samples=60,variable=\a]
+    ({cos(\a)},{sin(\a)},0);
+  \draw[black!60] plot[domain=-25:90,samples=60,variable=\a]
+    ({cos(\a)},0,{sin(\a)});
+  \draw[black!60] plot[domain=0:90,samples=60,variable=\a]
+    ({cos(\a)*cos(50)},{cos(\a)*sin(50)},{sin(\a)});
+  \draw[->,thick] (0,0,0) -- (1.6,0,0) node[left] {$x$};
+  \draw[->,thick] (0,0,0) -- (0,1.35,0) node[right] {$y$};
+  \draw[->,thick] (0,0,0) -- (0,0,1.4) node[above] {$z$, north pole};
+  \draw[densely dashed] (0,0,0) -- (0.4545,0.5417,0.7071);
+  \draw[densely dashed] (0,0,0) -- (0.6428,0.766,0);
+  \draw[thmred] plot[domain=0:50,samples=30,variable=\a]
+    ({0.55*cos(\a)},{0.55*sin(\a)},0);
+  \node[thmred] at (0.68,0.32,0) {$\lambda$};
+  \draw[thmred] plot[domain=0:45,samples=30,variable=\a]
+    ({0.6*cos(\a)*cos(50)},{0.6*cos(\a)*sin(50)},{0.6*sin(\a)});
+  \node[thmred] at (0.46,0.55,0.29) {$\varphi$};
+  \begin{scope}[shift={(0.4545,0.5417,0.7071)},very thick,propamber]
+    \draw[->] (0,0,0) -- (-0.5745,0.4821,0) node[right] {east};
+    \draw[->] (0,0,0) -- (-0.3182,-0.3792,0.495) node[right] {north};
+    \draw[->] (0,0,0) -- (0.4545,0.5417,0.7071) node[right] {up};
+    \fill[black] (0,0,0) circle [radius=1.6pt];
+  \end{scope}
+\end{tikzpicture}\hfill
+% meridian section, flattening exaggerated: kappa = 0.7, latitude 45 deg
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.25]
+  \draw[thick] (0,1.61) arc [start angle=90,end angle=-28,x radius=2.3,
+    y radius=1.61];
+  \draw[->] (-0.2,0) -- (3.1,0) node[below] {$\rho$};
+  \draw[->] (0,-1.25) -- (0,2.1) node[right] {$z$};
+  \draw[thick,defblue] (0,-0.9606) -- (1.884,0.9234);
+  \draw[densely dashed,black!60] (0,0) -- (1.884,0.9234);
+  \draw[->,very thick,propamber] (1.884,0.9234) -- (2.45,1.49)
+    node[above] {up};
+  \draw[very thick,propamber,->] (1.884,0.9234) -- (1.384,1.4234)
+    node[above] {north};
+  \fill (1.884,0.9234) circle (1.5pt);
+  \draw[thmred] (1.36,0) arc (0:45:0.4);
+  \node[thmred] at (1.55,0.2) {$\varphi$};
+  \node[defblue,below right] at (0.42,-0.46) {$N$};
+  \draw[decorate,decoration={brace,amplitude=3pt,mirror},defblue]
+    (0.05,-0.99) -- (1.934,0.8934);
+  \node[below] at (2.4,-0.02) {$a$};
+  \node[left] at (0,1.55) {$\kappa a$};
+\end{tikzpicture}
+\caption{Left: the Earth-fixed axes (black), the longitude $\lambda$ and the
+latitude $\varphi$ of a point, and the axes of the ENU frame there (amber).
+Right: the meridian of the point, with the flattening of the Earth greatly
+exaggerated. The up axis is the normal of the ellipse (blue), and $\varphi$ is
+the angle of this normal with the equator; the normal does not pass through the
+centre (dashed). $N$ is the length of the normal from the polar axis to the
+ellipse.}
+\label{fig:ecef}
+\end{figure}
+
+\begin{proposition}[unbreakable]{Geodetic, ECEF and ENU
+  coordinates}{enu}
 A point of latitude $\varphi$, longitude $\lambda$ and ellipsoidal height
 $h$ has Earth-centred, Earth-fixed (ECEF) coordinates
 \begin{equation}\label{eq:ecef}
@@ -290,6 +618,8 @@ written in ECEF coordinates.
 \end{proposition}
 
 \begin{proof}
+We place the point on the ellipse of its meridian, find the latitude from the
+normal there, then add the height and the longitude (\cref{fig:ecef}).
 Write $\kappa=\sqrt{1-e^2}$, so that the semi-minor axis of the
 ellipsoid is $\kappa a$. In the meridian plane of the point, with
 coordinates $\rho$ (distance from the axis) and $z$, the ellipsoid is
@@ -318,6 +648,33 @@ normalised, the direction of increasing longitude; and $\vect{e}_N=
 \vect{e}_U\times\vect{e}_E$ completes a right-handed orthonormal basis.
 \end{proof}
 
+\begin{example}{A point three metres away}{enuhand}
+Let the reference be at $\varphi_0=45^\circ$, $\lambda_0=0$ and $h_0=100$\,m,
+and let the receiver report $45.00002^\circ$, $0.00003^\circ$ and $100.5$\,m.
+The ellipsoid WGS84 has $a=6\,378\,137$\,m and $e^2=0.00669438$, so
+$N=6\,388\,838.3$\,m at the latitude $45^\circ$. Formula \eqref{eq:ecef} gives,
+in metres,
+\[
+\vect{x}_0=\begin{pmatrix}4\,517\,661.5895\\0\\4\,487\,419.1195\end{pmatrix},
+\quad\vect{x}=\begin{pmatrix}4\,517\,660.3714\\2.3654\\4\,487\,421.0448
+\end{pmatrix},\quad\vect{x}-\vect{x}_0=\begin{pmatrix}-1.218\\2.365\\1.925
+\end{pmatrix}.
+\]
+With $\lambda_0=0$ and $\sin\varphi_0=\cos\varphi_0=0.7071$ the unit vectors are
+$\vect{e}_E=(0,1,0)$, $\vect{e}_N=(-0.7071,0,0.7071)$ and $\vect{e}_U=(0.7071,0,
+0.7071)$; the ENU coordinates are
+\[
+\text{east }2.365,\qquad\text{north }0.7071\,(1.218+1.925)=2.222,\qquad
+\text{up }0.7071\,(-1.218+1.925)=0.500 .
+\]
+
+\emph{A rule for small distances.} A degree of latitude is about $111$\,km, a
+degree of longitude about $111\cos\varphi_0$\,km, here $79$\,km. Here
+$0.00002\times111\,000=2.2$\,m to the north and $0.00003\times79\,000=2.4$\,m to
+the east. A receiver that prints seven decimals of a degree rounds the position
+to about a centimetre, as much as the error of RTK itself.
+\end{example}
+
 The inverse, from ECEF to latitude and height, has no simple closed
 form. The function \code{fusion.ecef\_to\_geodetic} iterates on the
 latitude, and converges to well below a millimetre in a few steps. Over a
@@ -327,10 +684,61 @@ and 0.8\,mm at 100\,m (but 8\,cm at 1\,km).
 
 \subsection*{The GNSS factor}
 
-The antenna is not at the body origin. On a mower it sits on a mast,
+The receiver measures the position of its antenna, the state holds the position
+of the body origin. The two are not at the same place. On a mower the antenna
+sits on a mast,
 here 1.4\,m above the body origin and 0.4\,m behind it: $\vect{t}_{\mathrm{ant}}
 =(-0.4,0,1.4)$\,m in the body frame (the \emph{lever arm}), and the position of
-the antenna is $\p+R\,\vect{t}_{\mathrm{ant}}$.
+the antenna is $\p+R\,\vect{t}_{\mathrm{ant}}$ (\cref{fig:antenna}).
+
+\begin{figure}[ht]
+\newcommand{\sidemower}{\draw[thick,fill=black!10] (-0.75,0.18) rectangle
+    (0.85,0.55);
+  \draw[thick,fill=white] (0,0.18) circle (0.18);
+  \draw[thick] (-0.4,0.55) -- (-0.4,1.4);
+  \fill[thmred] (-0.4,1.4) circle (0.06);
+  \fill (0,0) circle (0.05);}
+\newcommand{\topmower}{\draw[thick,fill=black!10] (-0.6,-0.32) -- (0.5,-0.32) --
+    (0.8,0) -- (0.5,0.32) -- (-0.6,0.32) -- cycle;
+  \draw[thmred,thick] (0,0) -- (-0.4,0);
+  \fill[thmred] (-0.4,0) circle (0.06); \fill (0,0) circle (0.05);}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.45]
+  \draw[lawngreen,very thick] (-1.5,0) -- (1.2,0);
+  \sidemower
+  \draw[<->] (-1.05,0) -- node[left] {$1.4$\,m} (-1.05,1.4);
+  \draw[densely dotted] (-1.1,1.4) -- (-0.4,1.4);
+  \draw[<->] (-0.4,-0.17) -- node[below] {$0.4$\,m} (0,-0.17);
+  \node[right] at (0.02,-0.17) {origin};
+  \node[thmred,above] at (-0.4,1.45) {antenna};
+  \draw[->] (0.85,0.36) -- (1.3,0.36) node[above] {$x$};
+  \begin{scope}[xshift=3.1cm]
+    \draw[lawngreen,very thick,rotate=-10] (-1.1,0) -- (1.2,0);
+    \draw[black!50,densely dashed] (-0.4,0) -- (-0.4,1.55);
+    \begin{scope}[rotate=-10]\sidemower\end{scope}
+    \draw[<->,propamber,thick] (-0.4,1.62) -- (-0.151,1.62);
+    \node[propamber,above] at (-0.2,1.62) {$1.4\sin10^\circ$};
+  \end{scope}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.45]
+  \draw[densely dashed,black!50] (-1.2,0) -- (1.6,0) arc (-90:90:0.55)
+    -- (-1.2,1.1);
+  \begin{scope}[xshift=0.4cm]\topmower\end{scope}
+  \begin{scope}[xshift=0.4cm,yshift=1.1*1.45cm/1.45,rotate=180]\topmower
+  \end{scope}
+  \draw[black!50,densely dotted] (0.4,-0.6) -- (0.4,1.62);
+  \draw[<->] (0,-0.45) -- node[below] {$0.4$} (0.4,-0.45);
+  \draw[<->] (0.4,1.53) -- node[above] {$0.4$} (0.8,1.53);
+  \draw[->] (-1.1,0.12) -- (-0.7,0.12); \draw[->] (-0.7,1.22) -- (-1.1,1.22);
+\end{tikzpicture}
+\caption{The lever arm from the body origin (black point) to the antenna (red).
+Left: from the side, the mower level and pitched forward by $10^\circ$ (steeper
+than most lawns): the pitch moves the antenna forward by
+$1.4\sin10^\circ=0.24$\,m (amber). Right: from above, on two neighbouring rows:
+the antenna is always $0.4$\,m \emph{behind} the origin, so the shift changes
+sides in the world.}
+\label{fig:antenna}
+\end{figure}
 
 \begin{proposition}{The GNSS factor}{gnssfactor}
 An RTK position $\z$ (ENU) with covariance $\Sigma_z$ gives the factor
@@ -358,17 +766,38 @@ Earth, so that a lawn boundary surveyed once stays valid from one
 session to the next, as long as the coordinates of the base do not change.
 
 The factor takes the position that the receiver has computed. This is a
-\emph{loose} coupling: simple, but without at least four satellites there is no
-position, and errors that wander slowly are treated as independent from one fix
-to the next, which they are not. A \emph{tight} coupling puts the distance to
-each satellite into the window as a factor of its own (GVINS, in the further
-reading).
+\emph{loose} coupling: simple, but without at least four satellites (three
+coordinates and the clock are unknown) there is no position, and errors that
+wander slowly are treated as independent from one fix to the next, which they
+are not. A \emph{tight} coupling puts the distance to each satellite into the
+window as a factor of its own (GVINS, in the further reading).
 
 The lever arm matters. Its horizontal part rotates with the heading: between the
 two directions of a row the antenna changes sides, by $0.8$\,m. Its vertical
 part turns every tilt of the mower into a horizontal displacement of the
-antenna, $1.4$\,m$\times\sin1^\circ=2.4$\,cm for one degree. The results below
-show what leaving it out costs.
+antenna, $1.4$\,m$\times\sin1^\circ=2.4$\,cm for one degree.
+
+\begin{example}{One fix, with and without the lever arm}{gnsshand}
+The mower drives back along a row, towards $-x$: $R=R_z(180^\circ)$, and its
+state says $\p=(5,\,2,\,0)$\,m. The antenna should be at
+$\p+R\,\vect{t}_{\mathrm{ant}} =(5+0.4,\,2,\,1.4)=(5.40,\,2.00,\,1.40)$. The fix
+is $\z=(5.43,\,1.99,\,1.38)$, with standard deviations of $1.5$, $1.5$ and
+$3$\,cm:
+\[
+\vect{r}=\Bigl(\frac{-0.03}{0.015},\,\frac{0.01}{0.015},\,\frac{0.02}{0.03}
+\Bigr)=(-2,\,0.67,\,0.67),\qquad\norm{\vect{r}}^2=4.9 ,
+\]
+an ordinary value for three standard normal errors, whose squares have the mean
+sum $3$. Without the lever arm, the factor compares $\p$ itself with the fix:
+\[
+\vect{r}=\Bigl(\frac{-0.43}{0.015},\,\frac{0.01}{0.015},\,\frac{-1.38}{0.03}
+\Bigr)=(-28.7,\,0.67,\,-46),\qquad\norm{\vect{r}}^2=2938 .
+\]
+Least squares would move the mower to the place of the antenna. A Cauchy kernel
+with $k=2$ gives the first residual the weight $1/(1+4.9/4)=0.45$, and the
+second one $1/(1+2938/4)=0.0014$: a good fix is treated as an outlier. We shall
+meet both effects in \cref{sec:gnssresults}.
+\end{example}
 
 Time matters as much. A fix belongs to the instant of its measurement, and it
 arrives later, after the computation and the radio link. At 1\,m/s a delay of
@@ -388,11 +817,16 @@ between the two frames must itself be a state). By
 \cref{thm:vionull}, the transformation needed is a rotation about the
 vertical and a translation, four degrees of freedom. Moving the whole
 window by such a transformation leaves its cost unchanged, prior
-included, if the point at which the prior is linearised and its information
-matrix are moved too (\code{SlidingWindowVIO.transform}; the test suite checks
-it).
+included, if the point at which the prior is linearised is moved too, and if the
+blocks of its information matrix that belong to the velocities, which are
+written in the axes of the world, are turned (\code{SlidingWindowVIO.transform};
+the test suite checks it).
 
-\begin{proposition}{4-DoF alignment}{align4}
+Which rotation and which translation? While the window is still in its own
+frame, the VIO says where the antenna was at each fix, and the fix says where
+this is in ENU. The two lists of points must be brought onto each other.
+
+\begin{proposition}[unbreakable]{4-DoF alignment}{align4}
 With the notation of \cref{prop:umeyama}, let $\vect{a}_i$ be points in
 one frame and $\vect{a}^\ast_i$ the same points in another, $i=1,\dots,
 n$, with centroids $\bar{\vect{a}}$ and $\bar{\vect{a}}^\ast$ and centred
@@ -440,9 +874,37 @@ When does the alignment fail? If all the points have the same horizontal
 position, the horizontal parts of the $\vect{\alpha}_i$ are zero and so are $C$
 and $S$: one fix, or a mower at rest, gives no heading. Points on a horizontal
 line are enough, whereas in \cref{prop:umeyama} they leave a turn about the line
-free: here the vertical is already known. And how accurate is it?
+free: here the vertical is already known.
 
-\begin{proposition}{Accuracy of the alignment}{aligncov}
+\begin{example}[unbreakable]{Three fixes}{alignthree}
+Three times the VIO says where the antenna is, and three fixes say where it is
+in ENU (horizontal coordinates, in metres):
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+& 1 & 2 & 3 & centroid\\
+VIO, $\vect{a}_i$ & $(0,0)$ & $(3,0)$ & $(3,3)$ & $(2,1)$\\
+fixes, $\vect{a}^\ast_i$ & $(10.01,5.00)$ & $(9.98,8.01)$ & $(7.01,7.99)$ &
+  $(9,7)$\\
+centred, $\vect{\alpha}_i$ & $(-2,-1)$ & $(1,-1)$ & $(1,2)$\\
+centred, $\vect{\alpha}^\ast_i$ & $(1.01,-2.00)$ & $(0.98,1.01)$ &
+  $(-1.99,0.99)$
+\end{tabular}
+\end{center}
+The sums, term by term, are
+\begin{align*}
+C&=(-2.02+2.00)+(0.98-1.01)+(-1.99+1.98)=-0.06,\\
+S&=(4.00+1.01)+(1.01+0.98)+(0.99+3.98)=11.97 ,
+\end{align*}
+and $\psi=\operatorname{atan2}(11.97,\,-0.06)=\frac\pi2+0.0050$\,rad, or
+$90.29^\circ$. The rotation turns the centroid $(2,1)$ into $(-1.010,\,1.995)$,
+so $\vect{t}=(9,7)-(-1.010,\,1.995)=(10.010,\,5.005)$. The fixes were made from
+a rotation by $90^\circ$ and $\vect{t}=(10,5)$, with errors of 1 or 2\,cm. The
+alignment is off by $0.29^\circ$.
+\end{example}
+
+Is $0.29^\circ$ a lot or a little for such fixes?
+
+\begin{proposition}[unbreakable]{Accuracy of the alignment}{aligncov}
 In \cref{prop:align4}, let $\vect{a}^\ast_i=R_z(\psi_0)\vect{a}_i+\vect{t}_0+
 \vect{n}_i$, with exact $\vect{a}_i$ and independent errors $\vect{n}_i$ of mean
 zero and covariance $\diag(\sigma^2,\sigma^2,\sigma_z^2)$, and suppose
@@ -464,7 +926,8 @@ and is uncorrelated with the error of $\bar{\vect{a}}^\ast$.
 \bar{\vect{a}}^\ast$, and the error of $\bar{\vect{a}}^\ast$ is the mean
 $\bar{\vect{n}}$ of $n$ independent errors.
 
-\emph{Heading.} Put $\vect{\beta}_i=R_z(\psi_0)\vect{\alpha}_i$. Replacing the
+\emph{Heading.} Put $\vect{\beta}_i=R_z(\psi_0)\vect{\alpha}_i$. Since
+$R_z(\psi)\vect{a}_i=R_z(\psi-\psi_0)\,R_z(\psi_0)\vect{a}_i$, replacing the
 points $\vect{a}_i$ by $R_z(\psi_0)\vect{a}_i$ replaces the solution $\psi$ by
 $\psi-\psi_0$, and $\vect{\alpha}^\ast_i=\vect{\beta}_i+\vect{n}_i-
 \bar{\vect{n}}$. \Cref{prop:align4} for the points $R_z(\psi_0)\vect{a}_i$ gives
@@ -474,20 +937,55 @@ S=\sum_i(\beta_{ix}n_{iy}-\beta_{iy}n_{ix}),\qquad
 C=A+\sum_i(\beta_{ix}n_{ix}+\beta_{iy}n_{iy}),
 \]
 where $\bar{\vect{n}}$ has disappeared because $\sum_i\vect{\beta}_i=\vect{0}$,
-and $\sum_i(\beta_{ix}^2+\beta_{iy}^2)=A$ because a rotation keeps the norm. To
-first order $\psi-\psi_0\approx S/A$. The errors are independent, so $S$ has the
-variance $\sum_i(\beta_{ix}^2+\beta_{iy}^2)\sigma^2=A\sigma^2$, and $S/A$ the
-variance $\sigma^2/A$.
+and $\sum_i(\beta_{ix}^2+\beta_{iy}^2)=A$ because a rotation keeps the norm. $S$
+is small, of the first order in the errors, and $C$ is close to $A>0$;
+therefore, to first order, $\psi-\psi_0\approx S/A$. The errors are independent,
+so $S$ has the variance $\sum_i(\beta_{ix}^2+\beta_{iy}^2)\sigma^2=A\sigma^2$,
+and $S/A$ the variance $\sigma^2/A$.
 
 \emph{Correlation.} $\E[S\,\bar n_x]=-\frac{\sigma^2}n\sum_i\beta_{iy}=0$ and
 $\E[S\,\bar n_y]=\frac{\sigma^2}n\sum_i\beta_{ix}=0$; the vertical errors do not
 enter $S$.
 \end{proof}
 
+In \cref{ex:alignthree}, $A=(4+1)+(1+1)+(1+4)=12$\,m$^2$. Fixes with
+$\sigma=1.5$\,cm give $\sigma_\psi=0.015/\sqrt{12}=0.0043$\,rad, or
+$0.25^\circ$: the error of $0.29^\circ$ is ordinary.
+
 A place at the horizontal distance $d$ from the centroid of the fixes is
-therefore misplaced by about $d\,\sigma_\psi$ across the line that joins the
-two: what counts is how far apart the fixes are, not only how many they are. On
-a straight drive the sum $A$ is easy to compute, and the alignment amounts to
+misplaced by about $d\,\sigma_\psi$ across the line that joins the
+two (\cref{fig:alignfan}). In the example this is $4.3$\,cm at 10\,m, whereas
+the centroid itself is known to $1.5/\sqrt3=0.9$\,cm. What counts is how far
+apart the fixes are, not only how many they are.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,x=0.95cm,y=0.95cm]
+  \fill[propamber!18] (9,7) -- (-1,7.866) -- (-1,6.134) -- cycle;
+  \draw[propamber,densely dashed] (9,7) -- (-1,7.866) (9,7) -- (-1,6.134);
+  \draw[thick] (10,5) -- (10,8) -- (7,8);
+  \foreach \p in {(10,5),(10,8),(7,8)} \fill[defblue] \p circle (2.2pt);
+  \draw[black!60] (9,7) -- (-1,7);
+  \fill[thmred] (9,7) circle (2.2pt);
+  \draw[thmred,thick] (9,7) circle [radius=0.173];
+  \node[thmred,below] at (8.9,6.78) {centroid};
+  \node[defblue,right] at (10.05,5.9) {fixes};
+  \fill (4,7) circle (1.6pt); \fill (-1,7) circle (1.6pt);
+  \draw[thick,defblue] (4,7) ellipse [x radius=0.173,y radius=0.466];
+  \draw[thick,defblue] (-1,7) ellipse [x radius=0.173,y radius=0.883];
+  \draw[<->] (9,5.75) -- node[fill=white] {$d=10$\,m} (-1,5.75);
+  \node[above] at (4.1,7.5) {$2.3$\,cm}; \node[right] at (-0.8,7.15)
+    {$4.4$\,cm};
+\end{tikzpicture}
+\caption{The uncertainty that the alignment of \cref{ex:alignthree} leaves at
+the centroid and at 5 and 10\,m from it (one standard deviation, enlarged 20
+times). The error of the translation is the same everywhere (red circle); that
+of the heading grows with the distance (amber). The ellipses combine the two:
+$\sqrt{0.9^2+4.3^2}=4.4$\,cm at 10\,m.}
+\label{fig:alignfan}
+\end{figure}
+
+On a straight drive the sum $A$ is easy to compute, and the alignment amounts to
 fitting the direction of the line through the fixes.
 
 \begin{proposition}[unbreakable]{Heading from a straight drive}{headingline}
@@ -514,8 +1012,10 @@ variance $\sigma^2$; so its variance is
 \]
 For $n$ evenly spaced points on a segment of length $L$, $\sum_i(\ell_i-
 \bar\ell)^2\approx nL^2/12$ when $n$ is large (the variance of the uniform
-distribution on $[0,L]$ is $L^2/12$). The heading of the line is
-$\arctan\hat\beta$, and for small angles $\arctan\hat\beta\approx\hat\beta$.
+distribution on $[0,L]$ is $L^2/12$); therefore the standard deviation of
+$\hat\beta$ is $\sigma/\sqrt{nL^2/12}=\sigma\sqrt{12}/(L\sqrt n)$. The heading
+of the line is $\arctan\hat\beta$, and for small angles
+$\arctan\hat\beta\approx\hat\beta$.
 \end{proof}
 
 \begin{figure}[ht]
@@ -530,8 +1030,9 @@ started in the right frame (grey).}
 \label{fig:align}
 \end{figure}
 
-With fixes at 4\,Hz, 1.5\,cm of noise and 1\,m/s, a 10\,m drive
-determines the heading to $0.05^\circ$. The left of \cref{fig:align}
+With fixes at 4\,Hz and 1\,m/s, a 10\,m drive has $n=40$ fixes. With 1.5\,cm of
+noise it determines the heading to $0.015\sqrt{12}/(10\sqrt{40})=8.2\times
+10^{-4}$\,rad, or $0.05^\circ$. The left of \cref{fig:align}
 compares the prediction with one run: from \cnum{ch14ratiofrom}\,m on, the
 measured error is at most \cnum{ch14ratiomax} times the prediction, and close to
 it after \cnum{ch14figlen}\,m ($\cnum{ch14figerr}^\circ$ against
@@ -555,37 +1056,109 @@ The reason is the prior of the window. In the frame of the VIO, the starting
 point and the heading at the start are known exactly, because they define the
 frame, and the prior contains this. Moved to ENU, it claims that the pose is
 known as exactly there, which is false: the uncertainty of the alignment is
-missing. Let $P$ be the covariance of the states in the prior, $U$ the matrix
-whose four columns are the directions \eqref{eq:vionull} for these states, with
-the rotation about the centroid $\bar{\vect{a}}^\ast$ of the fixes ($\p_k-
-\bar{\vect{a}}^\ast$ in the place of $\p_k$), and
-$\Sigma_a=\diag(\frac{\sigma^2}
-n,\frac{\sigma^2}n,\frac{\sigma_z^2}n,\frac{\sigma^2}A)$ the covariance of the
-alignment (\cref{prop:aligncov}). An error $\vect{\eta}$ of the alignment moves
-the states by $U\vect{\eta}$, to first order. The proposition neglects the
+missing. A fix that disagrees then seems to be a bad fix, not the sign of a
+wrong heading, and only many fixes together turn the window.
+
+\subsection*{The uncertainty of the alignment in the prior}
+
+What must be added to the prior? An error $\vect{\eta}$ of the alignment, a
+small translation and a small turn about the centroid $\bar{\vect{a}}^\ast$ of
+the fixes, moves all the states together: to first order by $U\vect{\eta}$,
+where the four columns of $U$ are the directions \eqref{eq:vionull} for the
+states of the prior, with $\p_k-\bar{\vect{a}}^\ast$ in the place of $\p_k$. By
+\cref{prop:aligncov} the covariance of $\vect{\eta}$ is
+\[
+\Sigma_a=\diag\Bigl(\frac{\sigma^2}n,\,\frac{\sigma^2}n,\,\frac{\sigma_z^2}n,\,
+\frac{\sigma^2}A\Bigr).
+\]
+This proposition neglects the
 errors of the VIO during the alignment; $\vect{\eta}$ then comes from the fixes
-only and is independent of the errors in the prior. The covariances add, and the
-moved prior must have the covariance
+only and is independent of the errors in the prior. Independent errors add their
+covariances. If $P$ is the covariance of the states in the prior, the
+moved prior must have the same mean and the covariance
 \begin{equation}\label{eq:alignprior}
-P+U\Sigma_aU\T ,
+P+U\Sigma_aU\T .
 \end{equation}
-with the same mean. The window keeps its prior in information form, a matrix
-$H=P^{-1}$ and a vector $\vect{g}$ with the mean $-H^{-1}\vect{g}$
-(Chapter~\ref{ch:vio}). In this form the new prior is
+The window keeps its prior in another form, as the information matrix
+$H=P^{-1}$ and a vector $\vect{g}$, with the mean $-H^{-1}\vect{g}$
+(Chapter~\ref{ch:vio}). There the addition of a covariance reads as follows.
+
+\begin{proposition}[unbreakable]{Adding a covariance in information
+  form}{alignform}
+Let $H$ and $\Sigma_a$ be symmetric positive definite matrices, $P=H^{-1}$,
+$\vect{g}$ a vector, and $U$ a matrix with as many rows as $H$ and as many
+columns as $\Sigma_a$. Put
 \begin{equation}\label{eq:aligninfo}
-H'=MH,\qquad\vect{g}'=M\vect{g},\qquad
-M=I-HUW^{-1}U\T,\qquad W=\Sigma_a^{-1}+U\T HU .
+W=\Sigma_a^{-1}+U\T HU,\qquad M=I-HUW^{-1}U\T,\qquad
+H'=MH,\qquad\vect{g}'=M\vect{g}.
 \end{equation}
-Indeed $HP=I$ and $U\T+U\T HU\Sigma_aU\T=W\Sigma_aU\T$ give
+Then $H'$ is the inverse of $P+U\Sigma_aU\T$, and $-H'^{-1}\vect{g}'=
+-H^{-1}\vect{g}$: the mean does not change.
+\end{proposition}
+
+\begin{proof}
+$W$ is the sum of a positive definite and a positive semidefinite matrix, hence
+positive definite and invertible. We multiply $H'$ by $P+U\Sigma_aU\T$ and look
+for $I$. Since $HP=I$,
 \[
 MH\bigl(P+U\Sigma_aU\T\bigr)=M+MHU\Sigma_aU\T
-=I+HU\Sigma_aU\T-HUW^{-1}\bigl(U\T+U\T HU\Sigma_aU\T\bigr)=I ,
+=I-HUW^{-1}U\T+HU\Sigma_aU\T-HUW^{-1}\,U\T HU\Sigma_aU\T .
 \]
-and $H'\x=-\vect{g}'$ is solved by $\x=-H^{-1}\vect{g}$, the old mean. The
-formula \eqref{eq:aligninfo} contains no inverse of $H$, and it is also used
-when $H$ is singular, as a limit of very vague priors. This is the case here:
-the prior says nothing about the velocities and the biases of the later
-keyframes of the window. With this prior (orange curve), the heading
+The second and the last term have the factor $-HUW^{-1}$ in common, and together
+they are $-HUW^{-1}\bigl(U\T+U\T HU\Sigma_aU\T\bigr)$. The bracket is
+$\bigl(\Sigma_a^{-1}+U\T HU\bigr)\Sigma_aU\T=W\Sigma_aU\T$; the two terms are
+therefore $-HU\Sigma_aU\T$ and cancel the third one. What remains is $I$; hence
+$H'$ is the inverse of $P+U\Sigma_aU\T$. In particular $M=H'P$ is invertible,
+and $-H'^{-1}\vect{g}'=-H^{-1}M^{-1}M\vect{g}=-H^{-1}\vect{g}$.
+\end{proof}
+
+\begin{example}{What the added covariance changes}{priorhand}
+The mower drives on a straight row, 4\,m ahead of the centroid of the fixes. We
+follow two numbers of its state: the error $\delta\psi$ of the heading and the
+sideways error $\delta y$. The prior says $\sigma=0.001$\,rad and $1$\,cm,
+without correlation. The heading of the alignment has the standard deviation
+$0.005$\,rad; its error changes $\delta\psi$ by as much, and $\delta y$ by
+$4$\,m times as much. In radians and metres, with
+$\Sigma_a=0.005^2=2.5\times10^{-5}$,
+\[
+P=\begin{pmatrix}10^{-6}&0\\0&10^{-4}\end{pmatrix},\qquad
+U=\begin{pmatrix}1\\4\end{pmatrix},\qquad
+P+U\Sigma_aU\T=\begin{pmatrix}2.6\times10^{-5}&10^{-4}\\
+10^{-4}&5\times10^{-4}\end{pmatrix}.
+\]
+\emph{The same in information form.} $H=\diag(10^6,10^4)$, $HU=(10^6,\,4\times
+10^4)\T$, $U\T HU=1.16\times10^6$ and $W=4\times10^4+1.16\times10^6=1.2\times
+10^6$; so
+\[
+M=I-\frac{HUU\T}W=I-\frac1{120}\begin{pmatrix}100&400\\4&16
+\end{pmatrix}=\begin{pmatrix}\frac16&-\frac{10}3\\[2pt]
+-\frac1{30}&\frac{13}{15}\end{pmatrix},\;
+H'=MH=\frac{10^4}3\begin{pmatrix}50&-10\\-10&2.6\end{pmatrix},
+\]
+whose inverse is the matrix $P+U\Sigma_aU\T$ above.
+
+\smallskip
+\emph{What a fix does.} A fix with $\sigma=1.5$\,cm sees the mower 2\,cm to the
+left of its predicted place, the effect of the wrong alignment: $4\times0.005$.
+In a Kalman filter the correction of each state is its covariance with $\delta
+y$, divided by the variance of $\delta y$ plus that of the fix, times these
+2\,cm.
+\begin{itemize}[nosep]
+\item With $P$ alone the heading is not corrected at all, since its covariance
+  with $\delta y$ is zero, and the position moves by
+  $\frac{1}{1+2.25}\times2=0.6$\,cm.
+\item With the added covariance the heading turns by $\frac{10^{-4}}
+  {(5+2.25)\times10^{-4}}\times0.02=0.0028$\,rad, more than half of the error,
+  and the position moves by $\frac5{5+2.25}\times2=1.4$\,cm.
+\end{itemize}
+\end{example}
+
+The formula \eqref{eq:aligninfo} contains no inverse of $H$, and it makes sense
+when $H$ is only positive semidefinite: it is then the limit of
+the formula for $H+\epsilon I$ as $\epsilon\to0$, that is, of very vague priors.
+This is the case here: the prior says nothing about the velocities and the
+biases of the later keyframes of the window. With this prior (orange curve of
+\cref{fig:align}), the heading
 error is after \cnum{ch14alcovlag}\,s within $0.05^\circ$ of that of the VIO
 started in the right frame. The RMS error from 10\,s on is
 \cnum{ch14alcovrms}\,cm instead of \cnum{ch14alrms}\,cm
@@ -594,6 +1167,7 @@ used for the alignment are not used a second time as factors: they would be
 counted twice.
 
 \section{Results}
+\label{sec:gnssresults}
 
 \begin{figure}[ht]
 \centering
@@ -627,20 +1201,20 @@ The difference between least squares and the Cauchy kernel is small
 here, because the VIO is strong. Suppose that the prior, the images and the IMU
 know a coordinate of the position to 1\,cm. An outlier of 2.3\,m, announced with
 10\,cm, then moves the estimate by the fraction $1^2/(1^2+10^2)$ of its error,
-2.3\,cm. The same outlier moves a VIO that knows its position to 5\,cm only,
-after a blackout under the same tree, by $5^2/(5^2+10^2)=20\,\%$ of 2.3\,m, that
-is 46\,cm.
+2.3\,cm (the gain of a Kalman filter). The same outlier moves a VIO that knows
+its position to 5\,cm only, after a blackout under the same tree, by
+$5^2/(5^2+10^2)=20\,\%$ of 2.3\,m, that is 46\,cm.
 
 The run without the lever arm deserves a closer look, because its error is not
 where one expects it. The factor compares the position of the body with that of
 the antenna, 1.4\,m above it. The Cauchy kernel takes these large residuals for
-outliers and gives the fixes almost no weight, so that the horizontal error
-remains small, \cnum{ch14noleverhor}\,cm RMS. The height is dragged:
-\cnum{ch14noleverheight}\,cm at \cnum{ch14nolevertime}\,s, at the beginning of
-the first turn. With plain least squares the fixes win, and the position is off
-by about the lever arm itself: \cnum{ch14noleverlshor}\,cm RMS horizontally and
-\cnum{ch14noleverlsheight}\,m in height. A robust kernel hides an error of the
-model by discarding the data that reveal it.
+outliers and gives the fixes almost no weight (\cref{ex:gnsshand}), so that the
+horizontal error remains small, \cnum{ch14noleverhor}\,cm RMS. The height is
+dragged: \cnum{ch14noleverheight}\,cm at \cnum{ch14nolevertime}\,s, at the
+beginning of the first turn. With plain least squares the fixes win, and the
+position is off by about the lever arm itself: \cnum{ch14noleverlshor}\,cm RMS
+horizontally and \cnum{ch14noleverlsheight}\,m in height. A robust kernel hides
+an error of the model by discarding the data that reveal it.
 
 Over a 68\,s drive, the VIO alone is already good. The point of the GNSS
 is the long run: a mowing session lasts an hour and covers kilometres,
@@ -648,7 +1222,7 @@ and the VIO's error grows with the distance, whereas the error with GNSS
 stays at the level of the fixes wherever the sky is open. A VIO strong
 enough to bridge the canopy zones is what makes the combination work.
 
-\begin{mower}
+\begin{mower}[unbreakable]
 For the mower, this is where localisation becomes a product.
 \begin{itemize}[nosep]
 \item Mount the antenna high, with a clear view of the sky, and measure
@@ -682,13 +1256,17 @@ Code & Formula\\
 \code{fusion.GnssFactor} & \cref{prop:gnssfactor}\\
 \code{fusion.align\_4dof} & \cref{prop:align4}\\
 \code{SlidingWindowVIO.transform} & \cref{thm:vionull}\\
-\code{add\_alignment\_covariance} (in the example) & \cref{prop:aligncov},
-  \eqref{eq:aligninfo}\\
+\code{add\_alignment\_covariance} (in the example) &
+\cref{prop:aligncov,prop:alignform}\\
 \code{fusion.Encoders}, \code{RTKReceiver} & simulated sensors\\
 \bottomrule
 \end{tabular}
 \end{center}
-The tests check the geodetic conversions and the ENU frame, the dead
+\code{python examples/ch14\_fusion.py} draws
+\cref{fig:wheels,fig:align,fig:gnss} and computes the numbers quoted with them:
+it runs the VIO over the whole drive about a dozen times, allow about ten
+minutes. The notebook takes the pieces one by one and then drives the first
+25\,s. The tests check the geodetic conversions and the ENU frame, the dead
 reckoning covariance against Monte Carlo, the Jacobians of the wheel
 and GNSS factors against finite differences, the 4-DoF alignment, and
 that moving the whole window by a rotation about the vertical leaves its

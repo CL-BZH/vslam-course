@@ -40,6 +40,8 @@ Jacobians of the update with respect to the pose and to $(v,\omega)$
 (given in the course, Equation~\bk{eq:odocov}). For constant $v$ and
 $\omega$ the direction of the step and the new heading are exact; its length is
 too large by the fraction $\frac1{24}(\omega\Delta t)^2$, to leading order.
+\esswords{a heading error moves everything that follows, so on a row the
+uncertainty grows faster across the row than along it.}
 \end{essthm}
 
 \begin{essthm}[3]{Heading error of unequal wheels}{eq:wheelyaw}
@@ -120,13 +122,17 @@ with it (green), and of the VIO when the camera is never blind (blue)
 A GNSS receiver measures its distance to each satellite from the travel
 time of the signal (the \emph{code}, metres of accuracy) and from the
 phase of the carrier (millimetres, but up to an unknown whole number of
-wavelengths, 19\,cm for the main frequency of GPS). \emph{Real-time kinematic}
+wavelengths, 19\,cm for the main frequency of GPS: the \emph{integer
+ambiguity}). \emph{Real-time kinematic}
 positioning
 (RTK) differences the measurements with those of a \emph{base station}
 at a known position, which cancels the errors common to both (satellite
 clocks and orbits, ionosphere, troposphere), up to about 1\,mm per kilometre
-between the two. When the integer numbers of
-wavelengths are resolved the solution is \emph{fixed}, with an error of
+between the two; a second difference, between two satellites, cancels the clocks
+of the receivers. Each satellite then allows a set of places one wavelength
+apart, and the right place is on all the sets (course,
+Figure~\bk{fig:carrier}). When the integers are found
+the solution is \emph{fixed}, with an error of
 about a centimetre horizontally and up to twice that vertically; otherwise it
 is \emph{float}, with errors of decimetres that wander slowly. A wrong integer
 gives a solution announced as fixed and off by decimetres or more.
@@ -156,7 +162,8 @@ $\vect{e}_U=(\cos\varphi_0\cos\lambda_0,\cos\varphi_0\sin\lambda_0,
 \sin\varphi_0)$.
 \esswords{the up axis of an ENU frame near the garden is the direction
 of gravity (up to a few arcseconds in most places), so that frame can be
-identified with the world frame of the VIO.}
+identified with the world frame of the VIO. A degree of latitude is about
+111\,km, a degree of longitude about $111\cos\varphi_0$\,km.}
 \end{essthm}
 
 \begin{essthm}[3]{The GNSS factor}{prop:gnssfactor}
@@ -257,9 +264,24 @@ let $A=\sum_i(\alpha_{ix}^2+\alpha_{iy}^2)>0$. To first order the heading has
 the standard deviation $\sigma_\psi\approx\sigma/\sqrt A$; its error is
 uncorrelated with that of the centroid, of covariance
 $\frac1n\diag(\sigma^2,\sigma^2,\sigma_z^2)$. \esswords{what counts is how far
-apart the fixes are. This covariance must be added to the prior of the window
-(Equation~\bk{eq:alignprior}), which knows the pose in the frame of the VIO
-only.}
+apart the fixes are. At the distance $d$ from their centroid a place is
+misplaced by about $d\,\sigma_\psi$. This covariance must be added to the prior
+of the window (Equation~\bk{eq:alignprior}), which knows the pose in the frame
+of the VIO only.}
+\end{essthm}
+
+\begin{essthm}[1]{Adding a covariance in information form}{prop:alignform}
+Let $H$ and $\Sigma_a$ be symmetric positive definite, $\vect{g}$ a vector and
+$U$ a matrix with as many rows as $H$ and as many columns as $\Sigma_a$. The
+Gaussian of information matrix $H$ and mean $-H^{-1}\vect{g}$ keeps its mean and
+its covariance becomes $H^{-1}+U\Sigma_aU\T$ if $H$ and $\vect{g}$ are replaced
+by
+\[
+  H'=MH,\qquad\vect{g}'=M\vect{g},\qquad M=I-HUW^{-1}U\T,\qquad
+  W=\Sigma_a^{-1}+U\T HU .
+\]
+\esswords{for the prior of the window, the columns of $U$ are the four
+unobservable directions and $\Sigma_a$ is the covariance of the alignment.}
 \end{essthm}
 
 \begin{essthm}[2]{Heading from a straight drive}{prop:headingline}
