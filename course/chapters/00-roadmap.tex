@@ -24,10 +24,11 @@ at the level of a first graduate course, some Python, and familiarity with
 Bayesian filtering (the Kalman filter and, ideally, the particle filter).
 Filtering is not re-taught: it is \emph{compared} with the
 smoothing/optimisation view that dominates modern SLAM. For a refresher,
-the companion notebooks at \url{https://github.com/CL-BZH/Bayesian_Filters}
-derive the grid, Kalman, extended and unscented Kalman, and particle
-filters, and compare them on a simulated robot mower: the same setting as
-this course, seen through recursive filtering.
+the companion book and notebooks at
+\url{https://github.com/CL-BZH/Bayesian_Filters} derive the grid, Kalman,
+extended and unscented Kalman, and particle filters, and compare them on a
+simulated robot mower: the same setting as this course, seen through
+recursive filtering.
 
 The calculus used from Chapter~\ref{ch:rigid} on (differentials, the chain
 rule, Taylor's formula, Newton's method, submanifolds and optimisation on
@@ -44,7 +45,8 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
   \begin{enumerate}[label=\arabic*.,leftmargin=2em]
   \item \textbf{The SLAM problem.} Probabilistic formulation, the full joint
     posterior, MAP estimation as nonlinear least squares, factor graphs,
-    filtering versus smoothing, observability and gauge freedom.
+    filtering versus smoothing, gauge freedom (what the measurements
+    cannot determine).
   \item \textbf{Rigid motion and Lie groups.} $\SO3$, $\SE3$, their Lie
     algebras, $\Exp$/$\Log$ in closed form, left and right Jacobians,
     adjoints, uncertainty on manifolds, perturbation calculus.
@@ -65,8 +67,8 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
     of $E$, triangulation (linear and optimal), degenerate configurations
     (pure rotation, planar scenes --- the lawn!).
   \item \textbf{Visual odometry.} Perspective-$n$-Point, motion-only bundle
-    adjustment, keyframes, a complete monocular/stereo VO pipeline, scale
-    drift.
+    adjustment, keyframes, a complete stereo VO pipeline, and how its
+    error grows (drift).
   \end{enumerate}
 \item[Part III --- The back-end]\mbox{}\vspace{-\baselineskip}
   \begin{enumerate}[label=\arabic*.,leftmargin=2em,start=8]
@@ -76,8 +78,8 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
     sliding windows, marginalisation and its consistency issues
     (first-estimate Jacobians), incremental smoothing (iSAM2 ideas).
   \item \textbf{Loop closure and relocalisation.} Bag of visual words,
-    place recognition, $\mathrm{Sim}(3)$ alignment for monocular scale,
-    outlier-robust loop closure.
+    place recognition, outlier-robust loop closure, scale drift of a
+    monocular camera and $\mathrm{Sim}(3)$.
   \item \textbf{Maps for a mower.} Sparse versus dense maps, depth fusion,
     ground-plane extraction, a 2D occupancy/coverage map that plugs into
     the open-source \code{Lawnmower} coverage planners.
@@ -110,29 +112,34 @@ lawn} boxes connect the material to the mower.
 
 \section*{The companion code}
 
-The Python package \code{vslam} grows chapter by chapter. Everything is
-written from scratch with NumPy and SciPy, so that every formula in
-these notes has a line of code you can read. OpenCV is used only to draw
+The Python package \code{vslam} grows chapter by chapter. It is
+written from scratch with NumPy and SciPy, so that the formulas of
+these notes can be read in the code. OpenCV is used only to draw
 and warp the synthetic images, for one comparison with its ORB detector
 in Chapter~\ref{ch:features}, and for a few reference routines of
-Chapters~6 and~7 (a five-point essential-matrix solver, the
-decomposition of a homography, a three-point pose solver). Every analytic
-Jacobian is checked against a numerical one in the test suite. Where
-production systems do things differently, the text points to the
+Chapters~\ref{ch:twoview} and~\ref{ch:vo} (a five-point essential-matrix
+solver, the robust estimation and the decomposition of a homography, a
+three-point pose solver). The test suite checks the analytic Jacobians of the
+group operations, of the cameras and of the factors against numerical ones.
+Where production systems do things differently, the text points to the
 corresponding C++ components (Sophus, g2o, GTSAM, Ceres, ORB-SLAM3,
 VINS-Fusion). No GPU is needed anywhere.
 
-\begin{lstlisting}[language=bash,caption={Repository layout}]
+\begin{lstlisting}[language={},caption={Repository layout}]
 vslam-course/
   course/          LaTeX sources of these notes
   code/vslam/      the Python package (lie.py, camera.py, ...)
   code/tests/      pytest suite, including Jacobian checks
-  code/examples/   one script per practical (they draw the figures)
+  code/examples/   one script per practical (they draw the figures and
+                   compute the numbers quoted in the text)
   code/notebooks/  one Jupyter notebook per chapter
 \end{lstlisting}
 
-Install the package once with \code{cd code \&\& pip install -e .}; every
-example is then run from \code{code/} as
+Install the package once, with OpenCV and pytest:
+\begin{lstlisting}[language=bash]
+cd code && pip install -e ".[vision,dev]"
+\end{lstlisting}
+Every example is then run from \code{code/} as
 \code{python examples/chNN\_name.py}.
 
 \section*{Data}
@@ -141,9 +148,10 @@ Synthetic data comes first: each practical generates its own scene, so
 ground truth is exact and bugs are easy to localise. Every experiment of
 the course is synthetic; the repository contains no loader for real
 data. The natural next step is to run the same code on the standard
-benchmarks: TUM RGB-D (indoor, RGB-D), EuRoC MAV (stereo + IMU, ideal for
-Part~IV; the IMU noise values of Chapter~12 are those distributed with
-it) and KITTI (outdoor stereo driving). For the garden, the Rosario
+benchmarks: TUM RGB-D (indoor, RGB-D), EuRoC MAV (stereo and IMU, recorded
+indoors on a small flying robot: for Chapters~\ref{ch:imu} and~\ref{ch:vio};
+the IMU noise values of Chapter~\ref{ch:imu} are those distributed with it)
+and KITTI (outdoor stereo driving). For the garden, the Rosario
 dataset (stereo, IMU, wheel odometry and RTK-GNSS recorded by a wheeled
 robot in a soybean field) is a public data set close to our case; the
 last step is to record sequences on the mower itself.

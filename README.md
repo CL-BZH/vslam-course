@@ -52,7 +52,8 @@ files are in `course/essentials/`.
 make pdf        # course/main.pdf (needs latexmk + a TeX Live install)
 make essentials # course/essentials.pdf (build course/main.pdf first)
 make test       # runs the pytest suite
-make figures    # reruns the practicals and rewrites course/figures/
+make figures    # reruns the practicals and rewrites course/figures/: the
+                # figures, and the numbers quoted in the text (numbers-chNN.tex)
 make notebooks  # re-executes the notebooks in place
 ```
 
