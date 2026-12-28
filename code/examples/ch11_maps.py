@@ -236,6 +236,10 @@ def main() -> None:
         if key != "gt":
             num.put(key + "diff", np.sqrt(2) * a_err, "{:.1f}")
             num.put(key + "overlap", 1.645 * np.sqrt(2) * a_err, "{:.0f}")
+        # distance to the obstacles for a mower of radius 60 cm
+        if key == "pg":
+            num.put(key + "three", 3 * a_err, "{:.0f}")
+            num.put(key + "margin", 60 + 3 * a_err, "{:.0f}")
         draw(a, cls, f"{name} (RMS {a_err:.1f} cm):\nlawn found "
              f"{100 * s['lawn found']:.0f} %, wrongly mowable "
              f"{s['obstacle -> mowable'] + s['not lawn -> mowable']}")

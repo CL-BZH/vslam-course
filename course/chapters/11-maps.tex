@@ -36,7 +36,8 @@ about the observations has to be redone, and a wrong loop that is later
 rejected leaves no trace.
 
 Richer dense maps exist --- point clouds, voxel grids, truncated signed
-distance fields, 2.5D elevation maps --- and Further reading points to
+distance fields (each voxel stores its distance to the nearest surface),
+elevation maps (one height per cell) --- and Further reading points to
 them. A mower on a lawn needs to know where it can drive, which a 2D
 grid with heights reduced to classes says directly. (The grid says nothing
 of slopes; on hilly ground an elevation map would.)
@@ -72,6 +73,22 @@ $\vect{r}$ does not depend on $\delta$, so $\partial\vect{q}/\partial
 \,\sigma_\delta^2\,(\partial\vect{q}/\partial\delta)\T$.
 \end{proof}
 
+\begin{example}{A ground point at 4\,m}{stereocov}
+The camera looks horizontally from $0.8$\,m above flat ground, with
+$f_xb=55$\,px\,m and $\sigma_\delta=0.3$\,px. The point
+$\vect{q}=(2,\,0.8,\,4)$\,m of the ground, to the right of the axis, has
+$\vect{r}=(0.5,\,0.2,\,1)$ and $\sigma_Z=\frac{16}{55}\cdot0.3=0.087$\,m. Its
+coordinates have the standard deviations $\sigma_Z\vect{r}=(4.4,\,1.7,\,8.7)$
+\,cm, but they do not err independently:
+\[
+\Sigma_q=\sigma_Z^2\,\vect{r}\vect{r}\T=\begin{pmatrix}19.0&7.6&38.1\\
+7.6&3.0&15.2\\38.1&15.2&76.2\end{pmatrix}\text{cm}^2 .
+\]
+The rows are multiples of each other (rank one): if the depth is $8.7$\,cm too
+large, the point is at the same time $4.4$\,cm too far to the right and
+$1.7$\,cm too low.
+\end{example}
+
 What matters for a map of the ground is how this error splits into a
 height error and a horizontal error.
 
@@ -97,15 +114,61 @@ $\sqrt{\norm{\vect{r}}^2-(\vect{n}\T\vect{r})^2}\,|\Delta Z|$.
 Substitute $\sigma_Z$ from \eqref{eq:stereocov}.
 \end{proof}
 
+For the point of \cref{ex:stereocov}, $\sigma_h=\frac{0.8\cdot4}{55}\cdot0.3=
+1.7$\,cm, the second coordinate of $\sigma_Z\vect{r}$, and
+$\sigma_\parallel=8.73\sqrt{1.29-0.04}=9.8$\,cm, the other two together:
+$\sqrt{4.36^2+8.73^2}=9.8$.
+
+{\tcbset{breakable/.style={}}% keep this small box on one page
 \begin{inwords}
 Seen from 80\,cm above, the ground is viewed at a grazing angle: the
 ray to a point 4\,m away descends only $h_c/Z=0.2$ per metre of depth. A
-depth
-error slides the point along that ray, so it moves mostly
-\emph{horizontally}. The height error grows like $Z$ and stays small
-($1.7$\,cm at 4\,m with our rig); the horizontal error grows like $Z^2$
-and is what limits the map.
-\end{inwords}
+depth error slides the point along that ray, so it moves mostly
+\emph{horizontally} (\cref{fig:grounderr}). The height error grows like $Z$ and
+stays small; the horizontal error grows like $Z^2$ and is what limits the map.
+\end{inwords}}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \draw[lawngreen,very thick] (-0.3,0) -- (6.9,0);
+  \draw[thick] (0,0) -- (0,1.4);
+  \fill (0,1.4) circle (0.06) node[above] {camera};
+  \draw[|<->|] (-0.45,0) -- node[left] {$h_c$} (-0.45,1.4);
+  \draw[densely dashed,black!60] (0,1.4) -- (5,0);
+  \fill (5,0) circle (0.05);
+  \draw[|<->|] (0,-0.35) -- node[below] {depth $Z$} (5,-0.35);
+  \draw[->,very thick,thmred] (5,0) -- (6.444,-0.404);
+  \node[thmred,below] at (5.6,-0.32) {$\vect{r}\,\Delta Z$};
+  \draw[->,thick,defblue] (5,0.07) -- (6.444,0.07);
+  \node[defblue,above] at (5.72,0.07) {$\sigma_\parallel$};
+  \draw[->,thick,propamber] (6.52,0) -- (6.52,-0.404);
+  \node[propamber,right] at (6.52,-0.2) {$\sigma_h$};
+  \path (0,-1.2);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,xscale=0.75,yscale=0.1]
+  \draw[->] (0,0) -- (6.6,0) node[right] {$Z$ [m]};
+  \draw[->] (0,0) -- (0,23) node[above] {[cm]};
+  \foreach \x in {1,2,...,6} \draw (\x,0) -- (\x,-0.7)
+    node[below] {\footnotesize\x};
+  \foreach \y in {0,5,10,15,20} \draw (0,\y) -- (-0.1,\y)
+    node[left] {\footnotesize\y};
+  \draw[densely dashed,black!60] (0,10) -- (6.3,10)
+    node[above left] {\footnotesize $c$};
+  \draw[very thick,defblue,domain=1:6,samples=60]
+    plot (\x,{100*0.3/55*\x*\x*sqrt(1-0.64/(\x*\x))});
+  \draw[very thick,propamber,domain=1:6] plot (\x,{100*0.8*0.3/55*\x});
+  \node[defblue,left] at (5.2,17) {$\sigma_\parallel$};
+  \node[propamber,above] at (5.3,2.5) {$\sigma_h$};
+  \draw[densely dotted] (4.32,0) -- (4.32,10);
+\end{tikzpicture}
+\caption{Left (not to scale): a depth error $\Delta Z$ moves a ground point
+along its ray (red): mostly horizontally (blue), little in height (amber).
+Right: the two standard deviations \eqref{eq:grounderr} for $f_xb=55$\,px\,m,
+$\sigma_\delta=0.3$\,px, $h_c=0.8$\,m and $\norm{\vect{r}}=1$. The horizontal
+one reaches the cell size $c=10$\,cm (dashed) near $4.3$\,m (dotted).}
+\label{fig:grounderr}
+\end{figure}
 
 Requiring $\sigma_\parallel\le c$, one grid cell, and taking
 $\norm{\vect{r}}\approx1$ gives a maximum useful range
@@ -124,8 +187,8 @@ ground. The world frame offers one ($z$), but only through the pose:
 the VO's estimate of the gravity direction is off by
 $\cnum{ch11tilt}^\circ$ on average in our run (up to
 $\cnum{ch11tiltmax}^\circ$), which moves a point 4\,m away by
-\cnum{ch11lift}\,cm in height (up to \cnum{ch11liftmax}\,cm). Added to the
-8\,cm of the grass, this can just exceed
+$400\tan(\cnum{ch11tilt}^\circ)\approx\cnum{ch11lift}$\,cm in height (up to
+\cnum{ch11liftmax}\,cm). Added to the 8\,cm of the grass, this can just exceed
 the obstacle threshold of 15\,cm used below; on our flat simulated lawn it
 seldom does, for at most \cnum{ch11voshare}\,\% of the ground points of a
 keyframe. On a real lawn, which slopes and bumps, the
@@ -168,34 +231,75 @@ double (or triple, if all the points coincide), and every plane that contains
 the line fits exactly. The code chooses the sign for which the camera is
 above the plane: $d<0$, since the camera is the origin.
 
+\begin{example}{Four points and a line}{tlsline}
+The same proof holds in the plane, where the unknown is a line. Take the points
+$(-7,-1)$, $(-1,-3)$, $(3,-1)$, $(5,5)$, whose centroid is the origin
+(\cref{fig:tlsline}). Then
+\[
+M=\sum_a\vect{p}_a\vect{p}_a\T=\begin{pmatrix}49+1+9+25&7+3-3+25\\
+7+3-3+25&1+9+1+25\end{pmatrix}=\begin{pmatrix}84&32\\32&36\end{pmatrix},
+\]
+with $\tr M=120$ and $\det M=84\cdot36-32^2=2000$: the eigenvalues are $100$ and
+$\lambda_{\min}=20$. The normal is $\vect{n}=\frac1{\sqrt5}(-1,2)$, since
+$M(-1,2)\T=(-20,40)\T=20\,(-1,2)\T$, and $d=0$: the line has the slope
+$\frac12$. The distances $\vect{n}\T\vect{p}_a$ are $\sqrt5$, $-\sqrt5$,
+$-\sqrt5$, $\sqrt5$, and the sum of their squares is $20$, as announced.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.42]
+  \draw[->,black!50] (-9,0) -- (9,0) node[right] {$X$};
+  \draw[->,black!50] (0,-4.4) -- (0,6) node[above] {$Z$};
+  \draw[very thick,lawngreen] (-8.6,-4.3) -- (9.4,4.7)
+    node[right] {total least squares, slope $0.50$};
+  \draw[thick,densely dashed,propamber] (-8.6,-3.276) -- (9.4,3.581)
+    node[right] {vertical errors only, slope $0.38$};
+  \foreach \x/\y/\u/\v in {-7/-1/-6/-3,-1/-3/-2/-1,3/-1/2/1,5/5/6/3}{
+    \draw[thick,thmred] (\x,\y) -- (\u,\v);
+    \fill (\x,\y) circle (0.16);}
+\end{tikzpicture}
+\caption{The four points of \cref{ex:tlsline}. Green: the line of
+\cref{prop:tlsplane}; it makes the sum of the squared perpendicular distances
+(red) smallest. Dashed amber: the line of ordinary least squares, $Z$ as a
+function of $X$.}
+\label{fig:tlsline}
+\end{figure}
+
 The distance $\vect{n}\T\vect{p}-d$ is measured perpendicular to the
-plane, so all three coordinates are treated alike. Fitting the plane by
-ordinary least squares, $Z$ as a function of $X$ and $Y$ say, would
-treat two coordinates as exact. The total least squares plane is the most
-likely one if the errors of the points are independent, Gaussian, of the
-same size, and the same in all directions. The errors of stereo points are
-not: by \cref{prop:stereocov} they lie along the rays and grow with the
+plane, so all three coordinates are treated alike. Ordinary least squares, $Z$
+as a function of $X$ and $Y$ say, would treat two coordinates as exact and give
+another plane: in the example, the slope $32/84=0.38$ instead of $0.50$. The
+total least squares plane is the most likely one if the errors of the points are
+independent, Gaussian, of the same size, and the same in all directions. The
+errors of stereo points are not: by \cref{prop:stereocov} they lie along the
+rays and grow with the
 depth. Exercise~\ref{ex:11disp} gives the fit that suits them, which is
 linear in the disparity. On our run both are about equally good, because
 the noise of the depths is not the main difficulty, as we now see.
 
-\code{maps.ground\_plane} runs RANSAC on three-point planes, keeps only
-planes within $10^\circ$ and 30\,cm of the plane predicted by the camera
-mount, counts as inliers the points within 5\,cm (and 6\,m), and refits
-on the inliers by \cref{prop:tlsplane}. The fitted plane runs over the
-grass a few centimetres above the soil, which is what we want: heights
-are measured from the surface the mower drives on. Its normal is hardly
-more accurate than the VO's gravity direction: on our run it is off by
-$\cnum{ch11plane}^\circ$ on average. In the \cnum{ch11npure} keyframes where
-at least 98\,\% of the inliers are on the lawn the error is
-$\cnum{ch11planepure}^\circ$. Elsewhere ($\cnum{ch11planeother}^\circ$) the
-band of inliers also takes in points that are not on the lawn: gravel and
+\emph{How the code fits.} \code{maps.ground\_plane} runs RANSAC on planes
+through three points and keeps only planes within $10^\circ$ and 30\,cm of the
+one that the camera mount predicts. The inliers are the points less than 6\,m
+away and within 5\,cm of the plane; the final plane is fitted to them by
+\cref{prop:tlsplane}. This plane runs over the grass, a few centimetres above
+the soil, which is what we want: heights are measured from the surface the mower
+drives on.
+
+\emph{How good the plane is.} Its normal is hardly more accurate than the VO's
+gravity direction: on our run it is off by $\cnum{ch11plane}^\circ$ on average.
+The noise of the depths is not to blame. In the \cnum{ch11npure} keyframes where
+at least 98\,\% of the inliers are on the lawn, the error is only
+$\cnum{ch11planepure}^\circ$. In the other keyframes
+($\cnum{ch11planeother}^\circ$), some inliers are not on the lawn: gravel and
 paving, on average 4\,cm lower than the tops of the grass, and the foot of the
-fence; they tilt the plane. (The band is moreover the same at 1\,m and at 6\,m,
-Exercise~\ref{ex:11thr}.) The advantage of the fitted plane is that it is the
-ground under the mower, on any slope within the $10^\circ$. Each point within
-the maximum range then gets a height $h=\vect{n}\T\vect{q}-d$ and a
-kind (\cref{fig:frame11}):
+fence. They are within the 5\,cm, and they tilt the plane. (The 5\,cm are
+moreover the same at 1\,m and at 6\,m, Exercise~\ref{ex:11thr}.) What the fitted
+plane brings is not a better vertical: it is the ground under the mower, on any
+slope within the $10^\circ$.
+
+\emph{The kinds of points.} Each point within the maximum range then gets the
+height $h=\vect{n}\T\vect{q}-d$ and a kind (\cref{fig:frame11}):
 \begin{itemize}[nosep]
 \item ground if $|h|<15$\,cm (grass blades reach 8\,cm);
 \item obstacle if $15\,\text{cm}\le h\le1.5$\,m;
@@ -227,6 +331,10 @@ points past 4\,m are the fence, seen obliquely.}
 
 \section{Occupancy grids}
 
+A cell is seen by many keyframes, which do not always agree. How sure can we be
+of its class? The answer is a Bayes filter for a state with two values, which a
+change of variable makes a sum.
+
 \begin{definition}{Binary Bayes filter in log-odds}{logodds}
 For a cell with binary state $m\in\{0,1\}$, the \emph{log-odds} of
 $P(m=1\mid\z_{1:t})$ is $l_t=\log\frac{P(m=1\mid\z_{1:t})}
@@ -235,6 +343,19 @@ $l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with $0<P(m=1)<1$, and an
 \emph{inverse sensor model} $P(m=1\mid\z_t)\in(0,1)$ gives the probability
 of the state from the prior and one observation alone.
 \end{definition}
+
+From $l=\log\frac P{1-P}$ one finds $P=1/(1+e^{-l})$. The log-odds are $0$ when
+the two values are equally likely, and change sign when they are exchanged:
+\begin{center}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$P$ & $0.05$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.7$ & $0.8$ & $0.9$ &
+  $0.95$\\
+$l$ & $-2.94$ & $-2.20$ & $-1.39$ & $-0.85$ & $0$ & $0.85$ & $1.39$ & $2.20$ &
+  $2.94$\\
+\bottomrule
+\end{tabular}
+\end{center}
 
 \begin{proposition}{The log-odds update}{logoddsupdate}
 If the cell does not change and the observations are conditionally
@@ -284,8 +405,8 @@ P(m=1\mid\text{hit})=\frac{0.1\cdot0.64}{0.1\cdot0.64+0.9\cdot0.16}=0.31,
 of log-odds $-0.81$. The cell is still probably free, but the hit has added
 $-0.81+2.20=1.39=\log\frac{0.64}{0.16}$. After three hits
 $l=-2.20+3\cdot1.39=1.96$, that is $P=0.88$. If the term $-l_0$ is
-forgotten, $l=-2.20-3\cdot0.81=-4.63$ and $P=0.01$: three hits have
-convinced the filter that the cell is free.
+forgotten, each hit adds $-0.81$: $l=-2.20-3\cdot0.81=-4.63$, $P=0.01$, and
+three hits have convinced the filter that the cell is free.
 \end{example}
 
 We take $l_0=0$, that is $P(m=1)=\frac12$, and the term disappears. Two
@@ -295,8 +416,9 @@ layers are kept per cell: occupancy
 \emph{What is assumed.} Each cell has its own filter, as if the cells were
 independent of each other. They are not. Suppose that all we know is ``there
 is an obstacle in cell $A$ or in cell $B$'', the depth being too uncertain to
-say which. With the prior $\frac12$ for each, three equally likely cases
-remain, and each cell is occupied with probability $\frac23$. The two numbers
+say which. With the prior $\frac12$ for each cell there were four equally likely
+cases; ``both are free'' is excluded and three remain (only $A$, only $B$,
+both), so that each cell is occupied with probability $\frac23$. The two numbers
 no longer say that one of the cells must be occupied: their product gives
 the probability $\frac13\cdot\frac13=\frac19$ to ``both are free'', which is
 impossible. The filter also takes the poses of the keyframes as exact; the
@@ -317,7 +439,7 @@ majority over the ground points. Votes from successive keyframes are
 not independent either, but they are far less dependent than points
 are.
 
-\begin{proposition}{How fast votes settle a cell}{votes}
+\begin{proposition}[unbreakable]{How fast votes settle a cell}{votes}
 Let the votes on a cell be independent, each correct with probability
 $1-\epsilon>\frac12$, and let a vote add $\pm a$ to the log-odds
 ($+a$ if it says $m=1$). If the true state is $m=0$, then after $n$
@@ -363,6 +485,54 @@ A cell is then classified as \emph{obstacle} if $P(m_{\mathrm{occ}}=1)>
 $P(m_{\mathrm{lawn}}=1)>0.8$; \emph{not lawn} if $P(m_{\mathrm{occ}}=1)
 <0.2$ and $P(m_{\mathrm{lawn}}=1)<0.2$; and \emph{unknown} otherwise.
 
+\begin{example}[unbreakable]{The chair that is moved away}{cellvotes}
+A cell starts at $l_0=0$, unknown. A garden chair stands there, and the first
+keyframes vote hit, free, hit, hit, hit, hit. The occupancy log-odds are
+\[
+1.39,\quad1.39-0.85=0.54,\quad1.93,\quad3.31,\quad4.70,\quad
+\min(4.70+1.39,\,6)=6,
+\]
+that is, $P=0.80$, $0.63$, $0.87$, $0.96$, $0.99$, $0.998$. After the first vote
+the cell is an obstacle, after the second one unknown again, and from the third
+one on an obstacle. Then the chair is moved
+away, and every vote is free, $-0.847$. After six of them $l=6-6\cdot0.847=0.92$
+and the cell is still an obstacle; after seven, $0.07$, it is unknown; after
+nine, $-1.63$ and $P=0.16$, it can be mown (\cref{fig:cellvotes}).
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,xscale=0.72,yscale=0.42]
+  \fill[thmred!12] (0,0.85) rectangle (15.6,6.9);
+  \fill[lawngreen!18] (0,-2.7) rectangle (15.6,-1.39);
+  \draw[->] (0,0) -- (16,0) node[right] {votes};
+  \draw[->] (0,-2.8) -- (0,7.3) node[left] {$l$};
+  \foreach \y in {-2,2,4} \draw (0,\y) -- (-0.1,\y)
+    node[left] {\footnotesize$\y$};
+  \draw[densely dashed] (0,6) node[left] {\footnotesize$6$} -- (15.6,6)
+    node[right] {clamp};
+  \draw[thmred] (0,0.85) -- (15.6,0.85) node[right] {$P=0.7$};
+  \draw[lawngreen] (0,-1.39) -- (15.6,-1.39) node[right] {$P=0.2$};
+  \draw[thick,black!70] (0,0) -- (1,1.39) -- (2,0.54) -- (3,1.93) --
+    (4,3.31) -- (5,4.70) -- (6,6) -- (7,5.15) -- (8,4.31) -- (9,3.46) --
+    (10,2.61) -- (11,1.76) -- (12,0.92) -- (13,0.07) -- (14,-0.78) --
+    (15,-1.63);
+  \foreach \x/\y in {1/1.39,3/1.93,4/3.31,5/4.70,6/6}
+    \fill[thmred] (\x,\y) circle[x radius=0.09,y radius=0.154];
+  \foreach \x/\y in {2/0.54,7/5.15,8/4.31,9/3.46,10/2.61,11/1.76,12/0.92,%
+    13/0.07,14/-0.78,15/-1.63}
+    \fill[lawngreen] (\x,\y) circle[x radius=0.09,y radius=0.154];
+  \node[thmred!80!black] at (2,5) {obstacle};
+  \node at (7,-0.7) {unknown};
+  \node[lawngreen!70!black] at (7,-2.05) {free};
+  \draw[<-] (6.1,6.2) -- (7.4,7.2) node[right] {the chair is moved away};
+\end{tikzpicture}
+\caption{The occupancy log-odds of the cell of \cref{ex:cellvotes}, vote by
+vote. Red dots: hits; green dots: free votes. The cell is an obstacle in the red
+band and can be mown in the green one, if the lawn layer agrees.}
+\label{fig:cellvotes}
+\end{figure}
+
 \section{The pose matters}
 
 \begin{figure}[ht]
@@ -390,11 +560,11 @@ good as with the truth: \cnum{ch11pglawn}\,\% of the lawn found, and again no
 cell wrongly mowable.
 
 A correct map is still not enough on its own: the planner must also
-keep a margin around obstacles, and an overlap between the rows. The robot
-occupies a region of the plane, not a point, and its position is not known
-exactly.
+keep a margin around obstacles, and an overlap between the rows
+(\cref{fig:margins}). The robot occupies a region of the plane, not a point,
+and its position is not known exactly.
 
-\begin{proposition}{Margins for an error of position}{margins}
+\begin{proposition}[unbreakable]{Margins for an error of position}{margins}
 The estimated position $\hat{\p}\in\R^2$ of the robot is at most $e$ away
 from its true position $\p$.
 \begin{enumerate}[label=(\roman*),nosep]
@@ -427,10 +597,57 @@ if and only if $s+e_2-\frac w2\le e_1+\frac w2$, that is, $e_2-e_1\le w-s$.
 Since $|e_1|\le e$ and $|e_2|\le e$, the difference is at most $2e$.
 \end{proof}
 
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.25]
+  % obstacle 1.2 x 0.9, r = 0.7, e = 0.35
+  \fill[thmred!12,rounded corners=1.31cm] (-1.05,-1.05) rectangle (2.25,1.95);
+  \fill[thmred!28,rounded corners=0.875cm] (-0.7,-0.7) rectangle (1.9,1.6);
+  \fill[black!75] (0,0) rectangle (1.2,0.9);
+  \node[white] at (0.6,0.45) {$O$};
+  \fill[lawngreen!30,fill opacity=0.7] (2.2,0.35) circle (0.7);
+  \draw[lawngreen,thick] (2.2,0.35) circle (0.7);
+  \draw[densely dashed] (2.5,0.5) circle (0.35);
+  \fill (2.2,0.35) circle (1.4pt) node[left] {$\p$};
+  \fill[defblue] (2.5,0.5) circle (1.4pt) node[right,inner sep=2pt]
+    {$\hat{\p}$};
+  \draw[<->] (0.6,0.9) -- node[right,inner sep=2pt] {$r$} (0.6,1.6);
+  \draw[<->] (0.6,1.6) -- node[right,inner sep=2pt] {$e$} (0.6,1.95);
+  \draw[->] (2.2,0.35) -- node[below right,inner sep=1pt] {$r$}
+    ++(-70:0.7);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small]
+  % w = 1.4, s = 1.05, e1 = -0.1, e2 = 0.15
+  \fill[lawngreen!25] (0,-0.8) rectangle (5.2,0.6);
+  \fill[lawngreen!25] (0,0.5) rectangle (5.2,1.9);
+  \fill[lawngreen!60] (0,0.5) rectangle (5.2,0.6);
+  \draw[densely dashed] (-0.2,0) -- (5.4,0);
+  \draw[densely dashed] (-0.2,1.05) -- (5.4,1.05);
+  \draw[thick,->] (0,-0.1) -- (5.2,-0.1);
+  \draw[thick,<-] (0,1.2) -- (5.2,1.2);
+  \draw[<->] (-0.4,0) -- node[left] {$s$} (-0.4,1.05);
+  \draw[<->] (5.55,-0.8) -- node[right] {$w$} (5.55,0.6);
+  \draw[<->] (5.95,0.5) -- node[right] {$w$} (5.95,1.9);
+  \node at (2.6,-0.45) {first strip};
+  \node at (2.6,1.55) {second strip};
+\end{tikzpicture}
+\caption{\Cref{prop:margins}. Left: the obstacle $O$ (black) grown by the radius
+$r$ of the robot (dark red), then by the error $e$ (light red). The true
+position $\p$ is somewhere in the dashed disc of radius $e$ round the estimate
+$\hat{\p}$; since $\hat{\p}$ is outside the light red region, the robot (green)
+does not touch $O$. Right: two rows planned at the distance $s$ (dashed) and
+driven a little apart (arrows: $e_1<0$ and $e_2>0$). Each cuts a strip of
+width $w$; the strips still overlap (dark green), since $e_2-e_1<w-s$.}
+\label{fig:margins}
+\end{figure}
+
 The set of~(i), the obstacles grown by the shape of the robot, is a
 \emph{Minkowski sum}; the positions outside it are the free part of the
 \emph{configuration space}. Position errors have no strict bound $e$; one
-takes a few standard deviations. For the rows, suppose the sideways errors
+takes a few standard deviations. With three times the \cnum{ch11pgrms}\,cm of
+the pose graph, $e\approx\cnum{ch11pgthree}$\,cm, a mower that fits in a disc of
+radius 60\,cm keeps its centre \cnum{ch11pgmargin}\,cm away from every obstacle
+of the map. For the rows, suppose the sideways errors
 independent and Gaussian, with the standard deviation \cnum{ch11pgrms}\,cm (all
 the error of the pose graph counted as sideways). Then $e_2-e_1$ has the
 standard deviation $\sqrt2\cdot\cnum{ch11pgrms}=\cnum{ch11pgdiff}$\,cm, and an
@@ -493,13 +710,17 @@ map a strip one fine cell wide (10\,cm) of gravel border, or of cells
 never observed in a corner, falls inside them: between \cnum{ch11finemin} and
 \cnum{ch11finemax} of their 100 fine cells are mowable, and they miss the 90\,\%
 rule by one fine cell or more.
-The spanning-tree coverage planner (STC) of the Lawnmower package covers
-all \cnum{ch11cells} in \cnum{ch11steps} moves, with \cnum{ch11revisits}
-revisits (\cref{fig:plan11}). A lawn edge
+The spanning-tree coverage planner (STC) of the Lawnmower package joins blocks
+of $2\times2$ mowable cells by a tree, that is, without closed circuits, and
+drives around this tree: each cell of the blocks is visited once. Short detours
+mow the cells that no block contains. Here all \cnum{ch11cells} cells are
+covered in \cnum{ch11steps} moves, with \cnum{ch11revisits} revisits
+(\cref{fig:plan11}). A lawn edge
 that the conservative planner grid leaves uncut is the job of a second,
 finer pass along the boundary, the way a person mows the edge after the
 rows.
 
+{\tcbset{breakable/.style={}}% keep this small box on one page
 \begin{mower}
 Three consequences for the mower. First, the obstacle threshold of
 15\,cm should come from the machine, not from this chapter: the deck's
@@ -512,7 +733,7 @@ map, with a bumper and an emergency stop below that. Third, the map is
 anchored to keyframes, so a loop closure or the RTK-GNSS correction of
 Chapter~\ref{ch:wheels} improves the map without a new observation, by
 re-fusion.
-\end{mower}
+\end{mower}}
 
 \begin{practice}[\code{vslam/scene.py}, \code{vslam/maps.py},
   \code{examples/ch11\_maps.py}, \code{notebooks/ch11\_maps.ipynb}]
@@ -535,6 +756,10 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+\code{python examples/ch11\_maps.py} draws
+\cref{fig:frame11,fig:maps11,fig:range11,fig:plan11} in a few minutes and prints
+the planner grid as text.
+
 The tests check the TLS plane and its orientation, the stereo point
 covariance against Monte Carlo (and its rank), ray casting against the
 ground, the fence and the sky, the ground plane of a rendered keyframe
@@ -553,7 +778,8 @@ Occupancy grids: H.~Moravec and A.~Elfes (ICRA 1985), A.~Elfes (IEEE
 Computer 1989), and chapter~9 of \emph{Probabilistic Robotics} by
 S.~Thrun, W.~Burgard and D.~Fox. Semi-global matching: H.~Hirschm\"uller
 (IEEE TPAMI 2008). Volumetric maps: OctoMap (A.~Hornung et~al.,
-Autonomous Robots 2013); truncated signed distance fields: KinectFusion
+Autonomous Robots 2013); truncated signed distance fields: B.~Curless and
+M.~Levoy (SIGGRAPH 1996), and with a moving depth camera KinectFusion
 (R.~A.~Newcombe et~al., ISMAR 2011) and Voxblox (H.~Oleynikova et~al.,
 IROS 2017). Elevation maps for rough terrain: P.~Fankhauser et~al.
 (\code{grid\_map} and \code{elevation\_mapping}). Coverage path

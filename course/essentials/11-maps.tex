@@ -201,7 +201,8 @@ mower.
 For a cell with binary state $m\in\{0,1\}$ and observations
 $\z_1,\dots,\z_t$, the \emph{log-odds} of $P(m=1\mid\z_{1:t})$ is
 \[
-  l_t=\log\frac{P(m=1\mid\z_{1:t})}{1-P(m=1\mid\z_{1:t})}.
+  l_t=\log\frac{P(m=1\mid\z_{1:t})}{1-P(m=1\mid\z_{1:t})},
+  \qquad\text{and}\qquad P(m=1\mid\z_{1:t})=\frac1{1+e^{-l_t}} .
 \]
 The prior log-odds is $l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with
 $0<P(m=1)<1$. An \emph{inverse sensor model} $P(m=1\mid\z_t)\in(0,1)$ gives
