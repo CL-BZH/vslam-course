@@ -56,6 +56,29 @@ $(0,0,1)$.}
 \label{fig:frames}
 \end{figure}
 
+\begin{example}{A quarter turn}{quarterturn}
+The body frame $b$ of the mower has $x_b$ forward, $y_b$ to the left and $z_b$
+up. The world frame $w$ is fixed to the lawn, with $z_w$ up. The mower first
+faces along $x_w$, then makes a quarter turn to the left. Now $x_b$ points along
+$y_w$, $y_b$ points along $-x_w$, and $z_b$ is still $z_w$. These three axes,
+written in the coordinates of $w$, are the columns of
+\[
+  R_{wb}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}.
+\]
+A post stands $2$\,m ahead of the mower. The vector from the mower to the post
+is $\vect{v}_b=(2,0,0)$ in the frame of the mower and
+\[
+  \vect{v}_w=R_{wb}\vect{v}_b=2\,(\text{first column})=(0,2,0)
+\]
+in that of the lawn: $2$\,m along $y_w$. The vector has not moved; its
+coordinates have changed.
+\end{example}
+
+The indices show which way a matrix goes. In $\vect{v}_a=R_{ab}\vect{v}_b$ the
+coordinates come in on the right, in the frame $b$, and go out on the left, in
+the frame $a$; the two letters $b$ meet and disappear. The same rule will
+give the products: $R_{ab}R_{bc}=R_{ac}$.
+
 \begin{lemma}{$\SO3$ is a group}{so3group}
 With matrix multiplication, $\SO3$ is a group with neutral element $I$,
 and $R^{-1}=R\T$ for every $R\in\SO3$. Moreover $R_{ab}\in\SO3$,
@@ -76,6 +99,67 @@ $\vect{v}_a=R_{ab}\vect{v}_b=R_{ab}R_{bc}\vect{v}_c$ for every
 $\vect{v}$, so $R_{ac}=R_{ab}R_{bc}$.
 \end{proof}
 
+In \cref{ex:quarterturn}, $R_{bw}=R_{wb}\T$ takes $(0,2,0)$ back to $(2,0,0)$.
+The group is not commutative, and the order of a product has a meaning.
+
+\begin{example}{The order of two turns}{order}
+Let $R_1$ be the quarter turn about the third axis of \cref{ex:quarterturn}, and
+$R_2$ the quarter turn about the first axis, which sends the second axis to the
+third one:
+\[
+  R_1=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\quad
+  R_2=\begin{pmatrix}1&0&0\\0&0&-1\\0&1&0\end{pmatrix},
+\]
+\[
+  R_1R_2=\begin{pmatrix}0&0&1\\1&0&0\\0&1&0\end{pmatrix},\quad
+  R_2R_1=\begin{pmatrix}0&-1&0\\0&0&-1\\1&0&0\end{pmatrix}.
+\]
+\emph{What the order means.} Put $R_1=R_{wa}$ and $R_2=R_{ab}$. The frame $a$ is
+the world frame turned about $z_w$. The columns of $R_{ab}$ are written in the
+frame $a$: the frame $b$ is the frame $a$ turned about $x_a$, its \emph{own}
+first axis, and not about $x_w$. Hence $R_1R_2$ reads from left to right as
+``turn about $z$, then about the new $x$'', and $R_2R_1$ as ``turn about $x$,
+then about the new $z$''. The first columns, $(0,1,0)$ and $(0,0,1)$, show that
+the axis $x$ ends along $y_w$ in one case and along $z_w$ in the other
+(\cref{fig:order}).
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\triad}[5]{% x of the origin, ends of the 3 axes, name
+  \begin{scope}[shift={(#1,0)}]
+    \draw[->,very thick,thmred] (0,0) -- (#2) node[pos=1.28] {$x$};
+    \draw[->,very thick,lawngreen] (0,0) -- (#3) node[pos=1.28] {$y$};
+    \draw[->,very thick,defblue] (0,0) -- (#4) node[pos=1.28] {$z$};
+    \fill (0,0) circle (1.2pt);
+    \node at (0,-1.5) {#5};
+  \end{scope}}
+\newcommand{\axisdirs}{% the six directions, in projection
+  \def\px{-0.5,-0.45}\def\nx{0.5,0.45}\def\py{0.9,0}\def\ny{-0.9,0}%
+  \def\pz{0,0.9}}
+\noindent
+\begin{tikzpicture}[scale=0.93,>=Stealth,font=\small]
+  \axisdirs
+  \triad{0}{\px}{\py}{\pz}{$I$}
+  \triad{3.1}{\py}{\nx}{\pz}{$R_1$}
+  \triad{6.2}{\py}{\pz}{\px}{$R_1R_2$}
+  \draw[->,black!60] (0.85,1.45) -- node[above] {about $z$} (2.25,1.45);
+  \draw[->,black!60] (3.95,1.45) -- node[above] {about its $x$} (5.35,1.45);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=0.93,>=Stealth,font=\small]
+  \axisdirs
+  \triad{0}{\px}{\py}{\pz}{$I$}
+  \triad{3.1}{\px}{\pz}{\ny}{$R_2$}
+  \triad{6.2}{\pz}{\nx}{\ny}{$R_2R_1$}
+  \draw[->,black!60] (0.85,1.45) -- node[above] {about $x$} (2.25,1.45);
+  \draw[->,black!60] (3.95,1.45) -- node[above] {about its $z$} (5.35,1.45);
+\end{tikzpicture}
+\caption{The two orders of \cref{ex:order}. In the first drawing of each panel
+the axes are those of the world: $x$ (red) towards the reader, $y$ (green) to
+the right, $z$ (blue) up. Each of the next two is the previous one after a
+quarter turn about one of its own axes. The final frames differ.}
+\label{fig:order}
+\end{figure}
+
 $\SO3$ is a smooth 3-dimensional submanifold of $\R^{3\times3}=\R^{9}$:
 nine entries subject to six independent constraints (the matrix
 $R\T R-I$ is symmetric, so $R\T R=I$ is six scalar equations).
@@ -87,8 +171,10 @@ $\tfrac12(S R\T R+R\T RS)=S$. The set $\{R:R\T R=I\}$ is therefore a
 submanifold of dimension $9-6=3$ (companion book, chapter
 \emph{Submanifolds of an Affine Space}, theorem \emph{Spheres,
 orthogonal groups, Stiefel manifolds}, case $k=n$), and $\SO3$ is its
-open subset $\det R>0$, the determinant being $\pm1$ on it. Three
-degrees of freedom, but no global chart: $\SO3$ is compact, and an open
+open subset $\det R>0$, the determinant being $\pm1$ on it.
+
+A rotation has thus three degrees of freedom, but there is no global chart:
+$\SO3$ is compact, and an open
 subset of $\R^3$ that is not empty is never compact, so no such subset is
 homeomorphic to $\SO3$. Any description of all the rotations by three numbers
 therefore fails somewhere, in uniqueness or in continuity (Euler angles have
@@ -107,6 +193,14 @@ For $\vect{a}=(a_1,a_2,a_3)\T\in\R^3$,
 and $\veeop{(\cdot)}$ is its inverse on skew-symmetric matrices.
 \end{definition}
 
+The map $\vect{b}\mapsto\vect{a}\times\vect{b}$ is linear; $\hatop{\vect{a}}$ is
+its matrix (part (i) below). For $\vect{a}=(0,0,1)$,
+\[
+\hatop{\vect{a}}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix}
+\]
+sends the first axis to the second, the second to minus the first and the third
+to $\vect0$: a quarter turn in the horizontal plane, after a projection onto it.
+
 \begin{lemma}{Identities of the hat operator}{hatid}
 For $\vect{a},\vect{b}\in\R^3$ and $R\in\SO3$:
 \begin{enumerate}[label=(\roman*),nosep]
@@ -124,19 +218,27 @@ For $\vect{a},\vect{b}\in\R^3$ and $R\in\SO3$:
 \begin{proof}
 (i) is a direct check of the definition. (ii) For any $\vect{b}$,
 $\vect{a}\times(\vect{a}\times\vect{b})=\vect{a}(\vect{a}\T\vect{b})-
-\norm{\vect{a}}^2\vect{b}$ (the ``BAC--CAB'' rule). (iii) Multiply (ii)
+\norm{\vect{a}}^2\vect{b}$ (the ``BAC--CAB'' rule). 
+
+(iii) Multiply (ii)
 on the left by $\hatop{\vect{a}}$ and use $\hatop{\vect{a}}\vect{a}=
-\vect{a}\times\vect{a}=\vect{0}$. (iv) For any $\vect{w}$, the scalar
+\vect{a}\times\vect{a}=\vect{0}$. 
+
+(iv) For any $\vect{w}$, the scalar
 triple product gives
 $\vect{w}\T R(\vect{a}\times\vect{b})=(R\T\vect{w})\T(\vect{a}\times
 \vect{b})=\det[R\T\vect{w},\vect{a},\vect{b}]$. Since
 $[R\T\vect{w},\vect{a},\vect{b}]=R\T[\vect{w},R\vect{a},R\vect{b}]$ and
 $\det R\T=1$, this equals $\det[\vect{w},R\vect{a},R\vect{b}]=
 \vect{w}\T\bigl((R\vect{a})\times(R\vect{b})\bigr)$. As $\vect{w}$ is
-arbitrary, (iv) follows. (v) For any $\vect{b}$, by (iv) applied to
+arbitrary, (iv) follows.
+
+(v) For any $\vect{b}$, by (iv) applied to
 $\vect{a}$ and $R\T\vect{b}$:
 $R\,\hatop{\vect{a}}R\T\vect{b}=R(\vect{a}\times R\T\vect{b})=
-(R\vect{a})\times\vect{b}$. (vi) For any $\vect{c}$, the BAC--CAB rule
+(R\vect{a})\times\vect{b}$. 
+
+(vi) For any $\vect{c}$, the BAC--CAB rule
 gives $\hatop{\vect{a}}\hatop{\vect{b}}\vect{c}=\vect{a}\times(\vect{b}
 \times\vect{c})=\vect{b}(\vect{a}\T\vect{c})-\vect{c}(\vect{a}\T
 \vect{b})$, so $\hatop{\vect{a}}\hatop{\vect{b}}=\vect{b}\vect{a}\T-
@@ -155,6 +257,82 @@ matters.
 
 \subsection{The Lie algebra}
 
+A rotation is nine numbers tied by six equations. We cannot add two rotations,
+nor speak of ``rotation plus noise''. The \emph{tangent space} at $I$ gives the
+small rotations as free vectors, which can be added, averaged and given a
+covariance. The \emph{exponential} turns such a vector into a true rotation, and
+the \emph{logarithm} goes back. All three are visible in the plane.
+
+\begin{example}{The rotations of the plane}{circle}
+Let $\mathcal{J}=\bigl(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\bigr)$. The
+rotation of the plane by the angle $\phi$ is
+$\cos\phi\,I+\sin\phi\,\mathcal{J}$. In the plane of the matrices
+$aI+b\mathcal{J}$, with the coordinates $(a,b)$, the rotations are therefore the
+unit circle, and $I$ is its point $(1,0)$ (\cref{fig:circle}, left).
+
+\smallskip
+\emph{Tangent space.} The tangent at $I$ is the vertical line of the matrices
+$I+\phi\mathcal{J}$; its direction, the set of the matrices $\phi\mathcal{J}$,
+is described by one free number $\phi$. The matrix $I+\phi\mathcal{J}$ itself is
+not a rotation: it lies outside the circle.
+
+\smallskip
+\emph{Exponential.} Since $\mathcal{J}^2=-I$, the exponential series gives
+$\exp(\phi\mathcal{J})=\cos\phi\,I+\sin\phi\,\mathcal{J}$. The exponential winds
+the tangent line around the circle without stretching: the point at the height
+$\phi$ goes to the end of the arc of length $\phi$.
+
+\smallskip
+\emph{Logarithm.} It unwinds the circle. It has to stop at half a turn, where
+$\phi=\pi$ and $\phi=-\pi$ give the same rotation.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=1.75,>=Stealth,font=\small]
+  \draw[->,black!60] (-1.35,0) -- (1.75,0) node[below] {$a$};
+  \draw[->,black!60] (0,-1.3) -- (0,1.55) node[left] {$b$};
+  \draw[thick] (0,0) circle (1);
+  \draw[thick,thmred] (1,-1.1) -- (1,1.6);
+  \draw[->,line width=1.6pt,thmred] (1,0) -- (1,1.2);
+  \draw[line width=1.6pt,defblue] (1,0) arc[start angle=0,end angle=68.75,
+    radius=1];
+  \draw[->,densely dashed] (0.94,1.23) to[bend right=25]
+    node[above,pos=0.6] {$\exp$} (0.44,0.96);
+  \fill (1,0) circle (1.1pt) node[below left=1pt and 1pt] {$I$};
+  \fill[thmred] (1,1.2) circle (1.1pt) node[right] {$I+\phi\mathcal{J}$};
+  \fill[defblue] (0.362,0.932) circle (1.1pt);
+  \node[defblue] at (0.39,0.54) {\footnotesize$\exp(\phi\mathcal{J})$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.75,>=Stealth,font=\small]
+  \draw[->,black!60] (-1.55,0) -- (1.35,0) node[below] {$a$};
+  \draw[->,black!60] (0,-1.3) -- (0,1.55) node[left] {$b$};
+  \draw[thick] (0,0) circle (1);
+  \begin{scope}[rotate=110]
+    \draw[thick,thmred] (1,-0.8) -- (1,1.1);
+    \draw[->,line width=1.6pt,thmred] (1,0) -- (1,0.8);
+    \draw[line width=1.6pt,defblue] (1,0) arc[start angle=0,end angle=45.84,
+      radius=1];
+    \fill (1,0) circle (1.1pt);
+    \fill[thmred] (1,0.8) circle (1.1pt);
+    \fill[defblue] (45.84:1) circle (1.1pt);
+  \end{scope}
+  \node at (-0.36,1.18) {$R$};
+  \node[defblue] at (-0.44,0.27) {\footnotesize$R\exp(\tau\mathcal{J})$};
+  \node[thmred,left] at (-1.12,0.8) {$R(I+\tau\mathcal{J})$};
+\end{tikzpicture}
+\caption{The rotations of the plane as a circle. Left: the tangent at $I$ (red)
+and the exponential, which lays the red segment of length $\phi=1.2$ on the
+circle as the blue arc of the same length. Right: the same picture carried to
+another rotation $R$ by the multiplication by $R$, with $\tau=0.8$. Near $R$,
+the number $\tau$ is a coordinate on the circle.}
+\label{fig:circle}
+\end{figure}
+
+For $\SO3$ the circle becomes a set of dimension $3$ in the space $\R^9$ of the
+matrices, which cannot be drawn, and the line becomes $\R^3$. The first step is
+to find which matrices replace the multiples of $\mathcal{J}$.
+
 \begin{proposition}{Tangent space at the identity}{tangent}
 If $t\mapsto R(t)$ is a differentiable curve in $\SO3$, then
 $R(t)\T\dot R(t)$ and $\dot R(t)R(t)\T$ are skew-symmetric for every $t$.
@@ -164,15 +342,26 @@ skew-symmetric matrices.
 \end{proposition}
 
 \begin{proof}
-Differentiate $R\T R=I$: $\dot R\T R+R\T\dot R=0$, i.e.\
-$(R\T\dot R)\T=-R\T\dot R$. Likewise from $RR\T=I$.
+Differentiating $R\T R=I$ gives $\dot R\T R+R\T\dot R=0$, i.e.\
+$(R\T\dot R)\T=-R\T\dot R$. Differentiating $RR\T=I$ gives $\dot RR\T+
+R\dot R\T=0$, i.e.\ $(\dot RR\T)\T=-\dot RR\T$. If $R(0)=I$, the velocity
+$\dot R(0)=R(0)\T\dot R(0)$ is therefore skew-symmetric; hence every tangent
+vector at $I$ belongs to $\so3$.
 \end{proof}
 
 Let $R(t)=R_{ab}(t)$ be the orientation of a moving frame $b$ in a fixed frame
 $a$. The two skew matrices have names: $\hatop{\bomega_b}=R\T\dot R$ gives the
 \emph{body} angular velocity (the one a gyroscope measures,
 Chapter~\ref{ch:imu}), and $\hatop{\bomega_a}=\dot RR\T$ the \emph{spatial} one;
-by \cref{lem:hatid}(v), $\bomega_a=R\bomega_b$. The converse inclusion,
+by \cref{lem:hatid}(v), $\bomega_a=R\bomega_b$. They are the same vector,
+written in the two frames. A point fixed to $b$, with the coordinates $\p_b$,
+has the velocity $\dot R\p_b=R(\bomega_b\times\p_b)$ in $a$. For instance, a
+mower that turns to the left at $0.5$\,rad/s has $\bomega_b=(0,0,0.5)$, on a
+slope as on level ground; a point of its deck $2$\,m ahead of the centre has
+$\p_b=(2,0,0)$ and $\bomega_b\times\p_b=(0,1,0)$: it moves sideways, to the
+left, at $1$\,m/s.
+
+The converse inclusion,
 that every skew matrix is a tangent vector, follows from the next
 section: $t\mapsto\exp(t\hatop{\vect{a}})$ is a curve in $\SO3$ with
 velocity $\hatop{\vect{a}}$ at $t=0$. The vector space $\so3$, equipped
@@ -180,7 +369,8 @@ with the commutator $[A,B]=AB-BA$, is the \emph{Lie algebra} of $\SO3$.
 Through hat and vee we identify it with $\R^3$, and then the
 commutator is just the cross product:
 $[\hatop{\vect{a}},\hatop{\vect{b}}]=\hatop{(\vect{a}\times\vect{b})}$
-by \cref{lem:hatid}(vi).
+by \cref{lem:hatid}(vi). The commutator measures how much two small rotations
+fail to commute; it is zero when they have the same axis.
 
 \section{The exponential and the logarithm}
 
@@ -196,6 +386,8 @@ and $\Exp(\vect{0})=I$. Moreover $\Exp(\bphi)\in\SO3$.
 \end{theorem}
 
 \begin{proof}
+The powers of a skew matrix repeat after the third one, up to a sign; the
+exponential series therefore collapses to three terms.
 Write $\bphi=\theta\vect{a}$ with $\norm{\vect{a}}=1$ and $K=
 \hatop{\vect{a}}$. By \cref{lem:hatid}(iii), $K^3=-K$, hence by induction
 $K^{2m+1}=(-1)^mK$ and $K^{2m+2}=(-1)^mK^2$ for $m\ge0$. Splitting the
@@ -233,21 +425,51 @@ by $\theta$ in the plane orthogonal to $\vect{a}$. The vector $\bphi$ is
 the familiar ``axis--angle'' or \emph{rotation vector}.
 \end{inwords}
 
+\begin{example}{The quarter turn, from the vector to the matrix}{expquarter}
+The quarter turn of \cref{ex:quarterturn} has the rotation vector
+$\bphi=(0,0,\tfrac\pi2)$, so $\theta=\tfrac\pi2$. With
+\[
+  E=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix},\qquad
+  E^2=\begin{pmatrix}-1&0&0\\0&-1&0\\0&0&0\end{pmatrix},
+\]
+$\hatop{\bphi}=\theta E$, and \eqref{eq:rodrigues} is
+$I+\sin\theta\,E+(1-\cos\theta)E^2$, here $I+E+E^2$:
+\[
+  \Exp(\bphi)=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}=R_{wb}.
+\]
+\emph{A small angle.} For $\bphi=(0,0,0.1)$, about $6^\circ$, the upper left
+block of $\Exp(\bphi)$ and that of its first-order approximation
+$I+\hatop{\bphi}$ are
+\[
+  \begin{pmatrix}0.9950&-0.0998\\0.0998&0.9950\end{pmatrix}
+  \qquad\text{and}\qquad
+  \begin{pmatrix}1&-0.1\\0.1&1\end{pmatrix}.
+\]
+They differ by about $\theta^2/2=0.005$. This is why small rotations may be
+added like vectors, and why the sum is only an approximation.
+\end{example}
+
 \begin{proposition}{Logarithm of a rotation}{log}
-Every $R\in\SO3$ equals $\Exp(\bphi)$ for some $\bphi$ with
-$\norm{\bphi}\le\pi$, and $\theta=\norm{\bphi}$ satisfies
+Every $R\in\SO3$ equals $\Exp(\bphi)$ for at least one $\bphi$ with
+$\norm{\bphi}\le\pi$. All the $\bphi$ of this kind have the same length
+$\theta\in[0,\pi]$, given by
 \begin{equation}\label{eq:trace}
 \cos\theta=\tfrac12(\tr R-1).
 \end{equation}
-If $0<\theta<\pi$, $\bphi$ is unique and
+If $0<\theta<\pi$, there is only one: $\bphi$ is unique among the vectors of
+length at most $\pi$, and
 \begin{equation}\label{eq:log}
 \Log(R)\coloneqq\bphi=\frac{\theta}{2\sin\theta}\,\veeop{(R-R\T)} .
 \end{equation}
-If $\theta=0$ then $R=I$ and $\bphi=\vect{0}$. If $\theta=\pi$ then
-$R=2\vect{a}\vect{a}\T-I$ and $\bphi=\pm\pi\vect{a}$ (both are valid).
+If $\theta=0$, then $R=I$ and $\bphi=\vect{0}$ is the only one. If $\theta=\pi$,
+then $R=2\vect{a}\vect{a}\T-I$ for a unit vector $\vect{a}$, and there are
+exactly two, $\bphi=\pm\pi\vect{a}$.
 \end{proposition}
 
 \begin{proof}
+We find an axis that $R$ leaves fixed, then read the angle and the axis in the
+entries of $R$.
+
 \emph{Existence.} $R$ has the eigenvalue $1$: since $\det R=1$ and $3$ is
 odd,
 \[
@@ -255,22 +477,64 @@ odd,
 \]
 so $\det(R-I)=0$. Let $\vect{a}$ be a unit vector with $R\vect{a}=
 \vect{a}$. $R$ preserves the plane $\vect{a}^\perp$ (it preserves inner
-products and fixes $\vect{a}$), and its restriction there is orthogonal
-with determinant $1$, i.e.\ a planar rotation by some angle
-$\alpha\in(-\pi,\pi]$. By the In-words box above,
-$R=\Exp(\alpha\vect{a})$; replacing $\vect{a}$ by $-\vect{a}$ if needed
-we get $\theta=|\alpha|\in[0,\pi]$.
+products and fixes $\vect{a}$). Its restriction to this plane is orthogonal, and
+has determinant $1$, because $\det R=1$ is the product of the eigenvalue $1$ of
+$\vect{a}$ and of this determinant. The restriction is therefore a planar
+rotation by some angle $\alpha\in(-\pi,\pi]$. By the In-words box above, $R$ and
+$\Exp(\alpha\vect{a})$ agree on $\vect{a}$ and on $\vect{a}^\perp$; hence
+$R=\Exp(\alpha\vect{a})$, and $\norm{\alpha\vect{a}}=|\alpha|\le\pi$.
 
-\emph{Formulas.} With $K=\hatop{\vect{a}}$, \cref{lem:hatid}(ii) gives
+\emph{Angle.} Let now $\bphi$ be any vector with $\Exp(\bphi)=R$ and
+$\theta=\norm{\bphi}\le\pi$. If $\theta=0$, then $R=I$ and $\tr R=3$, which is
+\eqref{eq:trace}. Otherwise write $\bphi=\theta\vect{a}$, with a unit vector
+$\vect{a}$. With $K=\hatop{\vect{a}}$, \cref{lem:hatid}(ii) gives
 $\tr K=0$ and $\tr K^2=\tr(\vect{a}\vect{a}\T-I)=1-3=-2$. Taking the
 trace of \eqref{eq:rodrigues} yields $\tr R=3-2(1-\cos\theta)=1+2\cos
-\theta$, which is \eqref{eq:trace}. Since $K$ is skew and $K^2$
+\theta$, which is \eqref{eq:trace}. The cosine is injective on $[0,\pi]$;
+therefore $R$ determines $\theta$, and all these vectors $\bphi$ have the same
+length. In particular $\bphi=\vect0$ is the only one when $R=I$.
+
+\emph{Axis.} Let $\theta>0$. Since $K$ is skew and $K^2$
 symmetric, $R-R\T=2\sin\theta\,K$, so $\veeop{(R-R\T)}=2\sin\theta\,
-\vect{a}$. When $\sin\theta\neq0$ this determines $\vect{a}$, hence
-$\bphi=\theta\vect{a}$ is unique and given by \eqref{eq:log}. At
-$\theta=\pi$, $R=I+2K^2=2\vect{a}\vect{a}\T-I$, and $\Exp(\pi\vect{a})=
-\Exp(-\pi\vect{a})$.
+\vect{a}$. When $0<\theta<\pi$, $\sin\theta\neq0$ and this equation determines
+$\vect{a}$; hence $\bphi=\theta\vect{a}$ is unique and given by \eqref{eq:log}.
+At $\theta=\pi$, $R=I+2K^2=2\vect{a}\vect{a}\T-I$. The matrix
+$\vect{a}\vect{a}\T=\tfrac12(R+I)$ determines $\vect{a}$ up to its sign, and
+both signs give $R$, since $\vect{a}\vect{a}\T$ does not change with the sign.
 \end{proof}
+
+The bound on the length is needed: by \eqref{eq:rodrigues}, the vectors
+$(\theta+2\pi n)\vect{a}$, $n\in\mathbb{Z}$, all give the same rotation. $\Log$
+chooses the shortest one, the rotation by less than half a turn.
+
+\begin{example}{Three logarithms}{logs}
+\emph{The quarter turn.} For $R=R_{wb}$ of \cref{ex:quarterturn}, $\tr R=1$, so
+$\cos\theta=0$ and $\theta=\frac\pi2$. The matrix $R-R\T$ has the entries $-2$
+and $2$ in the places of $\mp a_3$, so $\veeop{(R-R\T)}=(0,0,2)$. The factor of
+\eqref{eq:log} is $\frac{\pi/2}{2}=\frac\pi4$, and $\Log(R)=(0,0,\frac\pi2)$.
+
+\smallskip
+\emph{A product.} For $R=R_1R_2$ of \cref{ex:order}, $\tr R=0$, so
+$\cos\theta=-\frac12$ and $\theta=\frac{2\pi}3$. Further
+\[
+  R-R\T=\begin{pmatrix}0&-1&1\\1&0&-1\\-1&1&0\end{pmatrix},\qquad
+  \veeop{(R-R\T)}=(1,1,1),\qquad
+  \Log(R)=\tfrac{2\pi}{3\sqrt3}(1,1,1).
+\]
+The components of $\Log(R)$ are $1.209$.
+Two quarter turns about perpendicular axes make a turn of $120^\circ$ about the
+diagonal. The sum $\Log(R_1)+\Log(R_2)=\frac\pi2(1,0,1)$ has another axis and
+another length, $127^\circ$: the logarithm of a product is not the sum of the
+logarithms.
+
+\smallskip
+\emph{Near half a turn.} The mower has turned to the left by $170^\circ$:
+$\Log(R)=(0,0,2.967)$. It turns by $20^\circ$ more. The total is $190^\circ$,
+the same rotation as $170^\circ$ to the \emph{right}: $\Log(R)=(0,0,-2.967)$.
+The rotation has moved a little, its logarithm has jumped. In the course we
+therefore take logarithms of the difference $R^{-1}S$ between a rotation $R$ and
+a nearby one $S$: here it is $(0,0,0.349)$, the $20^\circ$ of the last movement.
+\end{example}
 
 Numerically, \eqref{eq:log} needs care at both ends. With
 $\vect{w}=\veeop{(R-R\T)}=2\sin\theta\,\vect{a}$, the code computes the
@@ -289,6 +553,9 @@ sign from $\vect{w}$ (either sign at $\theta=\pi$).
 
 \section{Rigid motions}
 
+A rotation says how the mower is turned. Its \emph{pose} says also where it is.
+One matrix holds both.
+
 \begin{definition}{Special Euclidean group}{se3}
 \[
 \SE3=\Bigl\{T=\begin{pmatrix}R&\vect{t}\\\vect{0}\T&1\end{pmatrix}:
@@ -301,6 +568,13 @@ mower is $T_{wb}$, mapping body coordinates to world coordinates; the
 camera pose is $T_{wc}=T_{wb}T_{bc}$, with $T_{bc}$ the (calibrated)
 extrinsics.
 \end{definition}
+
+The indices of $T_{wb}$ are read as those of $R_{wb}$: a point with the
+coordinates $\p_b$ in the body frame has the coordinates
+$\p_w=T_{wb}\p_b=R_{wb}\p_b+\vect{t}$ in the world. For $\p_b=\vect0$ this gives
+$\p_w=\vect{t}$: the translation of $T_{wb}$ is the position of the mower, and
+the columns of $R_{wb}$ are its axes. The \emph{extrinsics} $T_{bc}$ are the
+pose of the camera on the mower, constant and measured once.
 
 \begin{lemma}{$\SE3$ is a group}{se3group}
 With matrix multiplication, $\SE3$ is a group with neutral element $I$,
@@ -319,11 +593,87 @@ $\bigl(\begin{smallmatrix}R_1&\vect{t}_1\\\vect{0}\T&1\end{smallmatrix}
 \end{smallmatrix}\bigr)=\bigl(\begin{smallmatrix}R_1R_2&R_1\vect{t}_2+
 \vect{t}_1\\\vect{0}\T&1\end{smallmatrix}\bigr)$, which is in $\SE3$
 because $R_1R_2\in\SO3$ (\cref{lem:so3group}). With $R_2=R_1\T$ and
-$\vect{t}_2=-R_1\T\vect{t}_1$ the product is $(I,\vect{0})=I$, in either
-order; this gives the inverse, which is in $\SE3$ since $R\T\in\SO3$.
+$\vect{t}_2=-R_1\T\vect{t}_1$ the product is $(I,\vect{0})=I$, in either order;
+this gives the inverse, which is in $\SE3$ since $R\T\in\SO3$.
 \end{proof}
 
-Its Lie algebra, the tangent space at $I$, is
+\begin{example}{A point in three frames}{threeframes}
+The mower is at the position $(3,1,0)$ of the lawn and faces along $y_w$
+(lengths in metres); its rotation is the $R_{wb}$ of \cref{ex:quarterturn}. The
+camera sits $0.5$ ahead of the centre of the mower and $1$ above it, and looks
+forward. A camera frame has $x_c$ to the right of the image, $y_c$ down and
+$z_c$ into the scene. Hence $x_c=-y_b$, $y_c=-z_b$, $z_c=x_b$, and
+\[
+  T_{wb}=\Bigl(\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},
+  \begin{pmatrix}3\\1\\0\end{pmatrix}\Bigr),\qquad
+  T_{bc}=\Bigl(\begin{pmatrix}0&0&1\\-1&0&0\\0&-1&0\end{pmatrix},
+  \begin{pmatrix}0.5\\0\\1\end{pmatrix}\Bigr).
+\]
+The camera sees a flower at $\p_c=(0,1,1.5)$: $1$ below the camera and $1.5$ in
+front of it (\cref{fig:threeframes}).
+
+\smallskip
+\emph{Camera to body.}
+$\p_b=R_{bc}\p_c+\vect{t}_{bc}=(1.5,0,-1)+(0.5,0,1)=(2,0,0)$: on the ground, $2$
+ahead of the centre.
+
+\smallskip
+\emph{Body to world.} $\p_w=R_{wb}\p_b+\vect{t}_{wb}=(0,2,0)+(3,1,0)=(3,3,0)$.
+
+\smallskip
+\emph{In one step.} $T_{wc}=T_{wb}T_{bc}$ has the rotation and the translation
+\[
+  R_{wb}R_{bc}=\begin{pmatrix}1&0&0\\0&0&1\\0&-1&0\end{pmatrix},\qquad
+  R_{wb}\vect{t}_{bc}+\vect{t}_{wb}=\begin{pmatrix}0\\0.5\\1\end{pmatrix}
+  +\begin{pmatrix}3\\1\\0\end{pmatrix}=\begin{pmatrix}3\\1.5\\1\end{pmatrix},
+\]
+and $T_{wc}\p_c=(0,1.5,-1)+(3,1.5,1)=(3,3,0)$ again. The translation $(3,1.5,1)$
+is the position of the camera on the lawn.
+
+\smallskip
+\emph{The other way.} $T_{wb}^{-1}\p_w=R_{wb}\T(\p_w-\vect{t}_{wb})=
+R_{wb}\T(0,2,0)=(2,0,0)=\p_b$.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[scale=1.3,>=Stealth,font=\small]
+  \draw[->,thick] (0,0) -- (1,0) node[below] {$x_w$};
+  \draw[->,thick] (0,0) -- (0,1) node[left] {$y_w$};
+  \fill (0,0) circle (1.3pt);
+  \draw[black!55,fill=black!8] (2.65,0.5) rectangle (3.35,1.5);
+  \draw[->,densely dotted,thick] (0.05,0.017) -- node[below,sloped]
+    {$\vect{t}_{wb}$} (2.94,0.98);
+  \draw[->,thick,defblue] (3,1) -- (3,2) node[right] {$x_b$};
+  \draw[->,thick,defblue] (3,1) -- (2,1) node[above] {$y_b$};
+  \fill[defblue] (3,1) circle (1.3pt);
+  \fill[thmred] (3,3) circle (1.7pt) node[above] {$\p_w=(3,3,0)$};
+  \draw[densely dashed,thmred] (3,2.05) -- (3,3);
+  \node at (1.7,-0.75) {from above};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.9,>=Stealth,font=\small]
+  \draw[lawngreen,thick] (-0.8,0) -- (2.5,0);
+  \draw[black!55,fill=black!8] (-0.5,0.12) rectangle (0.5,0.55);
+  \draw[black!55] (0.45,0.55) -- (0.45,1);
+  \draw[->,thick,defblue] (0,0) -- (0.9,0) node[below] {$x_b$};
+  \draw[->,thick,defblue] (0,0) -- (0,0.9) node[left] {$z_b$};
+  \fill[defblue] (0,0) circle (1pt);
+  \draw[->,thick,propamber] (0.5,1) -- (1.3,1) node[above] {$z_c$};
+  \draw[->,thick,propamber] (0.5,1) -- (0.5,0.35) node[right] {$y_c$};
+  \fill[propamber] (0.5,1) circle (1pt) node[above] {camera};
+  \draw[densely dashed,thmred] (0.5,1) -- (2,0);
+  \fill[thmred] (2,0) circle (1.2pt) node[below] {$\p_b=(2,0,0)$};
+  \node at (0.85,-0.65) {from the right side of the mower};
+\end{tikzpicture}
+\caption{The frames of \cref{ex:threeframes}: world (black), body (blue), camera
+(orange). Left: the lawn seen from above; the mower (grey) faces along $y_w$.
+Right: the mower seen from its right side, with the line of sight of the camera
+to the flower (red).}
+\label{fig:threeframes}
+\end{figure}
+
+The small rigid motions come next, as the small rotations did. The Lie algebra
+of $\SE3$, the tangent space at $I$, is
 $\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}\hatop{\bphi}&\brho\\
 \vect{0}\T&0\end{smallmatrix}\bigr):\bxi=(\brho,\bphi)\in\R^6\bigr\}$.
 Indeed, if $T(t)=(R(t),\vect{t}(t))$ is a differentiable curve in $\SE3$ with
@@ -351,6 +701,8 @@ $J_l(\vect0)=I$ (the series reduces to its first term).
 \end{theorem}
 
 \begin{proof}
+We compute the powers of $\hatop{\bxi}$, sum the series block by block, then
+bring $J_l$ to its closed form.
 By induction, $(\hatop{\bxi})^n=\bigl(\begin{smallmatrix}
 (\hatop{\bphi})^n&(\hatop{\bphi})^{n-1}\brho\\\vect{0}\T&0
 \end{smallmatrix}\bigr)$ for $n\ge1$: true for $n=1$, and multiplying by
@@ -416,6 +768,31 @@ $\brho$.}
 \label{fig:arc}
 \end{figure}
 
+\begin{example}{A quarter circle}{quarterarc}
+The mower drives at $0.5$\,m/s and turns to the left at $0.25$\,rad/s, during
+$2\pi$ seconds. A twist is a velocity multiplied by a duration: the mower covers
+$0.5\times2\pi=\pi$ metres and turns by $0.25\times2\pi=\frac\pi2$, so
+\[
+  \brho=(\pi,0,0),\qquad\bphi=(0,0,\tfrac\pi2),\qquad\theta=\tfrac\pi2 .
+\]
+With the matrices $E$ and $E^2$ of \cref{ex:expquarter}, $\hatop{\bphi}=\theta
+E$ and
+\[
+  J_l(\bphi)=I+\frac{1-\cos\theta}{\theta}E+\frac{\theta-\sin\theta}{\theta}E^2
+  =I+\frac2\pi E+\Bigl(1-\frac2\pi\Bigr)E^2
+  =\begin{pmatrix}2/\pi&-2/\pi&0\\2/\pi&2/\pi&0\\0&0&1\end{pmatrix}.
+\]
+The end of the motion is $J_l(\bphi)\brho=(2,2,0)$, with the heading of
+$\Exp(\bphi)=R_{wb}$, a quarter turn to the left. This is a quarter of the
+circle of radius $0.5/0.25=2$\,m. Without $J_l$ we would have placed the mower
+at $(3.14,0,0)$.
+
+\smallskip
+\emph{Backwards.} The logarithm of the pose $\bigl(R_{wb},(2,2,0)\bigr)$ is the
+twist $(\pi,0,0,\,0,0,\frac\pi2)$. Its first part has the length of the arc,
+$3.14$, and not that of the straight line between the two ends, $2.83$.
+\end{example}
+
 \begin{proposition}{Logarithm of a rigid motion}{se3log}
 Let $T=(R,\vect{t})\in\SE3$ with rotation angle $\theta<\pi$ (the angle
 of \cref{prop:log}). There is a unique $\bxi=(\brho,\bphi)$ with
@@ -438,6 +815,11 @@ $\brho=J_l(\bphi)^{-1}\vect{t}$.
 
 The name $J_l$ is not an accident: it is the \emph{left Jacobian} of
 $\SO3$, which appears again in \cref{sec:perturb}.
+
+The next question is one of frames. The camera and the centre of the mower are
+fixed to each other, but when the mower turns on the spot, its centre stays in
+place while the camera moves sideways. One and the same motion has therefore
+different twists in the two frames. A matrix converts one into the other.
 
 \begin{proposition}{The adjoint}{adjoint}
 For $T=(R,\vect{t})\in\SE3$ and $\bxi\in\R^6$,
@@ -477,8 +859,83 @@ will use this identity to slide perturbations through products, which is
 how almost every Jacobian below is derived.
 \end{inwords}
 
+\begin{example}{The twist of a camera on a lever arm}{leverarm}
+The mower turns on the spot, to the left, by $0.1$\,rad: in its body frame the
+twist is $\bxi_b=(\vect0,\bphi)$ with $\bphi=(0,0,0.1)$.
+
+\smallskip
+\emph{In the frame of the camera.} To keep the numbers simple, let the camera
+frame be parallel to the body frame, $2$\,m ahead: $T_{bc}=(I,\vect{l})$ with
+$\vect{l}=(2,0,0)$. The new pose of the camera is
+\[
+  T_{wb}\Exp(\bxi_b)\,T_{bc}=T_{wb}T_{bc}\,T_{bc}^{-1}\Exp(\bxi_b)\,T_{bc}
+  =T_{wc}\Exp(\bxi_c),\qquad\bxi_c=\Ad_{T_{bc}^{-1}}\bxi_b .
+\]
+Since $T_{bc}^{-1}=(I,-\vect{l})$, the translational part of $\bxi_c$ is
+$-\vect{l}\times\bphi=\bphi\times\vect{l}=(0,0.2,0)$, and the rotational part is
+still $\bphi$. The camera turns by $0.1$\,rad as the mower does, and moves
+$0.2$\,m to its left (\cref{fig:leverarm}, left). This is the formula
+$\vect{v}+\bomega\times\vect{l}$ of the velocity of a point of a rigid body.
+
+\smallskip
+\emph{In the frame of the world.} Let the mower be at $(3,0,0)$, with
+$T_{wb}=(I,\vect{t})$, $\vect{t}=(3,0,0)$. The twist in the world frame is
+$\bxi_w=\Ad_{T_{wb}}\bxi_b$, with the translational part $\vect{t}\times\bphi=
+(0,-0.3,0)$: it is not zero, although the mower stays in place. A world twist
+describes a motion of the whole space. The rotation by $0.1$\,rad about the
+origin of the world would carry the mower $0.3$\,m to the left; the translation
+of $-0.3$\,m compensates this, to first order (\cref{fig:leverarm}, right).
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\topmower}[1]{% colour
+  \draw[thick,#1] (-0.45,-0.3) -- (0.3,-0.3) -- (0.5,0) -- (0.3,0.3)
+    -- (-0.45,0.3) -- cycle;
+  \fill[#1] (0,0) circle (1.4pt);}
+\noindent
+\begin{tikzpicture}[scale=1.75,>=Stealth,font=\small]
+  \begin{scope}[rotate=20] \topmower{defblue}
+    \draw[thick,defblue] (0.5,0) -- (2,0);
+    \fill[defblue] (2,0) circle (1.6pt); \end{scope}
+  \topmower{black!55}
+  \draw[thick,black!55] (0.5,0) -- (2,0);
+  \fill[black!55] (2,0) circle (1.6pt);
+  \draw[->,very thick,thmred] (2.06,0.04) arc[start angle=1,end angle=17.5,
+    radius=2.06] node[right,pos=0.5] {$\bphi\times\vect{l}$};
+  \node[below] at (1.3,0) {$\vect{l}$};
+  \node[below] at (2,-0.05) {camera};
+  \draw[->] (1.05,0) arc[start angle=0,end angle=20,radius=1.05];
+  \node at (10:1.25) {$\bphi$};
+  \node at (0,-0.55) {mower};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.3,>=Stealth,font=\small]
+  \draw[->,black!70] (0,0) -- (4.3,0) node[below] {$x_w$};
+  \draw[->,black!70] (0,0) -- (0,1.35) node[left] {$y_w$};
+  \draw[densely dashed,black!60] (0,0) -- (20:3);
+  \begin{scope}[shift={(20:3)},rotate=20] \topmower{black!40} \end{scope}
+  \begin{scope}[shift={(3,0)},rotate=20] \topmower{defblue} \end{scope}
+  \draw[->,very thick,thmred] (2.86,0.93) -- node[right] {$\vect{t}\times\bphi$}
+    (2.97,0.1);
+  \draw[->] (1.2,0) arc[start angle=0,end angle=20,radius=1.2];
+  \node at (10:1.42) {$\bphi$};
+\end{tikzpicture}
+\caption{The mower of \cref{ex:leverarm} turning on the spot, seen from above;
+the angle is drawn as $20^\circ$ instead of $6^\circ$. Left: the mower and its
+camera before (grey) and after (blue); the camera moves sideways (red). Right:
+the same turn as a motion of the whole space, a rotation about the origin of the
+world, which carries the mower to the grey place, followed by a translation
+(red) that brings it back (blue).}
+\label{fig:leverarm}
+\end{figure}
+
 \section{Perturbations and derivatives on groups}
 \label{sec:perturb}
+
+The derivative of an ordinary function compares $f(\x+\vect\tau)$ with $f(\x)$
+for a small vector $\vect\tau$. When $\x$ is a pose, the sum $\x+\vect\tau$
+makes no sense, and when $f(\x)$ is a pose, neither does the difference
+$f(\x+\vect\tau)-f(\x)$. The exponential and the logarithm provide a replacement
+for each.
 
 \begin{definition}{Right plus and minus; right Jacobian}{plusminus}
 On a matrix Lie group $G$ with exponential $\Exp:\R^n\to G$ define
@@ -490,8 +947,8 @@ Here $G$ is $\SO3$ ($n=3$) or $\SE3$ ($n=6$), $\Log$ is the logarithm of
 \cref{prop:log} or of \cref{prop:se3log}, and $\ominus$ is defined when
 the rotation angle of $T_1^{-1}T_2$ is below $\pi$.
 On $\R^m$, $\oplus$ and $\ominus$ are $+$ and $-$. For $f:G\to H$
-between such spaces, the (right) Jacobian of $f$ at $T$ is the
-$m\times n$ matrix
+between such spaces, of dimensions $n$ and $m$, the (right) Jacobian of $f$ at
+$T$ is the $m\times n$ matrix
 \[
 \frac{\mathcal{D}f}{\mathcal{D}T}=\frac{\partial}{\partial\vect\tau}
 \bigl(f(T\oplus\vect\tau)\ominus f(T)\bigr)\Big|_{\vect\tau=\vect0},
@@ -516,6 +973,76 @@ lives in the \emph{body} frame of $T$. The alternative \emph{left}
 perturbation $\Exp(\vect\tau)T$ lives in the world frame, and the two are
 related by the adjoint: $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
 
+\begin{example}{Perturbing on the right and on the left}{rightleft}
+The mower has the pose $T=(R_{wb},(3,1,0))$ of \cref{ex:threeframes}: at
+$(3,1)$, facing along $y_w$. Apply the same $\vect\tau$ on each side
+(\cref{fig:rightleft}).
+
+\smallskip
+\emph{Translation}, $\vect\tau=(1,0,0,\,0,0,0)$. On the right,
+$T\Exp(\vect\tau)$ has the position $R_{wb}(1,0,0)+(3,1,0)=(3,2,0)$: one metre
+\emph{forward}. On the left, $\Exp(\vect\tau)T$ has the position
+$(1,0,0)+(3,1,0)=(4,1,0)$: one metre along $x_w$, to the right of the mower.
+
+\smallskip
+\emph{Quarter turn}, $\vect\tau=(0,0,0,\,0,0,\frac\pi2)$. On the right the mower
+turns on the spot and stays at $(3,1,0)$. On the left it turns about the origin
+of the world, and its position becomes $R_{wb}(3,1,0)=(-1,3,0)$.
+
+\smallskip
+\emph{Minus.} The operation $\ominus$ recovers the perturbation: with
+$T_2=T\oplus\vect\tau$, $T_2\ominus T=\Log(T^{-1}T\Exp(\vect\tau))=\vect\tau$.
+For any pose $T_2$ with a rotation less than half a turn away from that of $T$,
+$T_2\ominus T$ is the twist which, driven for one unit of time from $T$, leads
+to $T_2$, written in the frame of the mower at $T$.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\carat}[3]{% position, heading, colour
+  \begin{scope}[shift={(#1)},rotate=#2]
+    \draw[thick,#3,fill=#3,fill opacity=0.2] (-0.3,-0.2) -- (0.2,-0.2) --
+    (0.38,0) -- (0.2,0.2) -- (-0.3,0.2) -- cycle;
+    \fill[#3] (0,0) circle (1.3pt);
+  \end{scope}}
+\newcommand{\lawnaxes}{%
+  \draw[->,black!70] (-1.6,0) -- (4.8,0) node[below left] {$x_w$};
+  \draw[->,black!70] (0,-0.3) -- (0,3.6) node[left] {$y_w$};
+  \foreach \k in {-1,1,2,3,4} \draw[black!60] (\k,0.05) -- (\k,-0.05)
+    node[below,font=\scriptsize] {$\k$};
+  \foreach \k in {1,2,3} \draw[black!60] (0.05,\k) -- (-0.05,\k)
+    node[left,font=\scriptsize] {$\k$};}
+\noindent
+\begin{tikzpicture}[scale=1.12,>=Stealth,font=\small]
+  \lawnaxes
+  \carat{3,2}{90}{defblue}
+  \carat{3,1}{180}{propamber}
+  \carat{3,1}{90}{black!60}
+  \draw[->,thick,defblue,densely dashed] (3.55,1.1) -- (3.55,2);
+  \node[defblue,right] at (3.6,2) {$(3,2)$};
+  \node[propamber,left] at (2.6,1) {$(3,1)$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[scale=1.12,>=Stealth,font=\small]
+  \lawnaxes
+  \draw[->,thick,propamber,densely dashed] (22:3.162)
+    arc[start angle=22,end angle=104,radius=3.162];
+  \carat{4,1}{90}{defblue}
+  \carat{-1,3}{180}{propamber}
+  \carat{3,1}{90}{black!60}
+  \draw[->,thick,defblue,densely dashed] (3.25,1.0) -- (3.75,1.0);
+  \node[defblue,above] at (4.1,1.4) {$(4,1)$};
+  \node[propamber,below] at (-1,2.75) {$(-1,3)$};
+\end{tikzpicture}
+\caption{The two perturbations of \cref{ex:rightleft}, seen from above. Grey:
+the mower before. Blue: after the translation by one metre. Orange: after the
+quarter turn. Left: on the right of $T$, in the frame of the mower; the quarter
+turn is made on the spot. Right: on the left of $T$, in the frame of the world;
+the quarter turn is made about the origin (dashed arc).}
+\label{fig:rightleft}
+\end{figure}
+
+A right perturbation says what the mower itself would feel: a little forward, a
+little to its left, a small turn. This is why the course uses it.
+
 \subsection{The Jacobians of $\SO3$}
 
 The key question is: how does $\Exp$ respond to a small change of its
@@ -523,6 +1050,21 @@ argument? Because rotations do not commute,
 $\Exp(\bphi+\vect\delta)\neq\Exp(\bphi)\Exp(\vect\delta)$ in general (the two
 are equal when $\vect\delta$ is parallel to $\bphi$), and the
 correction is a matrix.
+
+\emph{Where the correction comes from.} The rotation $\Exp(\bphi+\vect\delta)$
+is reached by turning during one unit of time at the constant velocity
+$\bphi+\vect\delta$. In the short interval $[s,s+ds]$ the nudge adds the small
+rotation $\vect\delta\,ds$, about axes fixed to the body at that moment. The
+body still has to turn by $\Exp((1-s)\bphi)$. In the axes of the body at the
+end, the small rotation is therefore
+$\Exp((1-s)\bphi)\T\vect\delta\,ds=\Exp(-(1-s)\bphi)\vect\delta\,ds$. To first
+order these contributions add up, and, with $1-s$ renamed $s$, the total is
+\[
+  \int_0^1\Exp(-s\bphi)\vect\delta\,ds :
+\]
+the \emph{average} of the nudge seen from a body that turns. The next two
+results prove this formula and compute the integral.
+
 
 \begin{lemma}{Derivative of the matrix exponential}{dexp}
 Let $t\mapsto X(t)$ be a continuously differentiable curve of square
@@ -534,15 +1076,20 @@ matrices. Then
 \end{lemma}
 
 \begin{proof}
+We join $0$ to $X(t)$ by the segment $sX(t)$, $0\le s\le1$, and compute the
+derivative with respect to $s$ of the quantity that we look for.
 Fix $t$ and set $F(s)=\exp(-sX)\,\partial_t\exp(sX)$ for $s\in[0,1]$.
-Then $F(0)=0$ and $F(1)=\exp(-X)\partial_t\exp(X)$. Let
-$E(s,t)=\exp(sX(t))$. The matrix exponential is smooth and $X$ is
-continuously differentiable, so $\partial_tE$ exists and is continuous;
-$\partial_sE=X\exp(sX)$ is continuous, and so is
+Then $F(0)=0$ and $F(1)=\exp(-X)\partial_t\exp(X)$.
+
+\emph{Order of the derivatives.} Let $E(s,t)=\exp(sX(t))$. The matrix
+exponential is smooth and $X$ is continuously differentiable, so $\partial_tE$
+exists and is continuous; $\partial_sE=X\exp(sX)$ is continuous, and so is
 $\partial_t\partial_sE=\dot X\exp(sX)+X\partial_t\exp(sX)$. By Schwarz's
 theorem the other mixed derivative then exists and is the same:
 $\partial_s\partial_t\exp(sX)=\partial_t(X\exp(sX))=\dot X\exp(sX)+
-X\partial_t\exp(sX)$. Since $X$ commutes with $\exp(-sX)$,
+X\partial_t\exp(sX)$.
+
+\emph{The derivative of $F$.} Since $X$ commutes with $\exp(-sX)$,
 \begin{align*}
 \partial_sF&=-\exp(-sX)X\,\partial_t\exp(sX)+\exp(-sX)\bigl(\dot X
 \exp(sX)+X\partial_t\exp(sX)\bigr)\\
@@ -578,8 +1125,12 @@ $\theta<\pi$.
 \end{theorem}
 
 \begin{proof}
-Apply \cref{lem:dexp} with $X=\hatop{\bphi}$. By \cref{lem:hatid}(v)
-with $R=\Exp(-s\bphi)$,
+There are five steps: the derivative with $J_r$ on the right, its closed form,
+the form with $J_l$, then the two approximations \eqref{eq:bch1}, the second
+being the first one solved for the argument.
+
+\emph{Step 1: the right form.} Apply \cref{lem:dexp} with $X=\hatop{\bphi}$. By
+\cref{lem:hatid}(v) with $R=\Exp(-s\bphi)$,
 \[
 \Exp(-s\bphi)\,\hatop{\dot\bphi}\,\Exp(s\bphi)=
 \hatop{\bigl(\Exp(-s\bphi)\dot\bphi\bigr)}.
@@ -588,7 +1139,7 @@ The hat operator is linear and commutes with integration, so
 $\frac{d}{dt}\Exp(\bphi)=\Exp(\bphi)\hatop{\bigl(J_r\dot\bphi\bigr)}$
 with $J_r=\int_0^1\Exp(-s\bphi)ds$.
 
-For the closed form, $-s\bphi$ has angle $s\theta$, so by
+\emph{Step 2: the closed form.} The vector $-s\bphi$ has angle $s\theta$, so by
 \eqref{eq:rodrigues}
 $\Exp(-s\bphi)=I-\frac{\sin(s\theta)}{\theta}\hatop{\bphi}+
 \frac{1-\cos(s\theta)}{\theta^2}(\hatop{\bphi})^2$. Integrating,
@@ -596,14 +1147,15 @@ $\int_0^1\sin(s\theta)ds=\frac{1-\cos\theta}{\theta}$ and
 $\int_0^1(1-\cos(s\theta))ds=1-\frac{\sin\theta}{\theta}$, which gives
 \eqref{eq:jr}.
 
-For the left form, $\Exp(\bphi)\hatop{\vect{v}}=\hatop{(\Exp(\bphi)
+\emph{Step 3: the left form.} For every $\vect{v}$,
+$\Exp(\bphi)\hatop{\vect{v}}=\hatop{(\Exp(\bphi)
 \vect{v})}\Exp(\bphi)$ by \cref{lem:hatid}(v), so $J_l=\Exp(\bphi)J_r=
 \int_0^1\Exp((1-s)\bphi)ds=\int_0^1\Exp(s\bphi)ds$; the substitution
 $\bphi\to-\bphi$ in \eqref{eq:jr} shows this is $J_r(-\bphi)$ and that it
 coincides with the $J_l$ of \cref{thm:se3exp}.
 
-For \eqref{eq:bch1}: $\Exp$ is a smooth map (a power series in
-$\bphi$), and by the first part its differential at $\bphi$ maps
+\emph{Step 4: a small change of the argument.} $\Exp$ is a smooth map (a power
+series in $\bphi$), and by the first part its differential at $\bphi$ maps
 $\vect\delta$ to $\Exp(\bphi)\hatop{(J_r\vect\delta)}$ (take the curve
 $\bphi+t\vect\delta$). Taylor's formula at order one, and
 $\Exp(\vect{v})=I+\hatop{\vect{v}}+O(\norm{\vect{v}}^2)$, give
@@ -612,7 +1164,9 @@ $\Exp(\vect{v})=I+\hatop{\vect{v}}+O(\norm{\vect{v}}^2)$, give
 \bigl(I+\hatop{(J_r\vect\delta)}\bigr)+O(\norm{\vect\delta}^2)
 =\Exp(\bphi)\Exp(J_r\vect\delta)+O(\norm{\vect\delta}^2).
 \]
-For the logarithm, let $\theta<\pi$ and write $\Log(\Exp(\bphi)
+This is the first formula of \eqref{eq:bch1}.
+
+\emph{Step 5: the logarithm.} Let $\theta<\pi$ and write $\Log(\Exp(\bphi)
 \Exp(\vect\delta))=\bphi+\vect\eta$. By \eqref{eq:trace} and
 \eqref{eq:log}, $\Log$ is continuous on the rotations of angle in
 $(0,\pi)$, and it is continuous at $I$ because $\norm{\Log(R)}=\theta=
@@ -651,6 +1205,9 @@ which the cotangent avoids.
 \end{proposition}
 
 \begin{proof}
+Every polynomial in $\hatop{\bphi}$ reduces to one of degree two; we multiply
+$J_r$ by the matrix of the statement and check that the coefficients of the
+first and of the second degree vanish.
 Write $A=\hatop{\bphi}$, so $A^3=-\theta^2A$ and $A^4=-\theta^2A^2$.
 Let $J_r=I+aA+bA^2$ and $M=I+cA+dA^2$ with $a=-\frac{1-k}{\theta^2}$,
 $b=\frac{\theta-s}{\theta^3}$, $c=\frac12$,
@@ -665,21 +1222,28 @@ Expanding the product with $A^3=-\theta^2A$ and $A^4=-\theta^2A^2$,
 \[
 J_rM=I+\bigl(a+c-\theta^2(ad+bc)\bigr)A+\bigl(b+d+ac-\theta^2bd\bigr)A^2,
 \]
-and it suffices to show both brackets vanish ($J_r$ and $M$ are
-polynomials in $A$, so they commute and $MJ_r=J_rM=I$). Using
-$(1-k)\gamma=s$,
-$ad=-\frac{1-k}{\theta^4}+\frac{(1-k)\gamma}{2\theta^3}
-=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}$, so
-$ad+bc=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}+\frac{\theta-s}{2
-\theta^3}=-\frac{1-k}{\theta^4}+\frac1{2\theta^2}$ and
-$\theta^2(ad+bc)=-\frac{1-k}{\theta^2}+\frac12=a+c$. For the second
-bracket, using $s\gamma=1+k$,
-$\theta^2bd=b-\frac{(\theta-s)\gamma}{2\theta^2}=b-\frac{\gamma}{2\theta}
-+\frac{1+k}{2\theta^2}$, and $ac=-\frac{1-k}{2\theta^2}$, so
+and it suffices to show that both brackets vanish ($J_r$ and $M$ are
+polynomials in $A$, so they commute and $MJ_r=J_rM=I$).
+
+\emph{First bracket.} Using $(1-k)\gamma=s$ in the product $ad$,
+\begin{align*}
+ad+bc&=-\frac{1-k}{\theta^4}+\frac{s}{2\theta^3}+\frac{\theta-s}{2\theta^3}
+=-\frac{1-k}{\theta^4}+\frac1{2\theta^2},\\
+\theta^2(ad+bc)&=-\frac{1-k}{\theta^2}+\frac12=a+c .
+\end{align*}
+
+\emph{Second bracket.} Using $s\gamma=1+k$ in the product $bd$,
+\[
+\theta^2bd=b-\frac{(\theta-s)\gamma}{2\theta^2}
+=b-\frac{\gamma}{2\theta}+\frac{1+k}{2\theta^2},\qquad
+ac=-\frac{1-k}{2\theta^2},
+\]
+so that
 \[
 b+d+ac-\theta^2bd=\frac1{\theta^2}-\frac{\gamma}{2\theta}-
 \frac{1-k}{2\theta^2}+\frac{\gamma}{2\theta}-\frac{1+k}{2\theta^2}=0.
 \]
+Therefore $J_rM=I$.
 The left statement follows from $J_l(\bphi)=J_r(-\bphi)$, and the case
 $\theta=0$ from $J_r(\vect0)=J_l(\vect0)=I$.
 \end{proof}
@@ -702,6 +1266,54 @@ appear whenever a rotation is parametrised by a rotation vector that is
 Jacobians of $\Log$ inside pose-graph residuals (Chapter~\ref{ch:posegraph}).
 \end{inwords}
 
+The integral \eqref{eq:jr} can be drawn: $J_r(\bphi)\vect\delta$ is the average
+of the vectors $\Exp(-s\bphi)\vect\delta$ (\cref{fig:fan}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=3.1,>=Stealth,font=\small]
+  \draw[densely dotted] (1,0) arc[start angle=0,end angle=-90,radius=1];
+  \foreach \a in {-15,-30,-45,-60,-75}
+    \draw[->,black!45] (0,0) -- (\a:1);
+  \draw[->,very thick,defblue] (0,0) -- (1,0) node[right]
+    {$\vect\delta$ \ ($s=0$)};
+  \draw[->,very thick,defblue] (0,0) -- (0,-1) node[left]
+    {$\Exp(-\bphi)\vect\delta$ \ ($s=1$)};
+  \draw[->,line width=1.8pt,thmred] (0,0) -- (-45:0.9003);
+  \node[thmred,right] at (-41:1.03) {$J_r(\bphi)\vect\delta$};
+\end{tikzpicture}
+\caption{The average of \cref{ex:jrhand}, in the plane orthogonal to $\bphi$.
+The nudge $\vect\delta$ and the vector $\Exp(-\bphi)\vect\delta$ (blue) are the
+ends of the fan of the vectors $\Exp(-s\bphi)\vect\delta$ (grey). Their average
+over $s\in[0,1]$ is $J_r(\bphi)\vect\delta$ (red).}
+\label{fig:fan}
+\end{figure}
+
+\begin{example}{What the right Jacobian corrects}{jrhand}
+Take the quarter turn $\bphi=(0,0,\frac\pi2)$ and the nudge
+$\vect\delta=(0.1,0,0)$, orthogonal to it. By \eqref{eq:jr}, with the matrices
+$E$ and $E^2$ of \cref{ex:expquarter},
+\[
+  J_r(\bphi)=I-\frac2\pi E+\Bigl(1-\frac2\pi\Bigr)E^2
+  =\begin{pmatrix}2/\pi&2/\pi&0\\-2/\pi&2/\pi&0\\0&0&1\end{pmatrix},\qquad
+  J_r(\bphi)\vect\delta=(0.0637,\,-0.0637,\,0).
+\]
+The vectors $\Exp(-s\bphi)\vect\delta$, $0\le s\le1$, sweep a quarter of a
+circle; $J_r(\bphi)\vect\delta$ is their average (\cref{fig:fan}). It points at
+$-45^\circ$ from $\vect\delta$, and it is shorter, of length $0.0900$, because
+vectors of different directions partly cancel. The factor is
+$\frac2\theta\sin\frac\theta2=0.900$.
+
+\smallskip
+\emph{Is it right?} The rotation from $\Exp(\bphi)$ to
+$\Exp(\bphi+\vect\delta)$, computed without approximation, is
+$\Log\bigl(\Exp(\bphi)^{-1}\Exp(\bphi+
+\vect\delta)\bigr)=(0.0637,\,-0.0637,\,0.0012)$. The error of
+$J_r(\bphi)\vect\delta$ is $0.0012$; that of $\vect\delta$ alone, in place of
+$J_r(\bphi)\vect\delta$, is $0.073$. With a nudge ten times smaller the first
+error is divided by $100$, the second one by $10$ only.
+\end{example}
+
 \subsection{Jacobians you will use constantly}
 
 \begin{proposition}{Jacobians on $\SE3$}{se3jac}
@@ -719,14 +1331,61 @@ With right perturbations, $\bxi=(\brho,\bphi)$:
 \begin{proof}
 (i) $\Exp(\bxi)=I+\hatop{\bxi}+O(\norm{\bxi}^2)$ and
 $\hatop{\bxi}\tilde\p=(\bphi\times\p+\brho,0)=(\brho-\hatop{\p}\bphi,0)$,
-so $T\Exp(\bxi)\p=T\p+R(\brho-\hatop{\p}\bphi)+O(\norm{\bxi}^2)$. The
-point Jacobian is immediate. (ii) By \cref{prop:adjoint},
+so $T\Exp(\bxi)\p=T\p+R(\brho-\hatop{\p}\bphi)+O(\norm{\bxi}^2)$. For the point,
+$T(\p+\vect\delta)=T\p+R\vect\delta$.
+
+(ii) By \cref{prop:adjoint},
 $T_1\Exp(\bxi)T_2=T_1T_2\,T_2^{-1}\Exp(\bxi)T_2=T_1T_2\Exp(\Ad_{T_2^{-1}}
 \bxi)$, so $(T_1\oplus\bxi)T_2\ominus T_1T_2=\Ad_{T_2^{-1}}\bxi$ exactly;
-and $T_1(T_2\oplus\bxi)\ominus T_1T_2=\bxi$. (iii)
+and $T_1(T_2\oplus\bxi)\ominus T_1T_2=\bxi$. 
+
+(iii)
 $(T\Exp(\bxi))^{-1}=\Exp(-\bxi)T^{-1}=T^{-1}\,T\Exp(-\bxi)T^{-1}=
 T^{-1}\Exp(-\Ad_T\bxi)$.
 \end{proof}
+
+\begin{example}{One Jacobian by hand}{jachand}
+The mower of \cref{ex:threeframes} has the pose $T_{wb}=(R_{wb},(3,1,0))$ and
+sees a post at $\p=(2,0,0)$ in its frame. By (i), with $\hatop{\p}$ from
+\cref{def:hat},
+\[
+  -\hatop{\p}=\begin{pmatrix}0&0&0\\0&0&2\\0&-2&0\end{pmatrix},\qquad
+  \frac{\partial\vect{q}}{\partial\bxi}=[\,R_{wb}\ \ -R_{wb}\hatop{\p}\,]
+  =\left(\begin{array}{ccc|ccc}0&-1&0&0&0&-2\\1&0&0&0&0&0\\0&0&1&0&-2&0
+  \end{array}\right).
+\]
+Each column is the displacement of the post in the world for a unit change of
+one coordinate of $\bxi$. The first one says that a step forward of the mower
+carries the post along $y_w$. The last one says that a small turn $\delta$ of
+the mower to the left carries the post by $2\delta$ along $-x_w$: the lever arm
+is $2$\,m.
+
+\smallskip
+\emph{Check of the last column.} For $\bxi=(0,0,0,\,0,0,\delta)$ the exact
+position is
+\[
+  \vect{q}(\delta)=T_{wb}\Exp(\bxi)\p=
+  R_{wb}\begin{pmatrix}2\cos\delta\\2\sin\delta\\0\end{pmatrix}
+  +\begin{pmatrix}3\\1\\0\end{pmatrix}
+  =\begin{pmatrix}3-2\sin\delta\\1+2\cos\delta\\0\end{pmatrix},
+\]
+and the difference quotient $(\vect{q}(\delta)-\vect{q}(0))/\delta$ is
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+$\delta$ & $0.1$ & $0.01$ & limit\\
+\midrule
+along $x_w$ & $-1.9967$ & $-1.99997$ & $-2$\\
+along $y_w$ & $-0.0999$ & $-0.0100$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+When $\delta$ is divided by $10$, so is the error, which is mostly along $y_w$.
+The tests of the package check its Jacobians in this way, with the symmetric
+quotient $(\vect{q}(\delta)-\vect{q}(-\delta))/(2\delta)$, which is more
+accurate.
+\end{example}
+
 
 With the chain rule, these three building blocks and the Jacobians of $\Exp$
 and $\Log$ (\cref{thm:jr}; Chapter~\ref{ch:posegraph} has those of $\SE3$) give
@@ -735,6 +1394,10 @@ the Jacobians of the residuals we will meet: reprojection errors
 (Chapter~\ref{ch:posegraph}) and IMU residuals (Chapter~\ref{ch:imu}).
 
 \section{Uncertainty on groups}
+
+A Kalman filter carries a mean and a covariance. The mean of a pose is a pose;
+the covariance needs a vector space, and the coordinates $\vect\tau$ of the
+perturbation provide one.
 
 \begin{definition}{Gaussian on a Lie group}{liegauss}
 A random pose $T$ is \emph{Gaussian with mean $\bar T$ and covariance
@@ -773,8 +1436,10 @@ Let $T_i=\bar T_i\Exp(\vect\epsilon_i)$, $\vect\epsilon_i\sim\Normal(
 
 \begin{proof}
 (i) and (ii) are \cref{prop:adjoint} and \cref{prop:se3jac}(iii), which
-are exact identities; a linear image of a Gaussian is Gaussian. (iii)
-By \cref{prop:adjoint},
+are exact identities; a linear image of a Gaussian is Gaussian.
+
+(iii) We slide $\vect\epsilon_1$ to the right of $\bar T_2$, then replace the
+product of two small exponentials by one. By \cref{prop:adjoint},
 \[
 T_1T_2=\bar T_1\Exp(\vect\epsilon_1)\bar T_2\Exp(\vect\epsilon_2)=
 \bar T_1\bar T_2\Exp(\Ad_{\bar T_2^{-1}}\vect\epsilon_1)\Exp(
@@ -785,7 +1450,8 @@ It remains to show that, for small $\vect{x},\vect{y}\in\R^6$,
 \Log\bigl(\Exp(\vect{x})\Exp(\vect{y})\bigr)=\vect{x}+\vect{y}
 +O\bigl((\norm{\vect{x}}+\norm{\vect{y}})^2\bigr).
 \end{equation}
-Let $\vect{z}$ be the left-hand side. From the exponential series,
+Let $\vect{z}$ be the left-hand side. We expand both sides of
+$\Exp(\vect{z})=\Exp(\vect{x})\Exp(\vect{y})$. From the exponential series,
 $\Exp(\vect{x})\Exp(\vect{y})=I+\hatop{\vect{x}}+\hatop{\vect{y}}+
 O((\norm{\vect{x}}+\norm{\vect{y}})^2)$ and
 $\Exp(\vect{z})=I+\hatop{\vect{z}}+O(\norm{\vect{z}}^2)$. The two are
@@ -797,8 +1463,10 @@ $\bphi=\vect0$), so $\vect{z}\to\vect0$ when
 $\vect{x},\vect{y}\to\vect0$; as at the end of the proof of
 \cref{thm:jr}, the term $O(\norm{\vect{z}}^2)$ is then at most
 $\tfrac12\norm{\vect{z}}$, so $\norm{\vect{z}}=O(\norm{\vect{x}}+
-\norm{\vect{y}})$ and \eqref{eq:bchfirst} follows. Dropping the
-second-order term, $\vect\epsilon=
+\norm{\vect{y}})$ and \eqref{eq:bchfirst} follows.
+
+\emph{Conclusion.} With $\vect{x}=\Ad_{\bar T_2^{-1}}\vect\epsilon_1$ and
+$\vect{y}=\vect\epsilon_2$, dropping the second-order term gives $\vect\epsilon=
 \Ad_{\bar T_2^{-1}}\vect\epsilon_1+\vect\epsilon_2$, a sum of
 independent Gaussians.
 \end{proof}
@@ -809,6 +1477,73 @@ covariance, the products of three components have the expectation $0$:
 they contain $\vect\epsilon_1$ or $\vect\epsilon_2$ an odd number of times, and
 the two are independent with symmetric distributions. The first terms missing
 from $\Sigma$ are therefore of degree four in the standard deviations.
+
+The main effect of \eqref{eq:compound} appears already in two steps in the
+plane: an error in heading becomes an error to the side (\cref{fig:twosteps}).
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=2.7,>=Stealth,font=\small]
+  \fill[propamber!18] (2,0) -- ++(17.19:2.09) arc[start angle=17.19,
+    end angle=-17.19,radius=2.09] -- cycle;
+  \draw[->,black!70] (0,0) -- (5.4,0) node[below left] {forward [m]};
+  \foreach \k in {2,4} \draw[black!70] (\k,0.03) -- (\k,-0.03);
+  \draw[thick,defblue,fill=defblue!15,fill opacity=0.6] (2,0)
+    ellipse [x radius=0.3,y radius=0.06];
+  \draw[thick,defblue,fill=defblue!15,fill opacity=0.6] (4,0)
+    ellipse [x radius=0.424,y radius=0.606];
+  \fill (0,0) circle (0.8pt) node[below=3pt] {start};
+  \fill (2,0) circle (0.8pt) node[below=8pt] {step 1};
+  \fill (4,0) circle (0.8pt) node[below=3pt] {step 2};
+\end{tikzpicture}
+\caption{The $3\sigma$ ellipses of the position in \cref{ex:twosteps} after each
+step (blue), at scale, and the directions that the mower may face after step 1,
+within $3\sigma=0.3$\,rad (orange). The second step turns the uncertainty of the
+heading into an uncertainty to the side.}
+\label{fig:twosteps}
+\end{figure}
+
+\begin{example}{Two uncertain steps in the plane}{twosteps}
+The mower starts at a known pose and drives two steps of $2$\,m straight ahead.
+For each step the errors are independent, with the standard deviations $0.1$\,m
+forward, $0.02$\,m to the side and $0.1$\,rad ($6^\circ$) in heading. How well
+is the final pose known?
+
+\smallskip
+\emph{The matrices.} On level ground only the coordinates
+$(\rho_1,\rho_2,\phi_3)$ (forward, left, heading) matter. Here $\bar T_1=\bar
+T_2=(I,(2,0,0))$, and in these coordinates
+\[
+  \Sigma_1=\Sigma_2=\begin{pmatrix}0.01&0&0\\0&0.0004&0\\0&0&0.01\end{pmatrix}.
+\]
+Since $\bar T_2^{-1}=(I,\vect{t})$ with $\vect{t}=(-2,0,0)$, its adjoint adds
+$\vect{t}\times\bphi=(0,2\phi_3,0)$ to $\brho$:
+\[
+  A=\begin{pmatrix}1&0&0\\0&1&2\\0&0&1\end{pmatrix}:\qquad
+  \rho_1\mapsto\rho_1,\quad\rho_2\mapsto\rho_2+2\phi_3,\quad\phi_3\mapsto\phi_3
+  .
+\]
+A heading error $\phi_3$ made in the first step has become, $2$\,m further, a
+sideways error $2\phi_3$.
+
+\smallskip
+\emph{The rule} \eqref{eq:compound}:
+\[
+  A\Sigma_1A\T=\begin{pmatrix}0.01&0&0\\0&0.0404&0.02\\0&0.02&0.01\end{pmatrix},
+  \qquad
+  \Sigma=A\Sigma_1A\T+\Sigma_2
+  =\begin{pmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{pmatrix}.
+\]
+The entry $0.0404$ is $0.0004+2^2\times0.01$.
+
+\smallskip
+\emph{Reading the result.} The standard deviations are $0.14$\,m forward,
+$0.20$\,m to the side and $0.14$\,rad in heading. The side was the best known
+direction after one step and is the worst after two (\cref{fig:twosteps});
+almost all of its variance comes from the first heading error. Side and heading
+are now correlated, with the coefficient $0.02/\sqrt{0.0408\times0.02}=0.70$: a
+mower found too far to the left probably also points too much to the left.
+\end{example}
 
 \begin{inwords}
 Odometry compounds increments $T_k=T_{k-1}U_k$. The rule

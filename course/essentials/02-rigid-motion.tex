@@ -100,16 +100,38 @@ $\bphi$ on the connected set $\R^3$ and equals $1$ at $\vect0$.
 \end{essproof}
 
 \begin{essthm}[3]{Logarithm of a rotation}{prop:log}
-Every $R\in\SO3$ equals $\Exp(\bphi)$ for some $\bphi$ with
-$\norm{\bphi}\le\pi$, and $\theta=\norm{\bphi}$ satisfies
-$\cos\theta=\tfrac12(\tr R-1)$. If $0<\theta<\pi$, $\bphi$ is unique and
+Every $R\in\SO3$ equals $\Exp(\bphi)$ for at least one $\bphi$ with
+$\norm{\bphi}\le\pi$. All the $\bphi$ of this kind have the same length
+$\theta\in[0,\pi]$, given by $\cos\theta=\tfrac12(\tr R-1)$. If $0<\theta<\pi$,
+$\bphi$ is unique among the vectors of length at most $\pi$, and
 \[
   \Log(R)\coloneqq\bphi=\frac{\theta}{2\sin\theta}\,\veeop{(R-R\T)} .
 \]
-If $\theta=0$ then $R=I$ and $\bphi=\vect0$. If $\theta=\pi$ then
-$R=2\vect{a}\vect{a}\T-I$ for a unit vector $\vect{a}$, and
-$\bphi=\pm\pi\vect{a}$ (both are valid).
+If $\theta=0$, then $R=I$ and $\bphi=\vect0$. If $\theta=\pi$, then
+$R=2\vect{a}\vect{a}\T-I$ for a unit vector $\vect{a}$, and there are exactly
+two, $\bphi=\pm\pi\vect{a}$. The longer vectors $(\theta+2\pi n)\vect{a}$,
+$n\in\mathbb{Z}$, give the same rotation: $\Log$ chooses the shortest one.
 \end{essthm}
+
+\begin{essex}[3]{A quarter turn, with numbers}{ex:expquarter}
+The mower ($x_b$ forward, $y_b$ left, $z_b$ up) turns to the left by $90^\circ$
+from the axis $x_w$ of the lawn: $\bphi=(0,0,\frac\pi2)$. Rodrigues' formula
+gives $R_{wb}=\Exp(\bphi)=\bigl(\begin{smallmatrix}0&-1&0\\1&0&0\\0&0&1
+\end{smallmatrix}\bigr)$, whose columns are the axes of the mower in the world.
+A post $2$\,m ahead, $\vect{v}_b=(2,0,0)$, is at
+$\vect{v}_w=R_{wb}\vect{v}_b=(0,2,0)$ from the mower.
+\begin{tight}
+  \item \emph{Back}: $\tr R_{wb}=1$, so $\theta=\frac\pi2$; $\veeop{(R_{wb}-
+        R_{wb}\T)}=(0,0,2)$; $\Log(R_{wb})=\frac{\pi/2}{2}(0,0,2)=
+        (0,0,\frac\pi2)$.
+  \item \emph{Near half a turn} the logarithm jumps: at $170^\circ$ to the left
+  it is $(0,0,2.967)$, and $20^\circ$ further it is $(0,0,-2.967)$. Take the
+        logarithm of the difference $R^{-1}S$ of two nearby rotations.
+  \item \emph{With a translation}: driving $\pi$ metres during the quarter turn,
+        $\bxi=(\pi,0,0,\,0,0,\frac\pi2)$, leads to $J_l(\bphi)\brho=(2,2,0)$, a
+        quarter of a circle of radius $2$\,m (Example~\bk{ex:quarterarc}).
+\end{tight}
+\end{essex}
 
 \begin{essmethod}[1]{Computing $\Log(R)$ numerically}{prop:log}
 \begin{steps}
@@ -219,6 +241,15 @@ Sliding perturbations through products in this way is how almost every
 Jacobian of the course is derived.}
 \end{essthm}
 
+\begin{essex}[2]{A camera on a lever arm}{ex:leverarm}
+The mower turns on the spot by $0.1$\,rad: its twist is $\bxi_b=(\vect0,\bphi)$
+with $\bphi=(0,0,0.1)$. A camera $\vect{l}=(2,0,0)$ ahead, with parallel axes
+($T_{bc}=(I,\vect{l})$), has the twist
+$\bxi_c=\Ad_{T_{bc}^{-1}}\bxi_b=(\bphi\times\vect{l},\,\bphi)$: it moves
+$\bphi\times\vect{l}=(0,0.2,0)$, $0.2$\,m sideways, although the centre of the
+mower does not move.
+\end{essex}
+
 \begin{essproof}[2]{Multiply out, then use the series}{prop:adjoint}
 The block product gives $T\hatop{\bxi}T^{-1}=\bigl(\begin{smallmatrix}
 R\hatop{\bphi}R\T&R\brho-R\hatop{\bphi}R\T\vect{t}\\\vect0\T&0
@@ -254,7 +285,10 @@ at $T$ is the $m\times n$ matrix
 The chain rule holds: the Jacobian of $g\circ f$ is the product of the
 Jacobians. The perturbation $\vect\tau$ lives in the \emph{body} frame of $T$.
 The \emph{left} perturbation $\Exp(\vect\tau)T$ lives in the world frame;
-the two are related by $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$.
+the two are related by $T\Exp(\vect\tau)=\Exp(\Ad_T\vect\tau)T$. For a mower at
+$(3,1,0)$ facing along $y_w$, the translation $\vect\tau=(1,0,0,\,0,0,0)$ leads
+to $(3,2,0)$ on the right (one metre forward) and to $(4,1,0)$ on the left (one
+metre along $x_w$).
 \end{essdef}
 
 \begin{essthm}[3]{Right and left Jacobians of $\SO3$}{thm:jr}
@@ -285,8 +319,8 @@ $\theta<\pi$.
 \esswords{rotations do not commute, so in general $\Exp(\bphi+\vect\delta)\neq
 \Exp(\bphi)\Exp(\vect\delta)$; $J_r(\bphi)\vect\delta$ is how much the
 rotation moves, in its own body frame, when the rotation vector is
-nudged by $\vect\delta$. For small angles
-$J_r\approx I-\tfrac12\hatop{\bphi}$.}
+nudged by $\vect\delta$: the average of the vectors $\Exp(-s\bphi)\vect\delta$,
+$0\le s\le1$. For small angles $J_r\approx I-\tfrac12\hatop{\bphi}$.}
 \end{essthm}
 
 \begin{essproof}[1]{Derivative of the matrix exponential}{lem:dexp}
@@ -396,9 +430,23 @@ second-order term, $\vect\epsilon=\Ad_{\bar T_2^{-1}}\vect\epsilon_1+
 \vect\epsilon_2$, a sum of independent Gaussians.
 \end{essproof}
 
+\begin{essex}[2]{Two uncertain steps in the plane}{ex:twosteps}
+Two steps of $2$\,m straight ahead, each with independent errors of $0.1$\,m
+forward, $0.02$\,m to the side and $0.1$\,rad in heading: in the coordinates
+$(\rho_1,\rho_2,\phi_3)$, $\Sigma_1=\Sigma_2=\diag(0.01,\,0.0004,\,0.01)$. The
+matrix $A$ of $\Ad_{\bar T_2^{-1}}$ maps $\rho_2$ to $\rho_2+2\phi_3$ and keeps
+the others:
+\[
+  A=\begin{pmatrix}1&0&0\\0&1&2\\0&0&1\end{pmatrix},\qquad
+  \Sigma=A\Sigma_1A\T+\Sigma_2
+  =\begin{pmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{pmatrix}.
+\]
+The side was the best known direction ($0.02$\,m); through the heading error of
+the first step it is now the worst ($0.20$\,m).
+\end{essex}
+
 \begin{essex}[2]{The banana}{fig:banana}
-(On a flat lawn the mower lives in $\SE2$, but gardens slope: the
-course keeps full $\SE3$ poses.) Its script drives the mower $150$
+The course's script drives the mower $150$
 steps of $5$\,cm ($7.5$\,m) along a gentle left curve with noisy
 odometry, and compares the Monte Carlo
 compounding with the Gaussian in the Lie algebra propagated by
@@ -414,11 +462,10 @@ $\cnum{ch02yawstd}$\,rad.
 
 \essfig[\linewidth]{figures/ch02_banana.pdf}{Final position of the
 mower after $7.5$\,m of noisy odometry (course, Figure~\bk{fig:banana}).
-Left: Monte Carlo. Right: samples of the Lie-algebra Gaussian propagated
-in closed form. The orange ellipse is the $3\sigma$ contour of the Gaussian in
-$(x,y)$ with the mean and the covariance of the Monte Carlo positions: it misses
-the tips of the banana, and $\cnum{ch02beyond}\,\%$ of its probability lies
-farther from the start than all the Monte Carlo positions.}
+Left: Monte Carlo. Right: the Lie-algebra Gaussian. Orange: $3\sigma$ contour of
+the Gaussian in $(x,y)$ with the mean and the covariance of the Monte Carlo
+positions; it misses the tips, and $\cnum{ch02beyond}\,\%$ of its probability
+lies farther from the start than all these positions.}
 
 \begin{esspitfall}
 \begin{tight}
@@ -429,13 +476,12 @@ farther from the start than all the Monte Carlo positions.}
   \item The translation of $\Exp(\brho,\bphi)$ is $J_l(\bphi)\brho$, not
         $\brho$; and $\Log(T)$ has $J_l(\bphi)^{-1}\vect{t}$, not
         $\vect{t}$.
-  \item Right and left perturbations give different Jacobians and
-        covariances, related by the adjoint; the course uses the right
-        one (body frame).
-  \item $\theta=\arccos\tfrac12(\tr R-1)$ alone loses half of the digits
-        near $0$ and near $\pi$; the closed forms suffer from
-        cancellation for small $\theta$ (Taylor expansions below
-        $10^{-3}$ in the code).
+  \item On a flat lawn the mower lives in $\SE2$, but gardens slope: the course
+  keeps full $\SE3$ poses.
+  \item Right and left perturbations give different Jacobians and covariances;
+  the course: right.
+  \item $\theta=\arccos\tfrac12(\tr R-1)$ alone loses half of the digits near
+  $0$ and near $\pi$.
   \item $\Ad_T$ has determinant $1$ but is not orthogonal unless
         $\vect{t}=\vect0$: moving a covariance between frames turns
         rotational uncertainty into translational uncertainty that grows
@@ -445,10 +491,8 @@ farther from the start than all the Monte Carlo positions.}
 
 \begin{essexercises}
 \begin{tight}
-  \item \exr{ex:2eig}: the eigenvalues of $\Exp(\theta\vect{a})$ are
-        $1,e^{i\theta},e^{-i\theta}$, which gives the trace formula
-        again (trains: Theorem~\bk{thm:rodrigues},
-        Proposition~\bk{prop:log}).
+  \item \exr{ex:2eig}: the eigenvalues of $\Exp(\theta\vect{a})$ are $1,e^{\pm
+  i\theta}$; the trace formula (trains: Theorem~\bk{thm:rodrigues}).
   \item \exr{ex:se2}: the exponential of $\SE2$, the mower's group on a
         flat lawn; at the speed $v$ and the yaw rate $\omega\neq0$ the
         mower drives a circular arc of radius $|v|/|\omega|$ (trains:

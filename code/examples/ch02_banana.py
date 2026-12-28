@@ -99,7 +99,7 @@ def main() -> None:
         for xi in rng.multivariate_normal(np.zeros(6), Sigma, N_SAMPLES)])
     mc_xy = mc[:, :2, 3]
 
-    fig, ax = plt.subplots(1, 2, figsize=(6.3, 3.6), sharex=True,
+    fig, ax = plt.subplots(1, 2, figsize=(6.3, 3.42), sharex=True,
                            sharey=True)
     for a, pts, col, name in [(ax[0], mc_xy, "0.35", "Monte Carlo"),
                               (ax[1], lie_xy, "tab:green",
