@@ -261,6 +261,7 @@ def fig_vo(outdir: Path, seeds: int, num: Numbers) -> None:
                 label=f"{name}: RPE(5 m) {100 * np.mean(rpes[name]):.2f} %")
     ax.set_xlabel("distance driven [m]")
     ax.set_ylabel(f"RMS position error over {seeds} runs [cm]")
+    ax.set_ylim(top=92)             # room for the legend above the curves
     ax.legend()
     fig.tight_layout(pad=0.2)
     fig.savefig(outdir / "ch08_vo.pdf")
