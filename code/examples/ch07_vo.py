@@ -1,6 +1,6 @@
 """Chapter 7 practical: PnP and stereo visual odometry in a garden.
 
-Produces three figures in course/figures:
+Produces three figures and a file of numbers in course/figures:
 
   ch07_pnp.pdf    camera pose from known points: error versus outliers,
                   and versus the relief of the scene (the DLT needs it)
@@ -9,6 +9,7 @@ Produces three figures in course/figures:
                   frame-to-frame stereo VO)
   ch07_drift.pdf  position error versus distance driven, and while the
                   mower stands still
+  numbers-ch07.tex  numbers quoted in the course
 
 Usage:
   python examples/ch07_vo.py [--outdir DIR] [--seeds N]
@@ -27,6 +28,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from vslam import lie, metrics, optim, pnp, robust, sim, vo  # noqa: E402
 from vslam.camera import look_at  # noqa: E402
+from numbers_file import Numbers  # noqa: E402
 
 K = np.array([[458.7, 0, 367.2], [0, 457.3, 248.4], [0, 0, 1.0]])
 SIGMA = 0.5
@@ -147,16 +149,87 @@ def fig_vo(outdir: Path) -> None:
               f"failures {V.stats.failures}")
 
 
+class TrueDepthVO(vo.StereoVO):
+    """The keyframe VO with one change: the points stored at a keyframe are
+    the true landmarks (seen from the estimated pose of the keyframe)
+    instead of the triangulated ones. Needs the true frames and the world."""
+
+    def __init__(self, stereo, sigma, frames, world, **kw) -> None:
+        super().__init__(stereo, sigma, **kw)
+        self.frames, self.world = frames, world
+
+    def _keyframe(self, T_wc, ids, z, frame):
+        T = super()._keyframe(T_wc, ids, z, frame)
+        f = self.frames[frame]
+        landmark = dict(zip(f.track_ids.tolist(), f.landmark))
+        to_est = T_wc @ lie.se3_inv(f.T_wc)
+        self.map = {i: to_est[:3, :3] @ self.world.points[landmark[i]]
+                    + to_est[:3, 3] for i in self.map}
+        return T
+
+
+def drift_numbers(runs, world, exact_seeds: int = 3) -> dict[str, float]:
+    """Where the drift of the keyframe VO comes from. `runs` holds
+    (frames, estimated poses, keyframe indices), one per noise draw."""
+    # heading error after 5 m (frame 100): mean and spread over the draws
+    head = [np.degrees(lie.so3_log(est[100][:3, :3]
+                                   @ fr[100].T_wc[:3, :3].T)[2])
+            for fr, est, _ in runs]
+    # error of each keyframe-to-keyframe step along the optical axis
+    steps, length = [], []
+    for fr, est, kf in runs:
+        e = []
+        for a, b in zip(kf[:-1], kf[1:]):
+            true = lie.se3_inv(fr[a].T_wc) @ fr[b].T_wc
+            meas = lie.se3_inv(est[a]) @ est[b]
+            e.append(lie.se3_log(lie.se3_inv(true) @ meas)[2])
+            length.append(np.linalg.norm(true[:3, 3]))
+        steps.append(np.array(e))
+    allsteps = np.concatenate(steps)
+    m, var = allsteps.mean(), allsteps.var()
+
+    def corr(lag):
+        return np.mean(np.concatenate([(e[:-lag] - m) * (e[lag:] - m)
+                                       for e in steps])) / var
+
+    def rmse(fr, est):
+        return np.sqrt(np.mean([np.sum((T[:3, 3] - f.T_wc[:3, 3]) ** 2)
+                                for f, T in zip(fr, est)]))
+
+    exact, plain = [], []
+    for seed, (fr, est, _) in enumerate(runs[:exact_seeds], start=1):
+        V = TrueDepthVO(sim.GardenSim().stereo, SIGMA, fr, world,
+                        rng=np.random.default_rng(seed))
+        exact.append(rmse(fr, V.run(fr, fr[0].T_wc)))
+        plain.append(rmse(fr, est))
+    return {"headmean": abs(np.mean(head)), "headstd": np.std(head, ddof=1),
+            "short": -100 * m / np.mean(length),
+            "corrone": corr(1), "corrthree": corr(3),
+            "truedepth": 100 * np.sqrt(np.mean(np.square(exact))),
+            "triangulated": 100 * np.sqrt(np.mean(np.square(plain)))}
+
+
 def fig_drift(outdir: Path, seeds: int) -> None:
     poses = sim.boustrophedon()
     fig, ax = plt.subplots(1, 2, figsize=(FIG_W, 2.8))
     errs = {"keyframes": [], "frame-to-frame": []}
+    runs = []
     for seed in range(seeds):
-        _, frames, out = run_vo(seed + 1, poses)
+        world, frames, out = run_vo(seed + 1, poses)
+        est, V = out["keyframes"]
+        runs.append((frames, est, V.stats.keyframes))
         gt = np.array([f.T_wc[:3, 3] for f in frames])
         for name, (est, _) in out.items():
             e = np.array([T[:3, 3] for T in est])
             errs[name].append(np.linalg.norm(e - gt, axis=1))
+    if seeds == 5:  # the numbers quoted belong to the default seeds
+        num = Numbers("07", outdir)
+        vals = drift_numbers(runs, world)
+        print({k: round(float(v), 3) for k, v in vals.items()})
+        for k, v in vals.items():
+            num.put(k, v, "{:.0f}" if k in ("truedepth", "triangulated")
+                    else "{:.1f}")
+        num.save()
     dist = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(gt, axis=0),
                                                          axis=1))])
     for (name, E), col in zip(errs.items(), ["tab:orange", "tab:blue"]):

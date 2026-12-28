@@ -22,8 +22,8 @@ Chapter~\ref{ch:cameras}.)
 \end{definition}
 
 The pose has six degrees of freedom and each point gives two equations,
-so three points should suffice. They do, up to a finite ambiguity; with
-more points we can afford a linear method.
+so three points should suffice. They do in general, up to a finite
+ambiguity; with more points we can afford a linear method.
 
 \begin{proposition}{Linear PnP}{pnpdlt}
 Write $P=[R\ \vect{t}]$ with rows $\vect{p}^{k\mathsf T}$, $k=1,2,3$,
@@ -37,7 +37,7 @@ image of $\vect{X}$. Each correspondence gives the two linear equations
 \]
 in the twelve entries of $P$; $n$ correspondences give a homogeneous
 system with a $2n\times12$ matrix $A$. If $A$ has rank 11, which
-requires $n\ge6$, the solution is unique up to a scale $\lambda$, and
+requires $n\ge6$, the solution is unique up to a scale $\lambda\neq0$, and
 $R$, $\vect{t}$ are recovered from $\hat P=\lambda P$ by
 $\lambda=\sqrt[3]{\det\hat P_{1:3}}$
 and $R=\mathrm{nearest}(\hat P_{1:3}/\lambda)$, $\vect{t}=\hat
@@ -62,20 +62,24 @@ corresponding unit vectors are in the null space, in addition to the
 true solution.
 \end{proof}
 
-Six or more points do not guarantee the rank 11: besides the planar
-case, a few other special configurations of the points and the camera
-centre are degenerate (Hartley and Zisserman, Chapter~22, ``Degenerate
-configurations''). A lawn is exactly the planar case, and it would be
+Six or more points do not guarantee the rank 11. Two families of
+configurations are degenerate: the points lie on the union of a plane and
+one line through the camera centre (the planar case is a part of it), or
+the points and the camera centre lie on one twisted cubic, a space curve
+of degree three (Hartley and Zisserman, Sections~7.1 and~22.1, where the
+complete list is given). A lawn is exactly the planar case, and it would be
 with any world frame, since the degeneracy is a property of the point
 set. The planar
 problem is a homography problem instead: for points on the plane $Z=0$,
 $\tilde{\vect{x}}\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)\T$, which
 is the extrinsic step of Zhang's calibration (Exercise~\ref{ex:7plane}).
-Minimal solvers do not suffer from it.
+The minimal solver that comes next does not suffer from it: three points
+always lie in a plane.
 
 \begin{proposition}{The P3P equations}{p3p}
 Let $\vect{b}_i=\tilde{\vect{x}}_i/\norm{\tilde{\vect{x}}_i}$ be the unit
-bearings of three points, $c_{ij}=\vect{b}_i\T\vect{b}_j$, and
+bearings of three points that are not on one line and have distinct
+images, $c_{ij}=\vect{b}_i\T\vect{b}_j$, and
 $d_{ij}=\norm{\vect{X}_i-\vect{X}_j}$. The unknown distances
 $s_i>0$ from the optical centre to the points satisfy
 \begin{equation}\label{eq:p3p}
@@ -84,8 +88,9 @@ s_i^2+s_j^2-2c_{ij}\,s_is_j=d_{ij}^2,\qquad (i,j)\in\{(1,2),(2,3),
 \end{equation}
 In terms of the ratios $\mu=s_2/s_1$ and $\nu=s_3/s_1$, eliminating
 $s_1$ and $\mu$ leaves one polynomial equation of degree at most four in
-$\nu$, and each of its roots $\nu>0$ with $c_{23}\nu\neq c_{12}$
-determines $(s_1,s_2,s_3)$: in general there are at most four solutions.
+$\nu$. Each of its roots $\nu>0$ with $c_{23}\nu\neq c_{12}$ determines
+$\mu$, and gives one solution $(s_1,s_2,s_3)$ if $\mu>0$ and none
+otherwise. If the polynomial is not zero, there are at most four solutions.
 Each gives the points in the camera frame, $\vect{q}_i=s_i\vect{b}_i$,
 and the pose follows from the three pairs $(\vect{X}_i,\vect{q}_i)$ by
 \cref{prop:umeyama}.
@@ -128,17 +133,39 @@ d_{13}^2\bigl(D(\nu)^2+N(\nu)^2-2c_{12}N(\nu)D(\nu)\bigr)
 \]
 a polynomial of degree at most four in $\nu$, since $N$ and $\gamma$ have
 degree at most two and $D$ degree at most one. A root $\nu>0$ with
-$D(\nu)\neq0$ gives $\mu=N(\nu)/D(\nu)$, then $s_1=d_{13}/\sqrt{\gamma(\nu)}$,
-$s_2=\mu s_1$ and $s_3=\nu s_1$: at most one solution per root. Modern
-solvers (Kneip et al., 2011; Persson and Nordberg's Lambda Twist, 2018)
-obtain the same solutions more stably.
+$D(\nu)\neq0$ gives $\mu=N(\nu)/D(\nu)$. If $\mu>0$, then
+$s_1=d_{13}/\sqrt{\gamma(\nu)}$, $s_2=\mu s_1$ and $s_3=\nu s_1$ solve the
+three equations; if $\mu\le0$, the root gives a point behind the camera and is
+rejected. So there is at most one solution per root of this kind.
+
+A root $\nu_0$ with $D(\nu_0)=0$ is left. The polynomial is then
+$d_{13}^2N(\nu_0)^2=0$, so $N(\nu_0)=0$, and $\mu$ is only bound by the first of
+the two equations, which is quadratic: at most two solutions. If
+$c_{23}\neq0$, then $D$ has degree one and vanishes only at $\nu_0$; both $D$
+and $N$ have the factor $\nu-\nu_0$, hence the polynomial has the factor
+$(\nu-\nu_0)^2$ and $\nu_0$ counts for two roots. In all, there are at most as
+many solutions as roots counted with their multiplicity, that is, four. If
+$c_{23}=0$ and $D$ has a zero, then $c_{12}=0$ and $D$ is zero everywhere; the
+polynomial is $d_{13}^2N^2$, $N$ has at most two roots, and each one gives at
+most one $\mu>0$, since the first equation is then $\mu^2=$ constant.
 \end{proof}
 
+Modern solvers (Kneip et al., 2011; Persson and Nordberg's Lambda Twist,
+2018) obtain the same solutions faster. Some positions of the camera are
+bad for all of them: if the optical centre lies on the cylinder that stands
+on the circle through the three points, perpendicular to their plane (the
+\emph{danger cylinder}), two solutions coincide, and to first order an
+arbitrarily small error of the bearings moves the pose arbitrarily far
+(see the review of Haralick et al., 1994). With more points, the refinement
+of the next section repairs the poor accuracy of such a sample.
+
+
 \begin{inwords}
-Three bearings and three known distances define a rigid tetrahedron with
-the camera at its apex; there can be up to four ways to fit it. A fourth
+The three known distances make a rigid triangle, and the three bearings are
+three rays from the camera. There can be up to four ways to place the triangle
+with one corner on each ray. A fourth
 point decides between them, which is why our RANSAC samples four points:
-three for the solver, one to choose. The notebook shows a typical case,
+three for the solver, one to choose. The notebook shows an example,
 with one solution 18\,m away from the truth that reprojects the fourth
 point 84 pixels wrong.
 \end{inwords}
@@ -164,21 +191,26 @@ It is the problem of Chapter~\ref{ch:nls} with the Jacobians of
 Chapter~\ref{ch:cameras}: $\partial h/\partial\bxi=(\partial h/\partial
 \vect{q})\,[\,-I\ \ \hatop{\vect{q}}\,]$, with $\vect{q}=T_{wc}^{-1}
 \vect{X}_j$. The stereo version adds the right-image column, which makes
-the depth of each point part of the measurement. The pipeline is always
-the same: a minimal solver in RANSAC for a robust start, then this
-refinement on all points with a redescending kernel. Each step matters
+the depth of each point part of the measurement. The cost is not convex, so
+the refinement needs a start near the solution. We take a minimal solver in
+RANSAC for a robust start, then this
+refinement on all points with a redescending kernel. (When the camera
+moves little between two frames, a system can also start from the pose
+predicted by the last motion.) Each step matters
 (\cref{fig:pnp}, left; notebook, section~3): with 35\,\% outliers, the
 RANSAC pose is 4\,cm off; least-squares refinement from it ends 5\,m
 away, dragged by the outliers RANSAC rejected; the Cauchy refinement
-ends at 9\,mm.
+ends at 9\,mm. The refinement uses all the points and not only the inliers
+of RANSAC: these were chosen by an inaccurate pose, which may have rejected
+good points; the kernel chooses again at each iteration.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch07_pnp.pdf}
 \caption{Camera position from 100 known points, 0.5\,px noise (median
-of 20 trials). Left: with outliers; the linear PnP breaks at the first
-one, P3P in RANSAC does not, and the robust refinement divides its error
-by five. Right: as the scene flattens, the linear PnP degrades and fails
+of 20 trials). Left: with outliers; the linear PnP is already broken at
+10\,\%, P3P in RANSAC is not, and the robust refinement divides its error
+by two to six. Right: as the scene flattens, the linear PnP degrades and fails
 on a plane; P3P is unaffected.}
 \label{fig:pnp}
 \end{figure}
@@ -235,10 +267,21 @@ up to a metre of motion. By \cref{prop:disparity}, with a disparity
 that combines two independent pixel errors ($\sigma_\delta=\sqrt2\times
 0.5$\,px, as in \cref{prop:parallax}) and $f_x=459$\,px, a point 5\,m
 away has a depth error $\sigma_Z=25\times0.71/(459\times0.12)\approx
-0.3$\,m, and every frame localised against it inherits a
-bias that grows with the distance from the keyframe and is the same for
-all those frames. The frame-to-frame version re-triangulates at every
-frame; its map errors are drawn afresh each time and partly cancel.
+0.3$\,m, and every frame localised against it inherits an
+error that grows with the distance from the keyframe and is common to
+all those frames. This error is not zero in the mean: the
+estimator takes the stored points for exact, and this wrong model gives a bias
+of second order in the pixel noise. At each step from one keyframe to
+the next, the VO finds a motion about \cnum{ch07short}\,\% too short and turns a
+little to one side, the same for every draw of the noise: after 5\,m the
+heading is wrong by \cnum{ch07headmean}$^\circ$ in the mean over five draws,
+with a spread of only \cnum{ch07headstd}$^\circ$. The stored depths are the
+cause: with the true points in the map and everything else unchanged, the
+RMS error of the first three draws falls from \cnum{ch07triangulated} to
+\cnum{ch07truedepth}\,cm. The frame-to-frame version uses its map for 5\,cm of
+motion only, so its bias is smaller; besides, the noise of one frame enters
+two successive steps with opposite signs, once as the measurement and once as
+the map, and partly cancels.
 
 The usual advice is not wrong, though. Let the mower stand still, with
 long-lived tracks (\cref{fig:vodrift}, right): the frame-to-frame VO adds
@@ -250,22 +293,31 @@ keyframes, but stop treating their map points as exact. Refine them with
 every frame that sees them. That is local bundle adjustment.
 
 \begin{proposition}{How heading errors accumulate}{driftlaw}
-A vehicle moves in the plane by steps of length $L$. Before each step its
+A vehicle moves in the plane by steps of length $L$, from $\vect{c}_0$
+through $\vect{c}_1,\vect{c}_2,\dots$ Before each step its
 heading receives an independent error $\epsilon_i\sim\Normal(0,\sigma^2)
-$, so that after $i$ steps the heading error is $\varphi_i=\sum_{j\le i}
-\epsilon_j$. To first order in the $\varphi_i$, the lateral position
-error after $n$ steps has standard deviation
+$, so that at step $i$ the heading error is $\varphi_i=\sum_{j\le i}
+\epsilon_j$. To first order in the $\varphi_i$ (which requires
+$\sigma\sqrt n\ll1$):
+\begin{enumerate}[label=(\roman*),nosep]
+\item on a straight path the position error after $n$ steps is lateral, with
+standard deviation
 \[
 \sigma_y(n)=L\,\sigma\sqrt{\frac{n(n+1)(2n+1)}6}\ \approx\ \frac{L\,
-\sigma}{\sqrt3}\,n^{3/2} .
+\sigma}{\sqrt3}\,n^{3/2}\quad(n\text{ large});
 \]
+\item on any path, the RMS position error after $n$ steps is
+$\sigma\bigl(\sum_{j=1}^n\norm{\vect{c}_n-\vect{c}_{j-1}}^2\bigr)^{1/2}$. In
+particular it is at most $\sigma\sqrt n\,d$ if the path stays in a garden of
+diameter $d$.
+\end{enumerate}
 By contrast, independent errors of standard deviation $\sigma_L$ on the
-step lengths alone give a longitudinal error growing like $\sigma_L
-\sqrt n$.
+step lengths alone give, on a straight path, a longitudinal error of standard
+deviation $\sigma_L\sqrt n$.
 \end{proposition}
 
 \begin{proof}
-The lateral displacement is, to first order in the $\varphi_i$,
+(i) The lateral displacement is, to first order in the $\varphi_i$,
 \[
 y_n=\sum_{i=1}^nL\sin\varphi_i\approx L\sum_{i=1}^n\varphi_i
 =L\sum_{i=1}^n\sum_{j=1}^i\epsilon_j=L\sum_{j=1}^n(n-j+1)\,\epsilon_j ,
@@ -274,20 +326,39 @@ because $\epsilon_j$ appears in $\varphi_i$ for the $n-j+1$ indices
 $i=j,\dots,n$. The $\epsilon_j$ are independent, so
 $\operatorname{Var}y_n=L^2\sigma^2\sum_{j=1}^n(n-j+1)^2=L^2\sigma^2
 \sum_{m=1}^nm^2$, and $\sum_{m=1}^nm^2=n(n+1)(2n+1)/6$. The longitudinal
-statement is the variance of a sum of $n$ independent errors.
+error $L\sum_i(\cos\varphi_i-1)$ is of second order.
+
+(ii) Let $\vect{u}_i=\vect{c}_i-\vect{c}_{i-1}$ be the $i$-th true step, and
+let $\vect{v}^\perp$ denote the vector $\vect{v}$ turned by $90^\circ$. This
+operation is linear. A rotation of $\vect{u}_i$ by the small angle
+$\varphi_i$ adds $\varphi_i\vect{u}_i^\perp$ to first order. The position error
+is therefore
+\[
+\sum_{i=1}^n\varphi_i\vect{u}_i^\perp
+=\sum_{j=1}^n\epsilon_j\Bigl(\sum_{i=j}^n\vect{u}_i\Bigr)^\perp
+=\sum_{j=1}^n\epsilon_j(\vect{c}_n-\vect{c}_{j-1})^\perp.
+\]
+The $\epsilon_j$ are independent with variance $\sigma^2$, and turning a vector
+preserves its length; hence the mean of the squared norm is
+$\sigma^2\sum_j\norm{\vect{c}_n-\vect{c}_{j-1}}^2$, at most $\sigma^2nd^2$. The
+last statement is the variance of a sum of $n$ independent errors.
 \end{proof}
 
 \begin{inwords}
-Errors in position add up like a random walk, growing as the square
+Independent errors in position add up like a random walk, growing as the square
 root of the distance. Errors in heading are worse: each one turns every
-later step, and their effect grows as the distance to the power $3/2$ ---
-the banana of Chapter~\ref{ch:rigid} in another guise. The VO of
-\cref{fig:vodrift} (left) grows roughly linearly, between the two laws,
-because its heading is not a pure random walk: distant landmarks (the
-house, the trees) observe the orientation directly
-(\cref{prop:projjac}: rotation moves every pixel, whatever its depth).
-This is why VO drift is commonly quoted as a percentage of the distance
-travelled, here about 1\,\%.
+later step, and on a straight path their effect grows as the distance to the
+power $3/2$ --- the banana of Chapter~\ref{ch:rigid} in another guise. On rows
+that go back and forth, what counts is not the distance driven since a heading
+error was made, but how far the mower now is from the place where it was
+made (part~(ii)): driving back undoes a part of the damage. The curves of
+\cref{fig:vodrift} (left) follow neither law, for two reasons. Their errors are
+not independent, since the bias described above has the same sign over many
+steps; and the rows alternate in direction, so that with a nearly constant
+heading error one row takes away a part of what the previous one added.
+VO drift is commonly quoted as a percentage of the distance
+travelled, here about 1\,\%. This is a convention, not a law: a percentage says
+something only together with the length over which it was measured.
 \end{inwords}
 
 \begin{figure}[ht]
@@ -314,17 +385,19 @@ Let $\vect{a}_i$ (estimate) and $\vect{a}^\ast_i$ (truth), $i=1,\dots,
 n$, be points with centroids $\bar{\vect{a}}=\frac1n\sum_i\vect{a}_i$,
 $\bar{\vect{a}}^\ast=\frac1n\sum_i\vect{a}^\ast_i$ and centred versions
 $\vect{\alpha}_i=\vect{a}_i-\bar{\vect{a}}$, $\vect{\alpha}^\ast_i=
-\vect{a}^\ast_i-\bar{\vect{a}}^\ast$. The similarity (scale $s>0$,
+\vect{a}^\ast_i-\bar{\vect{a}}^\ast$. Let $C=\sum_i\vect{\alpha}^\ast_i
+\vect{\alpha}_i\T$ be non-zero. A similarity (scale $s>0$,
 rotation $R$, translation $\vect{t}$) minimising $\sum_i\norm{
 \vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}^2$ is
 \[
-R=\mathrm{nearest}\Bigl(C\Bigr),\ \ C=\sum_i\vect{\alpha}^\ast_i
-\vect{\alpha}_i\T,\qquad
+R=\mathrm{nearest}(C),\qquad
 s=\frac{\tr(R\T C)}{\sum_i\norm{\vect{\alpha}_i}^2},\qquad
 \vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}},
 \]
 where $\mathrm{nearest}$ is the projection of \cref{lem:nearestrot}. For
-a rigid alignment, set $s=1$.
+a rigid alignment, set $s=1$. With the SVD $C=U\diag(\sigma_1,\sigma_2,
+\sigma_3)V\T$ and $\varsigma=\det(UV\T)=\pm1$, the minimiser is unique if and
+only if $\sigma_2+\varsigma\sigma_3>0$.
 \end{proposition}
 
 \begin{proof}
@@ -337,8 +410,36 @@ Substituting, the cost becomes $\sum_i\norm{\vect{\alpha}^\ast_i-sR
 \norm{\vect{\alpha}_i}$. For any $s>0$ it is minimised by the
 rotation maximising $\tr(R\T C)$, which is the nearest rotation to $C$
 (proof of \cref{lem:nearestrot}). Then it is a quadratic in $s$,
-minimised at the value given.
+minimised at the value given, which is positive: the maximal trace is
+$\sigma_1+\sigma_2+\varsigma\sigma_3\ge\sigma_1>0$.
+
+\emph{Uniqueness.} Put $\Sigma=\diag(\sigma_1,\sigma_2,\sigma_3)$ and
+$E=\diag(1,1,\varsigma)$. Every rotation can be written $R=UEQ\T V\T$
+with $Q\in\SO3$, and $Q=I$ is the solution above. Then $\tr(R\T C)=
+\tr(VQEU\T U\Sigma V\T)=\tr(QE\Sigma)$. If $Q$ is the rotation by $\theta$ about
+the unit vector $\vect{n}$, its diagonal entries are $Q_{kk}=1-(1-\cos\theta)
+(1-n_k^2)$ (Rodrigues' formula). With $1-n_1^2=n_2^2+n_3^2$ and the like,
+\[
+\tr(QE\Sigma)=\sigma_1+\sigma_2+\varsigma\sigma_3-(1-\cos\theta)\bigl[
+(\sigma_2+\varsigma\sigma_3)n_1^2+(\sigma_1+\varsigma\sigma_3)n_2^2
++(\sigma_1+\sigma_2)n_3^2\bigr].
+\]
+Since $\sigma_1\ge\sigma_2\ge\sigma_3\ge0$, the smallest of the three
+coefficients in the bracket is $\sigma_2+\varsigma\sigma_3\ge0$. If it is
+positive, the maximum is reached for $\theta=0$ only. If it is zero, every
+rotation about $\vect{n}=(1,0,0)$ gives the same trace.
 \end{proof}
+
+The condition says when a trajectory can be aligned. If the positions are
+on one line (one mowing row), $C$ has rank 1 and $\sigma_2=\sigma_3=0$: the
+turn about that line stays undetermined, though the minimal error does not.
+For exact data, $\vect{a}^\ast_i=R\vect{a}_i+\vect{t}$, three points that
+are not on a line are enough, as in \cref{prop:p3p}: then
+$C=R\sum_i\vect{\alpha}_i\vect{\alpha}_i\T$ has rank 2 or 3, so
+$\sigma_2>0$, and $\det C\ge0$, so $\varsigma=1$ unless $\sigma_3=0$.
+``Optimal'' has the meaning of least squares: the alignment would be the most
+likely one if the errors were independent, isotropic and of
+equal size, which the errors of a VO, correlated along the path, are not.
 
 \begin{definition}{ATE and RPE}{atrpe}
 The \emph{absolute trajectory error} is the RMS of $\norm{\vect{a}^\ast_i
@@ -353,8 +454,14 @@ $\Delta$) and its rotation.
 \end{definition}
 
 ATE measures global consistency, the quantity that matters for a map;
-RPE measures local accuracy and is insensitive to where the drift
-happened. For our keyframe VO on the full run, with another draw of
+RPE measures local accuracy and does not depend on where the drift
+happened. The alignment hides a part of the error: the ATE is never larger than
+the RMS error without alignment, because the identity is one of the candidates.
+For a mower that must follow rows given in the frame of the garden, the
+error without alignment counts too. For a monocular system, one scale for the
+whole path hides the unknown scale, but not its drift along the path.
+
+For our keyframe VO on the full run, with another draw of
 the measurement noise than in \cref{fig:vo} (seed 1 instead of 0, which
 is why the first number is not the 32\,cm of that figure): 35\,cm RMS
 error without alignment, 13\,cm ATE after alignment, and an RPE of
@@ -363,15 +470,18 @@ error without alignment, 13\,cm ATE after alignment, and an RPE of
 \begin{mower}
 One per cent of drift sounds small. At a 0.6\,m cutting width the mower
 drives about 170\,m per 100\,m$^2$ of lawn; a 1\,000\,m$^2$ garden is
-1.7\,km of driving and, at 1\,\%, some 17\,m of accumulated error by
-the end --- dozens of rows. VO alone cannot keep the stripes straight.
+1.7\,km of driving. If the error kept growing in proportion, 1\,\% would make
+some 17\,m by the end --- dozens of rows. This is a crude extrapolation, since
+rows that go back and forth undo a part of the heading error
+(\cref{prop:driftlaw}(ii)), but a tenth of it is already three
+rows. VO alone cannot keep the stripes straight.
 Three things will fix it, and they are the rest of the course:
 \begin{itemize}[nosep]
 \item \emph{local bundle adjustment} (Chapter~8) to stop treating map
   points as exact and to make keyframes pay off;
 \item \emph{loop closure} (Chapter~10): the mower passes the same fence
-  and the same tree at every row, and recognising them removes the
-  accumulated error;
+  and the same tree at every row, and recognising them removes most of
+  the accumulated error;
 \item \emph{fusion} (Part~IV): the IMU fixes roll and pitch and slows the
   heading drift, the wheels constrain short motions, and RTK-GNSS anchors
   everything when the sky is open.
@@ -408,8 +518,8 @@ outliers, the vectorised pose Jacobians against finite differences, the
 similarity alignment, a zero RPE for identical trajectories, the
 continuity of the mowing pattern, exact stereo measurements in the
 noise-free simulator, and the VO on a short run (exact without noise,
-below 5\,\% of the distance with noise). The notebook adds the four P3P
-solutions, the three refinement strategies, a camera view of the
+below 5\,\% of the distance with noise). The notebook adds the P3P
+solutions of one sample, the three refinement strategies, a camera view of the
 simulated garden, the drift law against Monte Carlo, and ATE versus RPE.
 \end{practice}
 
@@ -441,13 +551,15 @@ evaluation.
 \item\label{ex:7plane} \emph{PnP on the lawn.} For points on the ground
   plane $Z=0$, show that $\tilde{\vect{x}}\sim H(X,Y,1)\T$ with
   $H\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}]$, and explain how to recover
-  the pose from four or more such points.
+  the pose from four or more such points, four of them being such that no
+  three are on a line.
 \item\label{ex:7gauge} Show that the ATE with rigid alignment does not
   change if the whole estimated trajectory is moved by a rigid motion.
   Why is this the right property?
 \item\label{ex:7drift} A VO has a heading error of $0.005^\circ$ per 5\,cm
-  step and nothing else. Using \cref{prop:driftlaw}, how large is the
-  lateral error after 100\,m?
+  step (standard deviation, independent from step to step) and nothing else.
+  Using \cref{prop:driftlaw}, how large is the lateral error after 100\,m
+  in a straight line?
 \item\label{ex:7stereo} In motion-only bundle adjustment, compare the
   information a single point gives about the camera's motion along its
   line of sight with a monocular and with a stereo measurement.
@@ -475,14 +587,17 @@ metric must not reward or punish it.
 
 \textbf{7.3.} $\sigma=0.005^\circ=8.73\times10^{-5}$\,rad, $L=0.05$\,m,
 $n=2000$: $\sigma_y=0.05\times8.73\times10^{-5}\times\sqrt{2000\cdot2001
-\cdot4001/6}\approx0.23$\,m. A heading error far below what any sensor
-reports per step still costs a quarter of a metre over 100\,m.
+\cdot4001/6}\approx0.23$\,m. One such heading error is invisible in the
+images: with $f_x=459$\,px it moves a point by $459\times8.73\times10^{-5}
+\approx0.04$\,px. The two thousand of them still cost a quarter of a metre
+over 100\,m.
 
 \textbf{7.4.} With a monocular measurement, moving the camera along the
 line of sight of a point does not move its image (the point stays on
 the optical ray), so that point gives no information about this motion;
 it only comes from other points through the geometry. A stereo
 measurement includes the disparity $f_xb/Z$, which changes with $Z$:
-each point constrains the motion along its own line of sight, with a
-standard deviation $\sigma_Z=Z^2\sigma_\delta/(f_xb)$ by
-\cref{prop:disparity}, good for near points and poor for far ones.
+each point constrains the motion along its own line of sight. For one point on
+the optical axis, with a known orientation and an unknown position of the
+camera, the standard deviation is $\sigma_Z=Z^2\sigma_\delta/(f_xb)$ by
+\cref{prop:disparity}: good for near points and poor for far ones.
