@@ -11,13 +11,50 @@ Mapping). But a lawn is a notoriously hard scene for vision: the grass is a
 repetitive texture, the light changes with clouds and time of day, shadows
 move, and the few stable features (fences, trees, the house) are often far
 away. In this course the mower therefore fuses vision with an inertial
-measurement unit (IMU), wheel odometry and, when the sky is open, RTK-GNSS.
+measurement unit (IMU: it measures accelerations and rotation rates), wheel
+odometry (the distance and the turn deduced from the rotation of the wheels)
+and, when the sky is open, RTK-GNSS (satellite positioning made precise to a few
+centimetres by a fixed station that sends corrections).
 The course follows that path: first pure geometry and optimisation, then the
 visual pipeline, then the back-end that makes it globally consistent, and
 finally the fusion that makes it robust enough for the garden. The running
 example is a concrete machine: a ride-on mower converted into a
 robot. The \emph{On the lawn} boxes apply each chapter
 to it; the rest of the course is not specific to it.
+
+\Cref{fig:pipeline} shows how the parts fit together. The \emph{front-end} turns
+images into measurements: this point of the garden appears at this pixel of that
+image. The \emph{back-end} takes the measurements of all the sensors and
+computes the poses and the map that agree with them best.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+  box/.style={draw,thick,rounded corners=2pt,align=center,
+    minimum height=12mm,inner sep=4pt},
+  lab/.style={font=\footnotesize,align=center}]
+  \node[box,fill=black!5] (cam) at (0,0) {camera};
+  \node[box,fill=black!5] (oth) at (0,-2.1) {IMU, wheels,\\RTK-GNSS};
+  \node[box,fill=defblue!10] (fe) at (4.1,0)
+    {front-end\\Chapters \ref{ch:features}--\ref{ch:vo}};
+  \node[box,fill=wordsgreen!12] (mod) at (4.1,-2.1)
+    {their models\\Chapters \ref{ch:imu}--\ref{ch:wheels}};
+  \node[box,fill=propamber!15] (be) at (8.6,0)
+    {back-end\\Chapters \ref{ch:ba}--\ref{ch:loop}};
+  \node[box,fill=lawngreen!12] (map) at (12.8,0)
+    {map of the lawn\\Chapter \ref{ch:maps}};
+  \draw[->,thick] (cam) -- node[above,lab] {images} (fe);
+  \draw[->,thick] (oth) -- (mod);
+  \draw[->,thick] (fe) -- node[above,lab] {pixels} (be);
+  \draw[->,thick] (mod) -| node[pos=0.25,above,lab] {motion, position} (be);
+  \draw[->,thick] (be) -- node[above,lab] {poses} (map);
+  \node[box,fill=thmred!8,minimum width=15.1cm,minimum height=9mm] at
+    (6.33,-3.8) {foundations, Chapters \ref{ch:slam}--\ref{ch:nls}: the
+    estimation problem, poses, cameras, least squares};
+\end{tikzpicture}
+\caption{The parts of the course. Chapter~\ref{ch:capstone} assembles them.}
+\label{fig:pipeline}
+\end{figure}
 
 The course assumes linear algebra, multivariable calculus and probability
 at the level of a first graduate course, some Python, and familiarity with
@@ -39,6 +76,9 @@ chapters on the differential and on Riemannian optimisation are the
 natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
 
 \section*{Structure}
+
+The list uses words that only the chapters explain. At a first reading it is
+enough to see which question each chapter answers.
 
 \begin{description}[leftmargin=1.5em,style=nextline]
 \item[Part I --- Foundations]\mbox{}\vspace{-\baselineskip}
@@ -91,11 +131,11 @@ natural background for Chapters~\ref{ch:rigid} and~\ref{ch:nls}.
   \item \textbf{Visual--inertial odometry.} Filtering (MSCKF) versus
     optimisation (sliding-window VIO), initialisation, observability.
   \item \textbf{Wheels and satellites.} Differential-drive odometry and
-    slip, RTK-GNSS factors, frame alignment (ENU/local map), handling
-    tree-canopy outages.
+    slip, RTK-GNSS factors, alignment of the local map with the
+    east--north--up axes, outages under trees.
   \item \textbf{Capstone.} A localisation stack for the mower:
-    assembling the pieces, evaluation (ATE/RPE), a simulated garden, and
-    the path to the real mower.
+    assembling the pieces, evaluation (absolute and relative errors of a
+    trajectory), a simulated garden, and the path to the real mower.
   \end{enumerate}
 \end{description}
 
