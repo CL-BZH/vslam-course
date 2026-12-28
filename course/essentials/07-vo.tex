@@ -113,6 +113,22 @@ triangle). Unknown: the distances $s_i$ from the optical centre to the
 points (grey segments). Each of the three triangles with a vertex at
 the optical centre gives one law of cosines.}
 
+\begin{essex}[2]{Three marks on a wall, four cameras}{ex:p3phand}
+Three marks form an equilateral triangle of side $\sqrt3$\,m on a wall, and the
+camera is $2$\,m in front of its centre. All the $c_{ij}$ are $0.7$, and each
+equation is $s_i^2+s_j^2-1.4\,s_is_j=3$. The polynomial is a multiple of
+$(\nu-1)^2(\nu-0.4)(\nu-2.5)$. It gives four solutions, the largest possible
+number:
+\[
+  \frac{(s_1,s_2,s_3)}{\sqrt5}=(1,1,1),\quad(1,1,0.4),\quad(1,0.4,1),\quad
+  (0.4,1,1).
+\]
+The first one is the truth. In the others one corner of the triangle leans
+towards the camera; the camera is then found $1.84$\,m from its place. A fourth
+mark at the centre of the triangle is reprojected $37.5$ pixels wrong by each of
+them ($f=300$\,px) and leaves only the truth.
+\end{essex}
+
 \esssection{Motion-only bundle adjustment}
 
 \begin{essdef}[3]{Motion-only bundle adjustment}{def:mba}
@@ -206,9 +222,11 @@ VO and \cnum{ch07rmsff}\,cm for the frame-to-frame one.
         $\sigma_Z=25\times0.71/(459\times0.12)\approx0.3$\,m
         ($\sigma_\delta=\sqrt2\times0.5$\,px), and every frame
         localised against it inherits the same error. Taking noisy points
-        for exact also gives a bias: each step is about
-        \cnum{ch07short}\,\% too short and turns to one side, the same for
-        every draw of the noise. With the true points in the map, the RMS
+        for exact also gives a bias, because a point stored too near weighs
+        more in the pixel errors than one stored too far
+        (Example~\bk{ex:shortstep}): each step is about
+        \cnum{ch07short}\,\% too short and turns to one side, nearly the same
+        for every draw of the noise. With the true points in the map, the RMS
         error of three draws falls from \cnum{ch07triangulated} to
         \cnum{ch07truedepth}\,cm. The frame-to-frame VO uses a map for 5\,cm
         only: its bias is smaller, and the noise of a frame partly cancels
@@ -270,6 +288,21 @@ $\vect{c}_n-\vect{c}_{j-1}$, and so moves its end by
 $|\epsilon_j|\,\norm{\vect{c}_n-\vect{c}_{j-1}}$ to first order; the squares
 add up in the mean.
 \end{essproof}
+
+\begin{essex}[2]{Ten steps, straight or there and back}{ex:tensteps}
+Ten steps of $1$\,m, with an independent heading error of $1^\circ=0.0175$\,rad
+before each. An error moves the end by its size times the distance between the
+place where it was made and the end.
+\begin{tight}
+  \item \emph{Straight ahead}: these distances are $10,9,\dots,1$, the sum
+        of their squares is $385$, and the error at the end is
+        $0.0175\sqrt{385}=0.34$\,m.
+  \item \emph{Five steps out, five back}: they are $0,1,2,3,4,5,4,3,2,1$, and
+        the error is $0.0175\sqrt{85}=0.16$\,m.
+  \item \emph{A bias}, the same $1^\circ$ ten times: the distances themselves
+        add up, to $0.0175\times55=0.96$\,m and $0.0175\times25=0.44$\,m.
+\end{tight}
+\end{essex}
 
 \essfig[\linewidth]{figures/ch07_drift.pdf}{Left: RMS position error
 over 5 runs against the distance driven, with reference power laws.

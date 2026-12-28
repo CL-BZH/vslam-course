@@ -11,7 +11,52 @@ problem); the rest is engineering: keyframes, tracking, map renewal. We
 run the result on a simulated garden mown in rows, and measure how and
 why it drifts. That drift, and its causes, set the agenda of Part~III.
 
+\Cref{fig:voloop} shows one turn of the loop. For each frame the VO receives a
+pair of stereo images, which the front-end of Chapter~\ref{ch:features} has
+reduced to a list of features. Each feature has an identifier, which stays the
+same as long as the feature is tracked, and a stereo measurement $(u_l,v,u_r)$.
+The VO gives back the pose $T_{wc}$ of the camera at this frame. From one frame
+to the next it remembers a \emph{local map}: a list of 3D points, in world
+coordinates, with their identifiers. The local map is renewed from time to time
+only; the frames where this happens are called \emph{keyframes}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,
+    b/.style={draw,rounded corners=2pt,align=center,minimum height=1.15cm,
+      inner sep=4pt}]
+  \node[b,fill=black!6] (in) at (0,0) {features of\\frame $k$};
+  \node[b,fill=defblue!10] (ma) at (3.2,0) {which ones are\\in the map?};
+  \node[b,fill=defblue!10] (po) at (7.3,0)
+    {pose from these points\\(\cref{sec:pnp,sec:mba})};
+  \node[b,fill=propamber!15] (kf) at (11.35,0) {is a new\\keyframe due?};
+  \node[b,fill=black!6] (ne) at (14.1,0) {next\\frame};
+  \node[b,fill=lawngreen!15] (lm) at (3.2,-2.1) {local map: 3D points\\
+    with their identifiers};
+  \node[b,fill=propamber!15] (tr) at (11.35,-2.1) {triangulate the\\features
+    of frame $k$};
+  \node (ou) at (7.3,1.45) {$T_{wc}$ at frame $k$};
+  \draw[->,thick] (in) -- (ma);
+  \draw[->,thick] (ma) -- (po);
+  \draw[->,thick] (po) -- (kf);
+  \draw[->,thick] (kf) -- node[above] {no} (ne);
+  \draw[->,thick] (kf) -- node[right] {yes} (tr);
+  \draw[->,thick] (tr) -- node[above] {replace} (lm);
+  \draw[->,thick] (lm) -- (ma);
+  \draw[->,thick] (po) -- (ou);
+\end{tikzpicture}
+\caption{One turn of the visual odometry of this chapter. At most frames only
+the blue boxes work: they use the local map without changing it.}
+\label{fig:voloop}
+\end{figure}
+
 \section{Pose from known points}
+\label{sec:pnp}
+
+The mower of \cref{ex:posts} was located from its \emph{distances} to three
+posts whose places were known. A camera gives no distances. It gives, for each
+known point, the \emph{direction} in which the point is seen. Where is the
+camera, and how is it turned?
 
 \begin{definition}{Perspective-$n$-Point}{pnp}
 Given $n$ world points $\vect{X}_i$ and their normalised images
@@ -46,21 +91,42 @@ space of dimension at least four and the method fails.
 \end{proposition}
 
 \begin{proof}
-$\tilde{\vect{x}}\sim P\tilde{\vect{X}}$ means $x=\vect{p}^{1\mathsf T}
-\tilde{\vect{X}}/\vect{p}^{3\mathsf T}\tilde{\vect{X}}$ and similarly for
-$y$; clearing the denominator gives the equations, as in
-\cref{prop:dlt}. The entries of the true $P$ solve the system. If $A$ has
+\emph{The equations.} $\tilde{\vect{x}}\sim P\tilde{\vect{X}}$ means
+\[
+x=\frac{\vect{p}^{1\mathsf T}\tilde{\vect{X}}}{\vect{p}^{3\mathsf T}
+\tilde{\vect{X}}},\qquad
+y=\frac{\vect{p}^{2\mathsf T}\tilde{\vect{X}}}{\vect{p}^{3\mathsf T}
+\tilde{\vect{X}}} .
+\]
+Multiplying each quotient by its denominator gives the two equations, as in
+\cref{prop:dlt}; the entries of the true $P$ solve the system.
+
+\emph{Uniqueness.} If $A$ has
 rank 11 its null space has dimension $12-11=1$, so every solution is a
 multiple $\lambda P$ of the true one; a rank of 11 needs at least 11
 rows, hence $2n\ge11$, i.e.\ $n\ge6$. Since $\det(\lambda R)=
 \lambda^3$, the real cube root of $\det\hat P_{1:3}$ recovers $\lambda$
 with its sign; with noise $\hat P_{1:3}/\lambda$ is only close to a
-rotation, and \cref{lem:nearestrot} projects it. For the degeneracy,
-choose world coordinates in which the plane is $Z=0$: then the entries
+rotation, and \cref{lem:nearestrot} projects it.
+
+\emph{A plane.} Choose world coordinates in which the plane is $Z=0$: then the
+entries
 $p_{13},p_{23},p_{33}$ multiply $Z_i=0$ in every equation, so the three
 corresponding unit vectors are in the null space, in addition to the
-true solution.
+true solution, whose first column $\vect{r}_1$ is not zero. These four vectors
+are independent, and the null space has at least dimension four.
 \end{proof}
+
+The flower of \cref{ex:flowerpix} gives two of these equations. It grows at
+$\tilde{\vect{X}}=(3,3,0,1)$ and has the image $(x,y)=(0,\frac23)$; the matrix
+of the camera is
+\[
+P=\begin{pmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{pmatrix},\qquad
+P\tilde{\vect{X}}=\begin{pmatrix}0\\1\\1.5\end{pmatrix},
+\]
+and indeed $0-0\times1.5=0$ and $1-\frac23\times1.5=0$. Here $P$ is known and
+we verify the equations. In PnP the point and its image are known, and the
+twelve entries of $P$ are looked for.
 
 Six or more points do not guarantee the rank 11. The two most important
 degenerate configurations are these: the points lie on the union of a plane
@@ -75,6 +141,75 @@ $\tilde{\vect{x}}\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)\T$, which
 is the extrinsic step of Zhang's calibration (Exercise~\ref{ex:7plane}).
 The minimal solver that comes next does not suffer from it: three points
 always lie in a plane.
+
+\subsection{Three points}
+
+\emph{What is looked for.} Not the pose, at first, but the three distances
+$s_1$, $s_2$, $s_3$ from the camera to the points. The directions $\vect{b}_i$
+of the points are known in the camera frame, from their images. Once the
+distances are known too, the points $\vect{q}_i=s_i\vect{b}_i$ are known in the
+camera frame, and the pose is the rigid motion that carries the $\vect{X}_i$
+onto the $\vect{q}_i$. The map also gives the lengths of the three sides of the
+triangle $\vect{X}_1\vect{X}_2\vect{X}_3$. The problem is thus to place a
+triangle of known shape with one corner on each of three known rays
+(\cref{fig:p3p}, left).
+
+\emph{Why there can be several places.} Suppose that the triangle is in place,
+and turn it about its side $\vect{q}_1\vect{q}_2$. These two corners do not move
+and stay on their rays, while the third one runs along a circle. In the
+symmetric case drawn on the right of \cref{fig:p3p}, the third ray lies in the
+plane of this circle and cuts it a second time: there the triangle fits again.
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[baseline=(current bounding box.south),>=Stealth,
+    font=\small,scale=1.05]
+  \coordinate (C) at (0,0);
+  \coordinate (X1) at (4.4,1.9);
+  \coordinate (X2) at (6.2,0.2);
+  \coordinate (X3) at (4.0,-1.5);
+  \fill[defblue!8] (X1) -- (X2) -- (X3) -- cycle;
+  \draw[defblue,thick] (X1) -- (X2) node[midway,above right] {$d_{12}$};
+  \draw[defblue,thick] (X2) -- (X3) node[midway,below right] {$d_{23}$};
+  \draw[defblue,thick] (X1) -- (X3);
+  \node[defblue] at (4.72,0.85) {$d_{13}$};
+  \draw[black!55] (C) -- (X1) node[pos=0.62,above left,black] {$s_1$};
+  \draw[black!55] (C) -- (X2) node[pos=0.5,below,black] {$s_2$};
+  \draw[black!55] (C) -- (X3) node[pos=0.62,below left,black] {$s_3$};
+  \draw[->,very thick,thmred] (C) -- ($(C)!1.2cm!(X1)$);
+  \draw[->,very thick,thmred] (C) -- ($(C)!1.2cm!(X2)$);
+  \draw[->,very thick,thmred] (C) -- ($(C)!1.2cm!(X3)$);
+  \node[thmred] at (0.75,0.72) {$\vect{b}_1$};
+  \node[thmred] at (1.45,0.28) {$\vect{b}_2$};
+  \node[thmred] at (0.72,-0.7) {$\vect{b}_3$};
+  \fill (C) circle (1.8pt) node[below left] {camera};
+  \fill[defblue] (X1) circle (1.8pt) node[above] {$\vect{q}_1$};
+  \fill[defblue] (X2) circle (1.8pt) node[right] {$\vect{q}_2$};
+  \fill[defblue] (X3) circle (1.8pt) node[below] {$\vect{q}_3$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[baseline=(current bounding box.south),>=Stealth,
+    font=\small,scale=1.75]
+  \draw[thmred,thick] (0,0) -- (1.25,2.5);
+  \draw[black!55] (0,0) -- (-0.625,2.5);
+  \draw[densely dashed,black!60] (-0.5,2) ++(22:1.5)
+    arc[start angle=22,end angle=-78,radius=1.5];
+  \draw[defblue,very thick] (-0.5,2) -- (1,2);
+  \draw[propamber,very thick] (-0.5,2) -- (0.4,0.8);
+  \fill (0,0) circle (1pt) node[below] {camera};
+  \fill (-0.5,2) circle (1.1pt) node[left,align=right] {$\vect{q}_1$ and
+    $\vect{q}_2$\\(one behind the other)};
+  \fill[defblue] (1,2) circle (1.1pt) node[right=2pt] {$\vect{q}_3$};
+  \fill[propamber] (0.4,0.8) circle (1.1pt)
+    node[right=3pt] {$\vect{q}_3$ again};
+\end{tikzpicture}
+\caption{Left: the three-point problem. Known: the directions $\vect{b}_i$ (red)
+and the sides $d_{ij}$ of the triangle (blue). Unknown: the distances $s_i$
+(grey). Right: the triangle of \cref{ex:p3phand}, seen from the side, along its
+edge $\vect{q}_1\vect{q}_2$. When it turns about this edge its third corner
+follows the dashed circle, which the third ray (red) cuts twice: in the true
+position (blue) and in a wrong one (amber).}
+\label{fig:p3p}
+\end{figure}
 
 \begin{proposition}{The P3P equations}{p3p}
 Let $\vect{b}_i=\tilde{\vect{x}}_i/\norm{\tilde{\vect{x}}_i}$ be the unit
@@ -97,14 +232,22 @@ and the pose follows from the three pairs $(\vect{X}_i,\vect{q}_i)$ by
 \end{proposition}
 
 \begin{proof}
+The path is this. Each equation is a law of cosines. Measuring all the distances
+in units of $s_1$ leaves two unknown ratios, and the third equation then gives
+$s_1$. The other two equations are quadratic in $\mu$ with the same leading
+term, so their difference is linear in $\mu$ and gives $\mu$ as a quotient of
+two polynomials in $\nu$. Putting this quotient back leaves one equation in
+$\nu$ alone. The last two steps count its solutions.
+
+\emph{The three equations.}
 In the camera frame the centre is the origin and the $i$-th point is
 $s_i\vect{b}_i$. The distance between two points is preserved by the
 rigid motion, so $d_{ij}^2=\norm{s_i\vect{b}_i-s_j\vect{b}_j}^2$, which
-expands to \eqref{eq:p3p}: the law of cosines in the triangle formed by
-the centre and the two points.
+expands to \eqref{eq:p3p}, because $\norm{\vect{b}_i}=1$. This is the law of
+cosines in the triangle formed by the centre and the two points.
 
-For the elimination (Grunert, 1841; we follow the review of Haralick,
-Lee, Ottenberg and N\"olle, 1994), put $s_2=\mu s_1$, $s_3=\nu s_1$. The
+\emph{Elimination of $s_1$} (Grunert, 1841; we follow the review of Haralick,
+Lee, Ottenberg and N\"olle, 1994). Put $s_2=\mu s_1$, $s_3=\nu s_1$. The
 three equations become
 \[
 s_1^2(1+\mu^2-2c_{12}\mu)=d_{12}^2,\qquad
@@ -119,7 +262,8 @@ first two,
 d_{13}^2(1+\mu^2-2c_{12}\mu)=d_{12}^2\,\gamma(\nu),\qquad
 d_{13}^2(\mu^2+\nu^2-2c_{23}\mu\nu)=d_{23}^2\,\gamma(\nu).
 \]
-Their difference contains no $\mu^2$: $d_{13}^2(1-\nu^2-2c_{12}\mu+
+\emph{Elimination of $\mu$.} The difference of these two equations contains no
+$\mu^2$: $d_{13}^2(1-\nu^2-2c_{12}\mu+
 2c_{23}\mu\nu)=(d_{12}^2-d_{23}^2)\,\gamma(\nu)$, that is,
 \[
 D(\nu)\,\mu=N(\nu),\qquad D(\nu)=2d_{13}^2(c_{23}\nu-c_{12}),\quad
@@ -131,25 +275,104 @@ $D\mu$ by $N$ gives
 d_{13}^2\bigl(D(\nu)^2+N(\nu)^2-2c_{12}N(\nu)D(\nu)\bigr)
 -d_{12}^2\,\gamma(\nu)\,D(\nu)^2=0 ,
 \]
-a polynomial of degree at most four in $\nu$, since $N$ and $\gamma$ have
-degree at most two and $D$ degree at most one. A root $\nu>0$ with
-$D(\nu)\neq0$ gives $\mu=N(\nu)/D(\nu)$. If $\mu>0$, then
+which is a polynomial of degree at most four in $\nu$, since $N$ and $\gamma$
+have degree at most two and $D$ degree at most one.
+
+\emph{Roots with $D(\nu)\neq0$.} Such a root $\nu>0$
+gives $\mu=N(\nu)/D(\nu)$. If $\mu>0$, then
 $s_1=d_{13}/\sqrt{\gamma(\nu)}$, $s_2=\mu s_1$ and $s_3=\nu s_1$ solve the
 three equations; if $\mu\le0$, then $s_2=\mu s_1\le0$: the second point is at
 the centre or behind the camera, and the root is rejected. So there is at most
 one solution per root of this kind.
 
-A root $\nu_0$ with $D(\nu_0)=0$ is left. The polynomial is then
-$d_{13}^2N(\nu_0)^2=0$, so $N(\nu_0)=0$, and $\mu$ is only bound by the first of
-the two equations, which is quadratic: at most two solutions. If
-$c_{23}\neq0$, then $D$ has degree one and vanishes only at $\nu_0$; both $D$
-and $N$ have the factor $\nu-\nu_0$, hence the polynomial has the factor
-$(\nu-\nu_0)^2$ and $\nu_0$ counts for two roots. In all, there are at most as
-many solutions as roots counted with their multiplicity, that is, four. If
-$c_{23}=0$ and $D$ has a zero, then $c_{12}=0$ and $D$ is zero everywhere; the
-polynomial is $d_{13}^2N^2$, $N$ has at most two roots, and each one gives at
-most one $\mu>0$, since the first equation is then $\mu^2=$ constant.
+\emph{A root $\nu_0$ with $D(\nu_0)=0$.} At $\nu_0$ the polynomial is
+$d_{13}^2N(\nu_0)^2=0$, so $N(\nu_0)=0$: the difference of the two equations is
+$0=0$, and $\mu$ is only bound by the first one, which is quadratic. It has at
+most two solutions. We compare this number with the multiplicity of the root.
+
+If $c_{23}\neq0$, then $D$ has degree one and vanishes only at $\nu_0$. Both $D$
+and $N$ have the factor $\nu-\nu_0$; therefore the polynomial has the factor
+$(\nu-\nu_0)^2$, and $\nu_0$ counts for two roots. In all, there are at most as
+many solutions as roots counted with their multiplicity, that is, four.
+
+If $c_{23}=0$ and $D$ has a zero, then $c_{12}=0$ and $D$ is zero everywhere.
+The polynomial is $d_{13}^2N^2$, and $N$ has at most two roots. Each one gives
+at most one $\mu>0$, since the first equation is then $\mu^2=$ constant: at most
+two solutions.
 \end{proof}
+
+\begin{example}{Three marks on a wall}{p3phand}
+Three marks on the wall of the shed are the corners of an equilateral triangle.
+With the origin at its centre, and in metres,
+\[
+  \vect{X}_1=\bigl(-\tfrac12,\tfrac{\sqrt3}2,0\bigr),\quad
+  \vect{X}_2=\bigl(-\tfrac12,-\tfrac{\sqrt3}2,0\bigr),\quad
+  \vect{X}_3=(1,0,0),\qquad d_{ij}^2=3 .
+\]
+In truth the camera is $2$\,m in front of the centre and looks straight at the
+wall: $T_{cw}=(I,(0,0,2))$. It does not know this. It only sees the three images
+$(-\frac14,\frac{\sqrt3}4)$, $(-\frac14,-\frac{\sqrt3}4)$ and $(\frac12,0)$.
+
+\smallskip
+\emph{The equations.} For the third mark $\tilde{\vect{x}}_3=(\frac12,0,1)$, so
+$\vect{b}_3=(1,0,2)/\sqrt5$; the three bearings are
+$\vect{b}_i=(\vect{X}_i+(0,0,2))/\sqrt5$. Since
+$\vect{X}_i\T\vect{X}_j=-\frac12$ for $i\neq j$, all the cosines are
+$c_{ij}=(4-\frac12)/5=0.7$. Each of the three equations is
+\[
+  s_i^2+s_j^2-1.4\,s_is_j=3 .
+\]
+
+\emph{The polynomial.} Here $\gamma(\nu)=1-1.4\,\nu+\nu^2$,
+$D(\nu)=4.2\,(\nu-1)$ and $N(\nu)=-3(1-\nu^2)=3(\nu-1)(\nu+1)$. The factor
+$(\nu-1)^2$ comes out, and
+\[
+  3\bigl(D^2+N^2-1.4\,ND\bigr)-3\,\gamma D^2=
+  -25.92\,(\nu-1)^2(\nu-0.4)(\nu-2.5),
+\]
+
+since $\nu^2-2.9\,\nu+1=(\nu-0.4)(\nu-2.5)$.
+
+\emph{The simple roots.} For them $\mu=N/D=(\nu+1)/1.4$ and
+$s_1=\sqrt{3/\gamma(\nu)}$. The root $\nu=0.4$ gives $\mu=1$ and
+$s_1=\sqrt{3/0.6}=\sqrt5$. The root $\nu=2.5$ gives $\mu=2.5$ and
+$s_1=\sqrt{3/3.75}=0.4\sqrt5$.
+
+\emph{The double root.} At $\nu=1$ both $D$ and $N$ vanish, and the first
+equation is $1-1.4\,\mu+\mu^2=\gamma(1)=0.6$. It gives $\mu=1$ and $\mu=0.4$,
+with $s_1=\sqrt5$. In all there are four solutions, the largest possible number:
+\begin{center}
+\begin{tabular}{@{}cccl@{}}
+\toprule
+$\nu$ & $\mu$ & $(s_1,s_2,s_3)/\sqrt5$ & position of the camera\\
+\midrule
+$1$ & $1$ & $(1,\,1,\,1)$ & $(0,0,-2)$, the truth\\
+$0.4$ & $1$ & $(1,\,1,\,0.4)$ & $(1.4,\,0,\,-0.8)$\\
+$1$ & $0.4$ & $(1,\,0.4,\,1)$ & $(-0.7,\,-1.21,\,-0.8)$\\
+$2.5$ & $2.5$ & $(0.4,\,1,\,1)$ & $(-0.7,\,1.21,\,-0.8)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+(the positions follow from \cref{prop:umeyama}). The three wrong cameras
+are $1.84$\,m away from the true one.
+
+\smallskip
+\emph{The second line in space.} The first two marks are where they should be,
+and the third one is at $0.4\,(1,0,2)=(0.4,0,0.8)$ instead of $(1,0,2)$. Its
+distance to $\vect{q}_1=(-\frac12,\frac{\sqrt3}2,2)$ is still
+$\sqrt{0.9^2+0.75+1.2^2}=\sqrt3$. A triangle whose third corner leans towards
+the camera has the same three images as the triangle on the wall
+(\cref{fig:p3p}, right).
+
+\smallskip
+\emph{A fourth mark decides.} Let it be at the centre of the triangle, at the
+origin. The true camera sees it at the image $(0,0)$. For the second solution
+the centre of the triangle is
+$\frac13(\vect{q}_1+\vect{q}_2+\vect{q}_3)=(-0.2,0,1.6)$, with the image
+$(-0.125,0)$: with a focal length of $300$ pixels this is an error of $37.5$
+pixels, and the solution is rejected. By symmetry the other two wrong solutions
+have the same error.
+\end{example}
 
 Modern solvers (Kneip et al., 2011; Persson and Nordberg's Lambda Twist,
 2018) obtain the same solutions faster. Some positions of the camera are
@@ -158,14 +381,14 @@ on the circle through the three points, perpendicular to their plane (the
 \emph{danger cylinder}), two solutions coincide. The equations \eqref{eq:p3p}
 linearised at this double solution are singular, and an error of size
 $\varepsilon$ in the bearings moves the pose in general by an amount of order
-$\sqrt\varepsilon$ instead of $\varepsilon$. With more points, the refinement
+$\sqrt\varepsilon$ instead of $\varepsilon$. (On the right of \cref{fig:p3p} the
+two places of $\vect{q}_3$ would come together: the ray would be tangent to the
+circle.) With more points, the refinement
 of the next section repairs the poor accuracy of such a sample.
 
-
 \begin{inwords}
-The three known distances make a rigid triangle, and the three bearings are
-three rays from the camera. There can be up to four ways to place the triangle
-with one corner on each ray. A fourth
+There can be up to four ways to place a rigid triangle
+with one corner on each of three given rays. A fourth
 point decides between them, which is why our RANSAC samples four points:
 three for the solver, one to choose. The notebook shows an example with two
 solutions: the wrong one is \cnum{ch07ptpfar}\,m away from the truth and
@@ -174,6 +397,11 @@ sample with four solutions, of which the fourth point keeps one.
 \end{inwords}
 
 \section{Motion-only bundle adjustment}
+\label{sec:mba}
+
+A pose computed from three or four points uses the errors of these few pixels
+and ignores all the other points. It is a starting value. We now look for the
+pose that agrees best with \emph{all} the known points.
 
 \begin{definition}{Motion-only bundle adjustment}{mba}
 With map points $\vect{X}_j$ held fixed, refine the camera pose by
@@ -190,20 +418,116 @@ the code, $\sigma$ being the pixel noise), $h$ is the projection of
 ($\z_j=(u_l,v,u_r)$), and $\rho$ a robust kernel.
 \end{definition}
 
-It is the problem of Chapter~\ref{ch:nls} with the Jacobians of
+It is the problem of Chapter~\ref{ch:nls} with six unknowns, those of the pose,
+and with the Jacobians of
 Chapter~\ref{ch:cameras}: $\partial h/\partial\bxi=(\partial h/\partial
 \vect{q})\,[\,-I\ \ \hatop{\vect{q}}\,]$, with $\vect{q}=T_{wc}^{-1}
 \vect{X}_j$. The stereo version adds the right-image column, which makes
-the depth of each point part of the measurement. The cost is not convex, so
+the depth of each point part of the measurement.
+
+\begin{example}{One pose correction by hand}{posecorr}
+The mower drives on level ground, where a pose has three coordinates. A
+correction is $\bxi=(\rho_1,\rho_2,\phi)$: forward, to the left, turn to the
+left, as in \cref{ex:twosteps}. Two posts are on the map. To keep the numbers
+small, we take as measurement of a post its \emph{place} $\z_j\in\R^2$ in the
+frame of the mower, as a stereo pair gives it, with equal errors in all
+directions (for a real camera the depth is less accurate).
+
+\smallskip
+\emph{Predicted and measured.} If the mower were at the predicted pose, the
+posts would be at $\vect{q}_1=(2,1)$ and $\vect{q}_2=(2,-1)$: $2$\,m ahead, one
+on each side. The camera finds them at $\z_1=(1.90,\,0.91)$ and
+$\z_2=(1.70,\,-1.08)$. The posts are fixed on the map, so the predicted pose is
+wrong (\cref{fig:posecorr}, left).
+
+\smallskip
+\emph{What a correction does.} When the mower goes forward by $\rho_1$ a post
+comes nearer by $\rho_1$; when it goes to the left the post goes to the right;
+when it turns to the left by a small angle $\phi$ the post $(q_x,q_y)$ turns to
+the right, by $-\phi\,(-q_y,q_x)$. This is $[\,-I\ \ \hatop{\vect{q}}\,]\,\bxi$
+in the plane. The residuals $\z_j-\vect{q}_j$ have the opposite derivative:
+\[
+  \vect{r}=\begin{pmatrix}-0.10\\-0.09\\-0.30\\-0.08\end{pmatrix},\quad
+  J=\begin{pmatrix}1&0&-1\\0&1&2\\1&0&1\\0&1&2\end{pmatrix},\quad
+  H=J\T J=\begin{pmatrix}2&0&0\\0&2&4\\0&4&10\end{pmatrix},\quad
+  \vect{g}=J\T\vect{r}=\begin{pmatrix}-0.40\\-0.17\\-0.54\end{pmatrix}.
+\]
+(The common factor $1/\sigma^2$ of $H$ and $\vect{g}$ does not change the step.)
+
+\smallskip
+\emph{The step.} $H\bxi=-\vect{g}$ is $2\rho_1=0.40$, $2\rho_2+4\phi=0.17$ and
+$4\rho_2+10\phi=0.54$. Subtracting twice the second equation from the third
+gives $2\phi=0.20$; hence $\bxi=(0.20,\,-0.115,\,0.10)$. The forward step is the
+mean of the two missing distances, $0.10$ and $0.30$. Their difference gives the
+turn: a turn to the left makes the left post go away and the right post come
+nearer.
+
+\smallskip
+\emph{Update.} $T\leftarrow T\Exp(\bxi)$ moves the mower $0.205$\,m forward and
+$0.105$\,m to the right, and turns it by $0.10$\,rad (\cref{fig:posecorr},
+right). The residuals are now $1$\,cm or less. A second step moves the mower by
+$1$\,cm, and then nothing changes any more. (The measurements were computed for
+a mower $0.20$\,m ahead, $0.10$\,m to the right and turned by $0.10$\,rad, and
+rounded to the centimetre.)
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\minimower}[1]{% colour
+  \draw[thick,#1,fill=#1,fill opacity=0.2] (-0.25,-0.17) -- (0.16,-0.17) --
+    (0.3,0) -- (0.16,0.17) -- (-0.25,0.17) -- cycle;
+  \fill[#1] (0,0) circle (0.8pt);}
+\newcommand{\twoposts}{%
+  \foreach \y/\n in {1/1,-1/2} \draw[thick,fill=lawngreen!50] (2,\y)
+    circle (2.2pt);
+  \node[above=2pt] at (2,1) {post 1};
+  \node[below=2pt] at (2,-1) {post 2};}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=2.5]
+  \twoposts
+  \minimower{black!60}
+  \draw[->,thick,thmred] (0,0) -- (1.90,0.91);
+  \draw[->,thick,thmred] (0,0) -- (1.70,-1.08);
+  \node[thmred] at (0.95,0.62) {$\z_1$};
+  \node[thmred] at (0.95,-0.42) {$\z_2$};
+  \node[below=13pt] at (0,0) {predicted};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=2.5]
+  \twoposts
+  \minimower{black!35}
+  \begin{scope}[shift={(0.205,-0.105)},rotate=5.73]
+    \minimower{defblue}
+    \draw[->,thick,thmred] (0,0) -- (1.90,0.91);
+    \draw[->,thick,thmred] (0,0) -- (1.70,-1.08);
+  \end{scope}
+  \node[thmred] at (1.05,0.60) {$\z_1$};
+  \node[thmred] at (1.05,-0.32) {$\z_2$};
+  \node[defblue] at (0.22,-0.45) {corrected};
+\end{tikzpicture}
+\caption{The correction of \cref{ex:posecorr}, seen from above. Left: the
+measured vectors (red), drawn from the predicted pose (grey), miss the posts
+(green). Right: drawn from the corrected pose (blue), the same vectors end on
+the posts. The map did not move; the mower did.}
+\label{fig:posecorr}
+\end{figure}
+
+When the measurements are places, as here, the best pose has a closed form: it
+is the alignment of two sets of points, \cref{prop:umeyama} below. With pixels
+there is no such formula, and we iterate.
+
+\emph{Start, then refine.} The cost is not convex, so
 the refinement needs a start near the solution. We take a minimal solver in
 RANSAC for a robust start, then this
 refinement on all points with a redescending kernel. (When the camera
 moves little between two frames, a system can also start from the pose
 predicted by the last motion.) Each step matters
-(\cref{fig:pnp}, left; notebook, section~3): with 35\,\% outliers, the
-RANSAC pose is \cnum{ch07refransac}\,cm off; least-squares refinement from it
-ends \cnum{ch07reflsq}\,m away, dragged by the outliers RANSAC rejected; the
-Cauchy refinement ends at \cnum{ch07refcauchy}\,mm. The refinement uses all the
+(\cref{fig:pnp}, left; notebook, section~3). With 35\,\% outliers:
+\begin{itemize}[nosep]
+\item the RANSAC pose is \cnum{ch07refransac}\,cm off;
+\item least-squares refinement from it ends \cnum{ch07reflsq}\,m away, dragged
+  by the outliers that RANSAC had rejected;
+\item the Cauchy refinement ends at \cnum{ch07refcauchy}\,mm.
+\end{itemize}
+The refinement uses all the
 points and not only the inliers of RANSAC: these were chosen by an inaccurate
 pose, which may have rejected good points; the kernel chooses again at each
 iteration.
@@ -226,13 +550,14 @@ outliers, and $r=0$).}
 \label{sec:stereovo}
 
 \paragraph{The pipeline.} Our stereo VO (\code{vslam.vo.StereoVO}) is
-deliberately minimal:
+deliberately minimal. It is the loop of \cref{fig:voloop}:
 \begin{enumerate}[nosep]
 \item At a \emph{keyframe}, triangulate every tracked feature from its
   stereo measurement (\cref{prop:disparity}), keep it if its disparity
   is above 1\,px and its depth between 0.3 and 20\,m, and store the
   point, in world coordinates, under its track identifier: the local
-  map.
+  map. (With a disparity of $1$\,px and an error of $0.7$\,px on it, the
+  relative error of the depth would be $70\,\%$.)
 \item At every new frame, collect the tracked features whose identifiers
   are in the map and localise the camera against those points: P3P in
   RANSAC, then motion-only bundle adjustment with a Cauchy kernel on the
@@ -266,32 +591,82 @@ frame).}
 \label{fig:vo}
 \end{figure}
 
-\paragraph{What happens.} Both variants follow the rows without a single
+\paragraph{What happens.} We compare two versions: the \emph{keyframe VO} just
+described, and the \emph{frame-to-frame VO}, the same program with a keyframe,
+hence a new map, at every frame. Both follow the rows without a single
 tracking failure, and both drift (\cref{fig:vo}): over the 60\,m the RMS
 position error is \cnum{ch07rmskf}\,cm for the keyframe VO and
 \cnum{ch07rmsff}\,cm for the frame-to-frame one. That the keyframe version does
 \emph{worse} deserves an explanation, because it contradicts the usual advice.
-Its map is triangulated once, from a 12\,cm baseline, and then used unchanged
+
+\paragraph{The stored points are not exact.} The keyframe VO triangulates its
+map once, from a 12\,cm baseline, and then uses it unchanged
 until the next keyframe, \cnum{ch07kfstep}\,cm further on average. By
 \cref{prop:disparity}, with a disparity that combines two independent pixel
 errors ($\sigma_\delta=\sqrt2\times 0.5$\,px, as in \cref{prop:parallax}) and
 $f_x=459$\,px, a point 5\,m away has a depth error
-$\sigma_Z=25\times0.71/(459\times0.12)\approx 0.3$\,m, and every frame localised
-against it inherits an error that grows with the distance from the keyframe and
-is common to all those frames. This error is not zero in the mean: the
-estimator takes the stored points for exact, and this wrong model gives a bias
-of second order in the pixel noise. At each step from one keyframe to
-the next, the VO finds a motion about \cnum{ch07short}\,\% too short and turns a
-little to one side, the same for every draw of the noise: after 5\,m the
+$\sigma_Z=25\times0.71/(459\times0.12)\approx 0.3$\,m. All the frames localised
+against this point inherit the same error, and the mean over many frames does
+not reduce it.
+
+One could hope that the errors of the hundreds of stored points cancel each
+other. They do so only in part, for a reason that two points are enough to show.
+
+\begin{example}{Opposite errors that do not cancel}{shortstep}
+Two points are $5$\,m ahead of a keyframe. Its stereo pair stores one of them at
+$4.7$\,m and the other one at $5.3$\,m: two errors of one standard deviation, in
+opposite directions. The mower then drives $1$\,m straight ahead. Both points
+are now at $4$\,m, and we suppose that this time they are measured exactly: with
+$f_xb=459\times0.12=55$, both have the disparity $55/4=13.8$\,px. How far has
+the mower driven?
+
+\smallskip
+\emph{What each point says.} The first one answers $4.7-4=0.7$\,m, the second
+one $5.3-4=1.3$\,m. The mean of the two answers is right.
+
+\smallskip
+\emph{What least squares says.} It takes the stored depths $\hat Z_j$ for exact
+and looks for the step $t$ that minimises the errors in \emph{pixels},
+\[
+  \Bigl(\frac{55}4-\frac{55}{4.7-t}\Bigr)^2
+  +\Bigl(\frac{55}4-\frac{55}{5.3-t}\Bigr)^2 .
+\]
+When $t$ changes, the predicted disparity $55/(\hat Z_j-t)$ changes at the rate
+$55/(\hat Z_j-t)^2$: faster for the point that is believed to be nearer. This
+point therefore weighs more in the sum, and it is the one that answers ``too
+short''. The minimum is at $t=0.93$\,m.
+
+\smallskip
+Errors of zero mean have produced a step that is too short by $7\,\%$. With
+errors half as large, $4.85$ and $5.15$\,m, the minimum is at $0.983$\,m, too
+short by $1.7\,\%$ only: this bias is of second order in the errors.
+\end{example}
+
+\paragraph{The same on the lawn.} In the garden most of the information comes
+from nearer points, whose errors are smaller, but the sign is the same. At each
+step from one keyframe to
+the next, the VO finds a motion about \cnum{ch07short}\,\% too short. It also
+turns a little to one side, because the points on the left and on the right of
+the mower are not at the same distances. Both errors are nearly the same for
+every draw of the noise: after 5\,m the
 heading is wrong by \cnum{ch07headmean}$^\circ$ in the mean over five draws,
-with a spread of only \cnum{ch07headstd}$^\circ$. The stored depths are the
+with a spread of only \cnum{ch07headstd}$^\circ$. An error that repeats itself
+is called a \emph{bias}; it adds up from step to step, where independent errors
+would partly cancel.
+
+An experiment confirms that the stored depths are the
 cause: with the true points in the map and everything else unchanged, the
 RMS error of the first three draws falls from \cnum{ch07triangulated} to
-\cnum{ch07truedepth}\,cm. The frame-to-frame version uses its map for 5\,cm of
-motion only, so its bias is smaller; besides, the noise of one frame enters
-two successive steps with opposite signs, once as the measurement and once as
-the map, and partly cancels.
+\cnum{ch07truedepth}\,cm.
 
+The frame-to-frame VO makes less of this error, for two reasons. It uses its map
+for 5\,cm of
+motion only, so its bias is smaller. Besides, the noise of one frame enters
+two successive steps with opposite signs, once as the measurement and once as
+the map: if frame $k$ sees a point too near, the step that ends at frame $k$ is
+too long and the next one, whose map is made at frame $k$, too short.
+
+\paragraph{Why keyframes all the same.}
 The usual advice is not wrong, though. Let the mower stand still, with
 long-lived tracks (\cref{fig:vodrift}, right): the frame-to-frame VO adds
 a little noise at every frame and drifts by \cnum{ch07still}\,cm in 20\,s
@@ -299,7 +674,10 @@ without moving, whereas the keyframe VO keeps its map and stays put. A mower
 stops often --- to turn, to empty its basket, to let someone pass. The
 two experiments together say what the next chapter will do: keep
 keyframes, but stop treating their map points as exact. Refine them with
-every frame that sees them. That is local bundle adjustment.
+the other keyframes that see them. That is local bundle adjustment.
+
+\paragraph{How the errors of the steps add up.} A VO measures one small motion
+after another. What does an error made early do to the final position?
 
 \begin{proposition}{How heading errors accumulate}{driftlaw}
 A vehicle moves in the plane by steps of length $L$, from $\vect{c}_0$
@@ -326,6 +704,9 @@ deviation $\sigma_L\sqrt n$.
 \end{proposition}
 
 \begin{proof}
+In both parts we write the final error as a sum over the independent
+$\epsilon_j$, and add the variances of its terms.
+
 (i) The lateral displacement is, to first order in the $\varphi_i$,
 \[
 y_n=\sum_{i=1}^nL\sin\varphi_i\approx L\sum_{i=1}^n\varphi_i
@@ -353,6 +734,91 @@ $\sigma^2\sum_j\norm{\vect{c}_n-\vect{c}_{j-1}}^2$, at most $\sigma^2nd^2$. The
 last statement is the variance of a sum of $n$ independent errors.
 \end{proof}
 
+\begin{example}{Ten steps, straight or there and back}{tensteps}
+The mower makes ten steps of $L=1$\,m, with a heading error of
+$\sigma=1^\circ=0.0175$\,rad before each of them. It drives either straight
+ahead, or five steps out and five steps back on the same line (we suppose that
+the turn itself adds no error).
+
+\smallskip
+\emph{One error alone.} The error $\epsilon_j$, made at the place
+$\vect{c}_{j-1}$, turns the rest of the path about this place. It moves the end
+by $|\epsilon_j|$ times the distance between $\vect{c}_{j-1}$ and the end
+$\vect{c}_{10}$ (\cref{fig:tensteps}). In metres these distances are
+\begin{center}
+\begin{tabular}{@{}lcccccccccccc@{}}
+\toprule
+error made before step $j$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ &
+  $9$ & $10$ & sum & sum of squares\\
+\midrule
+straight ahead & $10$ & $9$ & $8$ & $7$ & $6$ & $5$ & $4$ & $3$ & $2$ & $1$ &
+  $55$ & $385$\\
+there and back & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $4$ & $3$ & $2$ & $1$ &
+  $25$ & $85$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\emph{Independent errors.} The variances add up. Straight ahead the standard
+deviation at the end is $0.0175\times\sqrt{385}=0.34$\,m, as in (i) with
+$n=10$. There and back it is $0.0175\times\sqrt{85}=0.16$\,m, although the mower
+has driven as far. Independent errors of $1.75$\,cm on the lengths of
+the steps would only give $1.75\times\sqrt{10}=5.5$\,cm.
+
+\smallskip
+\emph{A bias.} If the ten errors are all equal to $+1^\circ$, the displacements
+themselves add up: $0.0175\times55=0.96$\,m straight ahead and
+$0.0175\times25=0.44$\,m there and back: almost three times as much as
+independent errors of the same size.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.82]
+  \draw[black,thick] (0,0) -- (10,0);
+  \foreach \k in {0,...,10} \fill (\k,0) circle (1.6pt);
+  \begin{scope}[shift={(3,0)},rotate=12]
+    \draw[propamber,thick] (0,0) -- (7,0);
+    \foreach \k in {1,...,7} \fill[propamber] (\k,0) circle (1.6pt);
+  \end{scope}
+  \draw[->,thick,thmred] (10,0) -- ({3+7*cos(12)},{7*sin(12)});
+  \node[below=2pt] at (3,0) {$\vect{c}_3$};
+  \node[below=2pt] at (0,0) {start};
+  \node[below=2pt] at (10,0) {end};
+  \node[thmred,left] at (9.8,0.65) {$7\,\epsilon_4$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.82]
+  \draw[black,thick] (0,0) -- (5,0);
+  \foreach \k in {0,...,5} \fill (\k,0) circle (1.6pt);
+  \begin{scope}[shift={(3,0)},rotate=12]
+    \draw[propamber,thick] (-3,0) -- (2,0);
+    \foreach \k in {-3,...,2} \fill[propamber] (\k,0) circle (1.6pt);
+  \end{scope}
+  \draw[->,thick,thmred] (0,0) -- ({3-3*cos(12)},{-3*sin(12)});
+  \fill (3,0) circle (1.6pt);
+  \node[above=2pt] at (3,0) {$\vect{c}_3$};
+  \node[above=2pt] at (0,0) {start = end};
+  \node[thmred,left] at (0.05,-0.35) {$3\,\epsilon_4$};
+\end{tikzpicture}
+\caption{One heading error $\epsilon_4$, made at $\vect{c}_3$ and drawn as
+$12^\circ$, in the two paths of \cref{ex:tensteps}: true path black, path with
+the error amber, displacement of the end red. Left: ten steps straight ahead.
+Right: five steps out and five back; the way back brings the end near the place
+of the error.}
+\label{fig:tensteps}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/ch07_drift.pdf}
+\caption{Left: RMS position error over 5 runs versus distance driven,
+with reference power laws. Right: position error while the mower
+stands still for 20\,s, with tracks that last (survival 0.999 per
+frame): the keyframe VO stays at its noise level, the frame-to-frame VO
+drifts.}
+\label{fig:vodrift}
+\end{figure}
+
 \begin{inwords}
 Independent errors in position add up like a random walk, growing as the square
 root of the distance. Errors in heading are worse: each one turns every
@@ -370,24 +836,16 @@ travelled, here about 1\,\%. This is a convention, not a law: a percentage says
 something only together with the length over which it was measured.
 \end{inwords}
 
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\linewidth]{figures/ch07_drift.pdf}
-\caption{Left: RMS position error over 5 runs versus distance driven,
-with reference power laws. Right: position error while the mower
-stands still for 20\,s, with tracks that last (survival 0.999 per
-frame): the keyframe VO stays at its noise level, the frame-to-frame VO
-drifts.}
-\label{fig:vodrift}
-\end{figure}
-
 \section{Measuring drift}
 \label{sec:measuredrift}
 
 An estimated trajectory and the true one are expressed in frames that
 need not agree: the VO fixes its gauge with its first pose
 (Chapter~\ref{ch:slam}), a motion-capture system or RTK-GNSS uses its
-own. Comparing them therefore starts with an alignment.
+own. Comparing them therefore starts with an \emph{alignment}: we look for the
+rigid motion that brings the estimated positions as close as possible to the
+true ones, and measure what remains. The same problem closed P3P above, where
+the points $\vect{X}_i$ had to be carried onto the $\vect{q}_i$.
 
 \begin{proposition}{Optimal alignment}{umeyama}
 Let $\vect{a}_i$ (estimate) and $\vect{a}^\ast_i$ (truth), $i=1,\dots,
@@ -410,17 +868,31 @@ only if $\sigma_2+\varsigma\sigma_3>0$.
 \end{proposition}
 
 \begin{proof}
-For fixed $(s,R)$ the cost is a convex quadratic in $\vect{t}$, whose
-gradient vanishes at $\vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}}$.
-Substituting, the cost becomes $\sum_i\norm{\vect{\alpha}^\ast_i-sR
-\vect{\alpha}_i}^2=\sum_i\norm{\vect{\alpha}^\ast_i}^2-2s\tr(R\T C)+s^2
-\sum_i\norm{\vect{\alpha}_i}^2$, using $\sum_i\vect{\alpha}_i^{\ast
-\mathsf T}R\vect{\alpha}_i=\tr(R\T C)$ and $\norm{R\vect{\alpha}_i}=
-\norm{\vect{\alpha}_i}$. For any $s>0$ it is minimised by the
-rotation maximising $\tr(R\T C)$, which is the nearest rotation to $C$
-(proof of \cref{lem:nearestrot}). Then it is a quadratic in $s$,
-minimised at the value given, which is positive: the maximal trace is
-$\sigma_1+\sigma_2+\varsigma\sigma_3\ge\sigma_1>0$.
+We eliminate the unknowns one after the other: first the translation, then the
+rotation, which turns out not to depend on $s$, then the scale.
+
+\emph{Translation.} For fixed $(s,R)$ the cost is a convex quadratic in
+$\vect{t}$. Its gradient $-2\sum_i(\vect{a}^\ast_i-sR\vect{a}_i-\vect{t})$
+vanishes for $\vect{t}=\bar{\vect{a}}^\ast-sR\bar{\vect{a}}$: the best
+translation puts one centroid on the other. With this $\vect{t}$ the cost is
+\[
+\sum_i\norm{\vect{\alpha}^\ast_i-sR\vect{\alpha}_i}^2
+=\sum_i\norm{\vect{\alpha}^\ast_i}^2-2s\tr(R\T C)
++s^2\sum_i\norm{\vect{\alpha}_i}^2 ,
+\]
+because $\norm{R\vect{\alpha}_i}=\norm{\vect{\alpha}_i}$ and
+$\sum_i\vect{\alpha}_i^{\ast\mathsf T}R\vect{\alpha}_i=
+\sum_i\tr(R\T\vect{\alpha}^\ast_i\vect{\alpha}_i\T)=\tr(R\T C)$.
+
+\emph{Rotation.} Whatever $s>0$, this cost is smallest when $\tr(R\T C)$ is
+largest. The rotation that maximises $\tr(R\T C)$ is the nearest rotation to $C$
+(proof of \cref{lem:nearestrot}), and the largest trace is
+$\sigma_1+\sigma_2+\varsigma\sigma_3$.
+
+\emph{Scale.} What remains is a quadratic in $s$, smallest at
+$s=\tr(R\T C)/\sum_i\norm{\vect{\alpha}_i}^2$. This value is positive, since
+$\sigma_1+\sigma_2+\varsigma\sigma_3\ge\sigma_1>0$. (Neither sum is zero, since
+$C\neq0$.)
 
 \emph{Uniqueness.} Put $\Sigma=\diag(\sigma_1,\sigma_2,\sigma_3)$ and
 $E=\diag(1,1,\varsigma)$. Every rotation can be written $R=UEQ\T V\T$
@@ -462,9 +934,97 @@ T_j\bigr)$, summarised by its translation (often as a percentage of
 $\Delta$) and its rotation.
 \end{definition}
 
-ATE measures global consistency, the quantity that matters for a map;
-RPE measures local accuracy and does not depend on where the drift
-happened. The alignment hides a part of the error: the ATE is never larger than
+In the RPE, $T^{-1}_iT_j$ is the motion from pose $i$ to pose $j$ according to
+the estimate, seen from pose $i$, and $T^{\mathrm{gt}\,-1}_iT^{\mathrm{gt}}_j$
+is the true one (\emph{gt} for ground truth). When both agree, their quotient is
+the identity. The next example gives the two scores to two estimates of the same
+path (\cref{fig:alignhand}).
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[font=\small,x=1.75cm,y=6cm]
+  \draw[thick] (0,0) -- (4,0);
+  \draw[thick,propamber] (0,0) -- (2,0) -- (3.99,0.1997);
+  \draw[thick,defblue] (0.0025,0.0333) -- (2,-0.0666) -- (3.9975,0.0333);
+  \foreach \x/\y in {0/0,2/0,4/0} \fill (\x,\y) circle (1.6pt);
+  \foreach \x/\y in {2/0,3.99/0.1997} \fill[propamber] (\x,\y) circle (1.6pt);
+  \foreach \x/\y in {0.0025/0.0333,2/-0.0666,3.9975/0.0333}
+    \fill[defblue] (\x,\y) circle (1.6pt);
+  \fill (2,0) circle (1.6pt);
+  \node[propamber,above left] at (3.3,0.13) {estimated};
+  \node[defblue,below] at (2,-0.075) {aligned};
+  \node[below] at (4,-0.01) {truth};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[font=\small,x=1.75cm,y=6cm]
+  \draw[line width=3pt,defblue!50] (0,0) -- (4,0);
+  \draw[thick] (0,0) -- (4,0);
+  \draw[thick,propamber] (0,0) -- (3.98,0.3993);
+  \foreach \x/\y in {0/0,2/0,4/0} \fill (\x,\y) circle (1.6pt);
+  \foreach \x/\y in {1.99/0.1997,3.98/0.3993}
+    \fill[propamber] (\x,\y) circle (1.6pt);
+  \node[propamber,above left] at (3.1,0.31) {estimated};
+  \node[below] at (2,-0.01) {truth and aligned};
+  \path (0,-0.0666) -- (0,-0.115);
+\end{tikzpicture}
+\caption{The two estimates of \cref{ex:alignhand} (amber), the true positions
+(black) and the estimates after alignment (blue). The vertical scale is
+enlarged about $3.4$ times. Left: the wrong turn is made at the middle, and the
+alignment
+shares it. Right: it is made at the start, and the alignment removes it.}
+\label{fig:alignhand}
+\end{figure}
+
+\begin{example}{One error, two scores}{alignhand}
+A mower drives $4$\,m straight ahead; its true positions at three moments are
+$(0,0)$, $(2,0)$ and $(4,0)$. Two VOs make each a single error: a turn of
+$0.1$\,rad to the left that did not take place, the first one at the middle of
+the path, the second one at the start. Their estimates are
+\[
+  \text{middle: }(0,0),\ (2,0),\ (3.99,\,0.20);\qquad
+  \text{start: }(0,0),\ (1.99,\,0.20),\ (3.98,\,0.40).
+\]
+
+\emph{Alignment in the plane.} For a rotation by $\theta$,
+\[
+  \sum_i\vect{\alpha}^{\ast\mathsf T}_iR\vect{\alpha}_i=
+  A\cos\theta+B\sin\theta,\qquad
+  A=\sum_i\vect{\alpha}^{\ast\mathsf T}_i\vect{\alpha}_i,\quad
+  B=\sum_i(\alpha_{i,x}\alpha^\ast_{i,y}-\alpha_{i,y}\alpha^\ast_{i,x}),
+\]
+and this is largest for $\tan\theta=B/A$ when $A>0$. The centred true
+positions are $(-2,0)$, $(0,0)$, $(2,0)$. For the first VO the
+centred estimates are $(-2.00,-0.07)$, $(0.00,-0.07)$, $(1.99,0.13)$, so
+\[
+  A=2\times2.00+2\times1.99=7.98,\qquad B=-0.07\times2-0.13\times2=-0.40 ,
+\]
+and $\theta=-0.05$\,rad. The alignment turns the estimate back by \emph{half} of
+the error, and the three positions end $0.03$, $0.07$ and $0.03$\,m from the
+truth (\cref{fig:alignhand}, left). For the second VO, whose whole path has been
+turned by $0.1$\,rad, the alignment turns it back by $0.1$\,rad and nothing
+remains.
+
+\smallskip
+\emph{The scores.} RPE over $2$\,m, for the two pairs of successive poses:
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& RMS error, & ATE & \multicolumn{2}{c}{translation part of the RPE}\\
+the error is made & not aligned [m] & [m] & first pair [m] & second pair [m]\\
+\midrule
+at the middle & $0.12$ & $0.05$ & $0$ & $0.20$\\
+at the start & $0.26$ & $0$ & $0.20$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The RPE gives the same two numbers in both cases: one error, somewhere. The
+error without alignment is larger when the turn is made early, since it then
+moves more of the path. The ATE sees the bend of the path and forgives a wrong
+first heading.
+\end{example}
+
+The ATE measures global consistency, the quantity that matters for a map, and
+the RPE local accuracy, wherever the drift happened.
+The alignment hides a part of the error: the ATE is never larger than
 the RMS error without alignment, because the identity is one of the candidates.
 For a mower that must follow rows given in the frame of the garden, the
 error without alignment counts too. For a monocular system, one scale for the
@@ -521,7 +1081,13 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-\code{pnp.p3p} calls OpenCV's P3P solver. The tests check exact linear
+\code{python examples/ch07\_vo.py} draws \cref{fig:pnp,fig:vo,fig:vodrift} in
+a few minutes and computes the numbers quoted with them.
+
+\code{pnp.p3p} calls OpenCV's P3P solver. (On the perfectly symmetric sample of
+\cref{ex:p3phand} this solver fails and returns no valid number; if the images
+are moved by one millionth it finds the four solutions.) The tests check
+exact linear
 PnP and its rank deficiency on a plane,
 that P3P contains the truth and works on a plane, robust PnP with 40\,\%
 outliers, the vectorised pose Jacobians against finite differences, the
@@ -607,7 +1173,7 @@ over 100\,m.
 \textbf{7.4.} With a monocular measurement, moving the camera along the
 line of sight of a point does not move its image (the point stays on
 the optical ray), so that point gives no information about this motion;
-it only comes from other points through the geometry. A stereo
+the information comes from the other points, seen in other directions. A stereo
 measurement includes the disparity $f_xb/Z$, which changes with $Z$:
 each point constrains the motion along its own line of sight. For one point on
 the optical axis, with a known orientation and an unknown position of the
