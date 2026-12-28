@@ -54,6 +54,11 @@ distance. The set of descriptors with the same word is a Voronoi cell
 of $\{0,1\}^B$.
 \end{definition}
 
+A \emph{Voronoi cell} contains the strings that are nearer to its word than to
+any other word, up to ties. With the four words $000000$, $000111$, $111000$,
+$111111$ of $B=6$ bits, the descriptor $010111$ is at the distances
+$4,\,1,\,5,\,2$: it is quantised to the second word.
+
 The words are learnt offline by clustering a large set of training
 descriptors. For real-valued descriptors this is $k$-means; for binary
 ones the mean is replaced by a bitwise majority vote.
@@ -145,6 +150,36 @@ $-\log P(w\in I)$ of the event ``an image contains $w$'', estimated on
 the training set: rare words carry more information, and they get more
 weight.
 
+\begin{example}{Four images and four words}{fourwords}
+Of $N=4$ training images, all contain the first word (grass, say), two contain
+the second one, two the third one and one the fourth one:
+$\mathrm{idf}=(\log\frac44,\log\frac42,\log\frac42,\log\frac41)
+=\log2\cdot(0,1,1,2)$. Four new images have ten descriptors each: the query
+$I_j$, its predecessor $I_{j-1}$, an old image $I_a$ of the same place and an
+old image $I_b$ of another place. For the query,
+$\mathrm{tf}=(0.4,\,0.2,\,0.2,\,0.2)$, hence
+$\vect{u}=\frac{\log2}{10}(0,2,2,4)$ and $\norm{\vect{u}}_1=\frac{\log2}{10}
+\cdot8$. The factor $\frac{\log2}{10}$ cancels in $\vect{h}$:
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+image & counts $n_{I,w}$ & $\frac{10}{\log2}\,\vect{u}$ & $\vect{h}$\\
+\midrule
+$I_j$ (query) & $(4,2,2,2)$ & $(0,2,2,4)$ &
+  $(0,\,\frac14,\,\frac14,\,\frac12)$\\[2pt]
+$I_{j-1}$ (predecessor) & $(3,2,2,3)$ & $(0,2,2,6)$ &
+  $(0,\,\frac15,\,\frac15,\,\frac35)$\\[2pt]
+$I_a$ (same place) & $(5,3,1,1)$ & $(0,3,1,2)$ &
+  $(0,\,\frac12,\,\frac16,\,\frac13)$\\[2pt]
+$I_b$ (another place) & $(5,4,1,0)$ & $(0,4,1,0)$ &
+  $(0,\,\frac45,\,\frac15,\,0)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The grass, although frequent in every image, has disappeared from
+$\vect{h}$.
+\end{example}
+
 \begin{proposition}{The $L_1$ score}{lonescore}
 For vectors $\vect{h},\vect{h}'\in\R^k$ with non-negative entries $h_w$,
 $h'_w$ and $\norm{\vect{h}}_1=
@@ -169,6 +204,51 @@ $0$ iff every $\min(h_w,h'_w)$ vanishes, i.e.\ no word has non-zero weight
 in both. A word absent from either image has $\min=0$.
 \end{proof}
 
+\begin{example}[unbreakable]{The scores of the four images}{scores}
+We compare the query of \cref{ex:fourwords} with the two old images, word by
+word (\cref{fig:scores}):
+\[
+\beta(\vect{h}_j,\vect{h}_a)=0+\tfrac14+\tfrac16+\tfrac13=0.75,\qquad
+\beta(\vect{h}_j,\vect{h}_b)=0+\tfrac14+\tfrac15+0=0.45 .
+\]
+The first form of \eqref{eq:score} gives the same: $\norm{\vect{h}_j-
+\vect{h}_a}_1=0+\frac14+\frac1{12}+\frac16=\frac12$, and $1-\frac12\cdot
+\frac12=0.75$. Without the idf the vectors would be the counts divided by ten,
+and the scores $0.4+0.2+0.1+0.1=0.8$ and $0.4+0.2+0.1+0=0.7$: the grass,
+present everywhere, would hide most of the difference between the two places.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\twobars}[4]{% word position, query, other image, minimum
+  \fill[lawngreen!45] (#1-0.3,0) rectangle (#1+0.3,#4);
+  \draw[thick,propamber] (#1-0.33,0) rectangle (#1+0.33,#2);
+  \draw[thick,defblue,densely dashed] (#1-0.27,0) rectangle (#1+0.27,#3);}
+\newcommand{\baraxes}{%
+  \draw[->] (0.4,0) -- (5.0,0);
+  \draw[->] (0.4,0) -- (0.4,0.95) node[left] {$h_w$};
+  \foreach \y in {0.25,0.5,0.75} \draw (0.4,\y) -- (0.33,\y)
+    node[left] {\footnotesize$\y$};
+  \foreach \w in {1,2,3,4} \node[below] at (\w,0) {word $\w$};}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,xscale=1.35,yscale=3]
+  \baraxes
+  \twobars{2}{0.25}{0.5}{0.25}
+  \twobars{3}{0.25}{0.1667}{0.1667}
+  \twobars{4}{0.5}{0.3333}{0.3333}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,xscale=1.35,yscale=3]
+  \baraxes
+  \twobars{2}{0.25}{0.8}{0.25}
+  \twobars{3}{0.25}{0.2}{0.2}
+  \draw[thick,propamber] (3.67,0) rectangle (4.33,0.5);
+\end{tikzpicture}
+\caption{The score of \cref{ex:scores} is what the two histograms have in
+common (green). Amber: the query $\vect{h}_j$. Dashed blue: on the left
+$\vect{h}_a$ (same place, green total $0.75$), on the right $\vect{h}_b$
+(another place, $0.45$). The first word has the weight $0$ in all of them.}
+\label{fig:scores}
+\end{figure}
+
 The exceptional vector $\vect{h}=\vect0$, an image without features, is
 excluded. Its score is $0$ by the sum of minima, as it should be, but
 $\frac12$ by the first form of \eqref{eq:score}. For this reason
@@ -191,8 +271,13 @@ score of the query with its predecessor,
 \end{equation}
 the score one can expect for ``the same place'' here and now. A
 candidate with $\eta\ge1$ looks at least as much like $I_j$ as
-$I_{j-1}$ does. The quotient is meaningful only if its denominator is not
-small. When the mower turns, two successive keyframes share few words, the
+$I_{j-1}$ does. In \cref{ex:scores} the predecessor scores
+$\frac15+\frac15+\frac12=0.9$, so that $\eta=0.75/0.9=0.83$ for the same place
+and $0.45/0.9=0.5$ for the other one: a threshold of $0.6$ separates them.
+(Without the idf, $0.89$ and $0.78$ would both pass.)
+
+The quotient is meaningful only if its denominator is not small.
+When the mower turns, two successive keyframes share few words, the
 denominator falls (in the garden run from about \cnum{ch10denrow} in the
 rows to \cnum{ch10denturn} in the worst turn), and any old keyframe gets a high
 $\eta$. Such queries are better skipped. ORB-SLAM replaces the predecessor by
@@ -248,7 +333,7 @@ the number of differing bits. For random strings each bit differs with
 probability $\frac12$.
 \end{proof}
 
-\begin{example}{How alike two pickets are}{pickets}
+\begin{example}[unbreakable]{How alike two pickets are}{pickets}
 Two observations of the same picket: $r=0.08$, distance
 $\mathrm{Binomial}(256,0.147)$, mean $37.7$, standard deviation $5.7$. Two
 pickets of the same prototype: each differs from the prototype by its
@@ -259,8 +344,39 @@ standard deviation $8$. With 2\,\% personal bits instead of 4\,\%,
 $r=0.097$ and the second mean drops to $44.8$.
 \end{example}
 
-The two distributions overlap. A picket is often almost as close to
-another picket as to itself, and Lowe's ratio test
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,xscale=0.095,yscale=32]
+  \begin{scope}
+    \clip plot[domain=20:75,samples=80]
+      (\x,{exp(-(\x-37.7)^2/(2*32.1))/(5.67*2.5066)}) -- (75,0) -- (20,0)
+      -- cycle;
+    \fill[propamber!35] plot[domain=20:75,samples=80]
+      (\x,{exp(-(\x-51.6)^2/(2*41.2))/(6.42*2.5066)}) -- (75,0) -- (20,0)
+      -- cycle;
+  \end{scope}
+  \draw[->] (14,0) -- (166,0) node[right] {bits};
+  \foreach \x in {20,40,...,160} \draw (\x,0) -- (\x,-0.0012)
+    node[below] {\footnotesize$\x$};
+  \draw[very thick,lawngreen,domain=16:62,samples=80]
+    plot (\x,{exp(-(\x-37.7)^2/(2*32.1))/(5.67*2.5066)});
+  \draw[very thick,thmred,domain=28:78,samples=80]
+    plot (\x,{exp(-(\x-51.6)^2/(2*41.2))/(6.42*2.5066)});
+  \draw[very thick,black!50,domain=100:156,samples=80]
+    plot (\x,{exp(-(\x-128)^2/(2*64))/(8*2.5066)});
+  \node[lawngreen,left] at (32,0.055) {same picket};
+  \node[thmred,right] at (57,0.053) {two pickets of one prototype};
+  \node[black!60,above] at (128,0.051) {unrelated landmarks};
+\end{tikzpicture}
+\caption{The three laws of \cref{ex:pickets} (their normal approximations):
+Hamming distance between two observations of the same picket (green), of two
+pickets of the same prototype (red), of two unrelated landmarks (grey). Amber:
+where the first two overlap.}
+\label{fig:pickets}
+\end{figure}
+
+The first two distributions overlap (\cref{fig:pickets}). A picket is often
+almost as close to another picket as to itself, and Lowe's ratio test
 (\cref{def:matching}) then rejects the match as ambiguous (Exercise
 \ref{ex:10ratio}). Aliasing therefore acts in two ways: it makes images
 of different places score alike, and it removes the matches on the
@@ -283,11 +399,12 @@ translation is less than $0.5$\,m wrong.}
 \label{fig:pr}
 \end{figure}
 
-\Cref{fig:pr} shows what appearance alone achieves: \cnum{ch10prec}\,\% of
-the best candidates are correct, at a recall of \cnum{ch10rec}\,\%. That is
-far
-too many wrong loops to give to a pose graph, but a very useful
-shortlist. Two remarks on these numbers.
+Each point of a curve in \cref{fig:pr} belongs to one threshold: a lower one
+accepts more candidates, and the point moves to the right. With the threshold
+of the detector, appearance alone achieves this: \cnum{ch10prec}\,\% of
+the best candidates are correct, at a recall of \cnum{ch10rec}\,\%. These are
+far too many wrong loops to give to a pose graph, but the candidates are a very
+useful shortlist. Two remarks on these numbers.
 \begin{itemize}[nosep]
 \item The ranking does all the work. The threshold $0.6$ refuses no best
   candidate (the lowest has $\eta=\cnum{ch10lowest}$), and
@@ -313,20 +430,59 @@ becomes the loop factor.
 
 The obvious method is the one of the VO (Chapter~\ref{ch:vo}):
 triangulate the stereo points of $I_i$ and run PnP against the features
-of $I_j$. Between two lawn rows it fails. No loop joins two neighbouring
-rows: in the next row the camera looks the other way. A loop joins two rows
-driven in the same direction, that is every second row, here at least 3\,m apart
-(\cnum{ch10looprows} of the \cnum{ch10loops} loops found below), or it
-involves a keyframe of a turn. The landmarks that
-the two keyframes share are mostly the far ones --- the fence across the
-lawn, the trees and the house beyond; half of them are \cnum{ch10depthlow}
-to \cnum{ch10depthhigh}\,m away --- and one stereo pair
-with a 12\,cm baseline triangulates them badly. By \eqref{eq:depthstd}
-with $\sigma_\delta=\sqrt2\cdot0.5$\,px, a point at 10\,m has
-$\sigma_Z\approx1.3$\,m. Seen from a keyframe displaced sideways by
-$d=3$\,m, a depth error $\Delta Z$ moves its image by about
-$f\,\Delta Z\,d/Z^2\approx18$\,px: PnP inliers and outliers can no
-longer be told apart, and the pose is metres off.
+of $I_j$. Between two lawn rows it fails, because the two keyframes are far
+apart and what they both see is far away.
+\begin{itemize}[nosep]
+\item \emph{Far apart.} In the next row the camera looks the other way, so no
+  loop joins two neighbouring rows. A loop joins two rows driven in the same
+  direction, that is every second row, here at least 3\,m apart
+  (\cnum{ch10looprows} of the \cnum{ch10loops} loops found below), or it
+  involves a keyframe of a turn.
+\item \emph{Far away.} The landmarks that the two keyframes share are mostly
+  the fence across the lawn, the trees and the house beyond; half of them are
+  \cnum{ch10depthlow} to \cnum{ch10depthhigh}\,m away. One stereo pair with a
+  12\,cm baseline triangulates them badly: by \eqref{eq:depthstd} with
+  $f_xb=55$\,px\,m and $\sigma_\delta=\sqrt2\cdot0.5$\,px, a point at 10\,m has
+  $\sigma_Z=\frac{100}{55}\cdot0.71\approx1.3$\,m.
+\end{itemize}
+Consider then a point at depth $Z$ on the ray $x$ of camera $i$
+(\cref{fig:pnpfails}). A camera $j$ displaced sideways by $d$, with a parallel
+optical axis, sees it at $x'=x-d/Z$. An error $\Delta Z$ of the depth slides
+the point along the ray: $x$ does not change, but $x'$ changes by
+$d\,\Delta Z/Z^2$ to first order. With $d=3$\,m and $\Delta Z=\sigma_Z$ this is,
+in pixels, $458\cdot3\cdot1.3/10^2\approx18$\,px. A \emph{correct} match has
+errors of this size. PnP, which looks for errors of a few pixels, can no longer
+tell inliers from outliers, and its pose is metres off.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.95]
+  % 1 cm per metre; ray of camera i: x = 0.1
+  \draw[black!45] (0,0) -- (12.2,1.22);
+  \draw[densely dashed,black!45] (0,0) -- (3.2,0);
+  \draw[densely dashed,black!45] (0,3) -- (3.2,3);
+  \draw[defblue] (0,3) -- (8.7,0.87);
+  \draw[defblue] (0,3) -- (11.3,1.13);
+  \draw[line width=2pt,thmred] (8.7,0.87) -- (11.3,1.13);
+  \fill (10,1) circle (2pt);
+  \node[below] at (10,0.93) {point};
+  \node[thmred,above] at (10.7,1.12) {$\pm\sigma_Z$};
+  \foreach \y in {0,3} \fill[black!70] (0,\y) -- (0.35,\y+0.18) --
+    (0.35,\y-0.18) -- cycle;
+  \node[left] at (0,0) {camera $i$};
+  \node[left] at (0,3) {camera $j$};
+  \draw[<->] (-0.35,0.3) -- node[left] {$d=3$\,m} (-0.35,2.7);
+  \draw[<->] (0,-0.45) -- node[below] {$Z=10$\,m} (10,-0.45);
+  \node[defblue,above right] at (5.2,1.95) {18\,px};
+  \draw[defblue,<->] (4.88,1.805) -- (5.03,2.168);
+\end{tikzpicture}
+\caption{Seen from above, to scale: a point 10\,m away, triangulated by
+camera $i$ alone, lies somewhere on the red segment (one standard deviation on
+each side). Camera $i$ does not see the error, which is along its ray. Camera
+$j$, 3\,m to the side, sees each end of the segment (blue rays) about 18\,px
+away from the image of the true point.}
+\label{fig:pnpfails}
+\end{figure}
 
 The verification in \code{vslam/loop.py} therefore uses the depths only
 where they are reliable:
@@ -357,13 +513,20 @@ keeps 87\,\% of the correct matches; to keep 95\,\% it would have to be
 $1.96\,\sigma/f$ (\cref{prop:threshold}). Tightness has a price. The matches
 kept are those that agree with one noisy $E$, not a random sample of the
 correct ones, and the BA, which does not know this, is too sure of the pose
-near that $E$. In the default garden the squared errors of the loops,
-$\vect{e}\T\Sigma^{-1}\vect{e}$, are \cnum{ch10nees} times as large as the
-covariance $\Sigma$ of the BA announces (medians compared), and
-\cnum{ch10neeswide} times when the threshold is widened to $6\,\sigma/f$. The
-factor four covers this, and also what Chapter~\ref{ch:posegraph} said of such
-covariances: loops of successive keyframes reuse the same landmarks and are not
-independent.
+near that $E$. The simulation shows how much. Let $\vect{e}\in\R^6$ be the error
+of a loop (the logarithm of $Z_{ij}^{-1}$ times the true relative pose) and
+$\Sigma$ the covariance that the BA announces. If $\Sigma$ were right,
+$\vect{e}\T\Sigma^{-1}\vect{e}$ would have the $\chi^2$ law with 6 degrees of
+freedom, whose median is $5.3$. In the default garden the median over the loops
+is \cnum{ch10nees} times as large; when the threshold is widened to
+$6\,\sigma/f$, it is \cnum{ch10neeswide} times as large. The factor four covers
+this, and also what Chapter~\ref{ch:posegraph} said of such covariances: loops
+of successive keyframes reuse the same landmarks and are not independent.
+
+\emph{The scale.} The matrix $E$ gives the direction of the translation, not
+its length (Chapter~\ref{ch:twoview}). But each match has been triangulated by
+both stereo pairs, and the two points give an estimate of this length. The next
+proposition says how to combine these estimates.
 
 \begin{proposition}{Scale from two stereo keyframes}{stereoscale}
 Let $\vect{q}^A_a$ and $\vect{q}^B_a$, $a=1,\dots,m$, be the stereo
@@ -383,9 +546,13 @@ The cost is a quadratic in $s$ with derivative $-2\sum_a\hat{\vect{t}}\T
 $\hat{\vect{t}}\T\hat{\vect{t}}=1$ gives \eqref{eq:stereoscale}.
 \end{proof}
 
+Each match proposes the length $\hat{\vect{t}}\T(\vect{q}^B_a-R\vect{q}^A_a)$,
+and $\hat s$ is the mean of these proposals. One bad depth is enough to spoil a
+mean: the proposals $2.1$, $3.4$, $2.9$ and $9.0$\,m have the mean $4.35$ and
+the median $3.15$. The code therefore takes the median.
 Each term of \eqref{eq:stereoscale} is noisy (about a metre, for far
-points), but this noise averages over a hundred matches, and the code takes
-the median to resist a few bad depths. An error of $R$, common to all the
+points), but this noise averages over a hundred matches. An error of $R$, common
+to all the
 terms, does not average out: the result is a starting value. The bundle
 adjustment then does what no single keyframe can: it triangulates each
 matched point from two
@@ -436,7 +603,10 @@ The surprise is that the wrong loops have \emph{no} wrong matches. With
 the fence matches removed by the ratio test, their inliers lie almost
 all on one tree trunk (with part of the shed, for a few), a narrow
 object \cnum{ch10objmin} to \cnum{ch10objmax}\,m away. The
-next three propositions show why that is not enough.
+next three propositions show why that is not enough. The first one says how the
+image moves when the camera moves a little; the second one finds a motion that
+the image of a small distant object hardly shows; the third one treats large
+motions, when the points of the object are unknown too, as in a BA.
 
 \begin{proposition}{The motion field}{motionfield}
 A camera moving with linear velocity $\vect{v}$ and angular velocity
@@ -464,9 +634,17 @@ $\dot Y=-v_y-\omega_zX+\omega_xZ$, $\dot Z=-v_z-\omega_xY+\omega_yX$.
 Differentiate $x=X/Z$: $\dot x=\dot X/Z-x\dot Z/Z$. Substituting, with
 $X/Z=x$ and $Y/Z=y$,
 $\dot x=-v_x/Z-\omega_y+\omega_zy+x\,v_z/Z+x\,\omega_xy-x\,\omega_yx$,
-which is the first line. The second follows in the same way from
-$\dot y=\dot Y/Z-y\dot Z/Z$.
+which is the first line. In the same way $\dot y=\dot Y/Z-y\dot Z/Z=
+-v_y/Z-\omega_zx+\omega_x+y\,v_z/Z+y\,\omega_xy-y\,\omega_yx$, the second line.
 \end{proof}
+
+Take a tree straight ahead ($x=y=0$), at $Z=10$\,m. If the camera moves to the
+right at $v_x=1$\,m/s, the tree drifts to the left: $\dot x=-0.1$ per second.
+If the camera turns to the right at $\omega_y=0.1$\,rad/s (the $y$ axis points
+down), the tree drifts to the left too: $\dot x=-0.1$ again. A camera that
+moves to the right and turns to the left, $v_x=1$ and $\omega_y=-0.1$, sees the
+tree stand still. This is how one walks past a tree while looking at it. The
+next proposition says how well a whole object hides this motion.
 
 \begin{proposition}{Rotation--translation ambiguity}{rtambig}
 Suppose all points satisfy $|x|\le\epsilon_x$, $|y|\le\epsilon_y$ and
@@ -493,24 +671,25 @@ $\dot x=-(1+x^2)\omega$.
 Take a trunk of 50\,cm at 10\,m, near the image centre (if it is not,
 apply the proposition in a camera frame turned so that its $z$ axis
 points at the trunk: the motion field \eqref{eq:motionfield} holds in
-any camera frame). It spans $\epsilon_x\approx0.025$; its depth varies
-by $\epsilon_Z\approx0.03$. The motion of
+any camera frame). The trunk reaches $25$\,cm to each side of its axis: it
+spans $\epsilon_x\approx0.25/10=0.025$, and its depth varies by
+$\epsilon_Z\approx0.25/9.75\approx0.03$. The motion of
 \cref{prop:rtambig} then moves its image some thirty times less than
 the rotation alone would: an error of $\omega$ in heading is
 almost exactly paid for by a sideways error $\bar Z\omega$ in position.
 
 For $\omega=0.1$\,rad the thirtieth that is left, $458\cdot0.03\cdot0.1
-\approx1.4$\,px, would still exceed the pixel noise if the points stayed in
-place. But the BA moves the points too.
+\approx1.4$\,px, would still exceed the pixel noise ($0.5$\,px) if the points
+stayed in place. But the BA moves the points too.
 
 \begin{proposition}{Two distant views do not fix the angle}{basrelief}
 Two cameras look at a small object from the same distance $\bar Z$. Let a
 point of the object have the coordinates $(X,Y,\zeta)$ in axes parallel to
 those of the first camera, with their origin at a reference point of the
 object, on both optical axes. Neglect $\zeta/\bar Z$: every point gets the
-depth $\bar Z$. If the second camera has gone round
-the object by the angle $\varphi$, about the $Y$ axis, the two images of the
-point are
+depth $\bar Z$. If the second camera has gone round the object by the angle
+$\varphi$, about the $Y$ axis and towards the positive $X$, the two images of
+the point are
 \begin{equation}\label{eq:weakpersp}
 (x,y)=\frac1{\bar Z}(X,\,Y),\qquad
 (x',y')=\frac1{\bar Z}(X\cos\varphi+\zeta\sin\varphi,\,Y).
@@ -525,32 +704,82 @@ $\varphi'$.
 \end{proposition}
 
 \begin{proof}
-$X$ and $Y$ are the same, hence so are $x$, $y$ and $y'$. By
-\eqref{eq:basrelief}, $X\cos\varphi'+\zeta'\sin\varphi'=X\cos\varphi'+
+\emph{The images.} The $x$ axis of the second camera is the direction
+$(\cos\varphi,0,\sin\varphi)$, and its $y$ axis is the $Y$ axis. The point has
+the coordinates $X\cos\varphi+\zeta\sin\varphi$ and $Y$ along these two axes;
+divided by the common depth $\bar Z$, they give \eqref{eq:weakpersp}. The first
+camera is the case $\varphi=0$.
+
+\emph{The other object.} $X$ and $Y$ are the same, hence so are $x$, $y$ and
+$y'$. By \eqref{eq:basrelief}, $X\cos\varphi'+\zeta'\sin\varphi'=X\cos\varphi'+
 \zeta\sin\varphi+X\cos\varphi-X\cos\varphi'=X\cos\varphi+\zeta\sin\varphi$;
 thus $x'$ is the same too.
 \end{proof}
 
+\begin{figure}[ht]
+% angle gone round, factors of zeta and X in the relief, label of the angle
+\newcommand{\twoviews}[4]{%
+  \coordinate (A) at (-0.8,{#2*(-0.2)+#3*(-0.8)});
+  \coordinate (B) at (-0.1,{#2*(-0.9)+#3*(-0.1)});
+  \coordinate (C) at (0.8,{#2*0.1+#3*0.8});
+  \coordinate (D) at (0.1,{#2*0.9+#3*0.1});
+  \fill[black!12] (A) -- (B) -- (C) -- (D) -- cycle;
+  \draw[black!60] (A) -- (B) -- (C) -- (D) -- cycle;
+  \draw[densely dashed,black!40] (0,0) -- (0,-3.6);
+  \draw[densely dashed,black!40] (0,0) -- ({3.6*sin(#1)},{-3.6*cos(#1)});
+  \draw[thick] (-0.95,-3.6) -- (0.95,-3.6);
+  \begin{scope}[shift={({3.6*sin(#1)},{-3.6*cos(#1)})},rotate=#1]
+    \draw[thick] (-0.95,0) -- (0.95,0);
+  \end{scope}
+  \foreach \P/\X/\s in {A/-0.8/-0.793,B/-0.1/-0.537,C/0.8/0.743,D/0.1/0.537}{
+    \draw[defblue!50,very thin] (\P) -- (\X,-3.6);
+    \fill[defblue] (\X,-3.6) circle (1.3pt);
+    \draw[thmred!50,very thin] (\P) --
+      ({3.6*sin(#1)+\s*cos(#1)},{-3.6*cos(#1)+\s*sin(#1)}) coordinate (I);
+    \fill[thmred] (I) circle (1.3pt);
+    \fill (\P) circle (1.3pt);}
+  \draw[<->] (0,-1.7) arc[start angle=-90,delta angle=#1,radius=1.7];
+  \node[fill=white,inner sep=1pt] at ({2*sin(#1/2)},{-2*cos(#1/2)}) {#4};
+  \node[below,defblue] at (0,-3.65) {first image};
+}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.05]
+  \twoviews{30}{1}{0}{$\varphi$}
+  \node[below right,thmred] at (1.75,-3.35) {second image};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=1.05]
+  \twoviews{60}{0.5774}{0.4226}{$\varphi'$}
+  \node[below right,thmred] at (2.7,-2.45) {second image};
+\end{tikzpicture}
+\caption{\Cref{prop:basrelief} seen from above ($X$ to the right, $\zeta$
+upwards), with parallel rays as in \eqref{eq:weakpersp}. Left: an object with
+four points, seen from two directions $\varphi=30^\circ$ apart. Right: the
+object \eqref{eq:basrelief} for $\varphi'=60^\circ$, flatter and tilted. The
+blue points of the two first images are the same, and so are the red points of
+the two second images.}
+\label{fig:basrelief}
+\end{figure}
+
 A small turn round a deep object and a larger turn round a flatter one give
-the same images: this is the \emph{bas-relief ambiguity}. For small angles
-$\zeta'\approx\zeta\varphi/\varphi'$; with $\varphi'=-\varphi$ the relief is
-simply reversed, $\zeta'=-\zeta$. More matches on the same object do not
-help. What decides between the solutions is the perspective neglected in
+the same images (\cref{fig:basrelief}): this is the \emph{bas-relief
+ambiguity}. For small angles $\zeta'\approx\zeta\varphi/\varphi'$: a point
+$25$\,cm behind the reference point ($X=0$, $\zeta=0.25$\,m) and a turn of
+$10^\circ$ give the same images as a point $0.25\,\sin10^\circ/\sin20^\circ=
+0.127$\,m behind it and a turn of $20^\circ$. With $\varphi'=-\varphi$ the
+relief is simply reversed, $\zeta'=-\zeta$. More matches on the same object do
+not help. What decides between the solutions is the perspective neglected in
 \eqref{eq:weakpersp} and the depth measured by each stereo pair, and at 10\,m
 both are weak: the relief of the trunk is $\pm25$\,cm, and one stereo depth has
 $\sigma_Z=1.3$\,m.
 
-The cost of the two-keyframe BA therefore has a long, nearly flat valley
-along this direction. We follow it for the worst loop of \cref{fig:loops},
-a trunk 10\,m away: the error of the heading is held at a chosen value and
-everything else is optimised by least squares (\cref{fig:valley}). Between
-$0^\circ$ and $12^\circ$ the cost changes by \cnum{ch10flat} only, while the
-position moves by \cnum{ch10flatmove}\,m, almost all of it sideways. There is
-a second valley, in which the second camera
-stands on the other side of the first one and the points have moved in depth
-to fit.
+The cost of the two-keyframe BA therefore has a long, nearly flat valley:
+the second camera can go round the object at almost no cost. We follow this
+valley for the worst loop of \cref{fig:loops}, which sees a trunk 10\,m away.
+The heading of the second camera is held at a chosen error and everything else
+is optimised by least squares; we do this for one error after another
+(\cref{fig:valley}).
 
-\begin{figure}[ht]
+\begin{figure}[!ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch10_valley.pdf}
 \caption{The worst wrong loop of \cref{fig:loops}. Left: cost of the
@@ -564,7 +793,27 @@ trunks.}
 \label{fig:valley}
 \end{figure}
 
-The \cnum{ch10awrong} wrong loops are of three kinds.
+\begin{itemize}[nosep]
+\item \emph{The valley of the truth.} Between $0^\circ$ and $12^\circ$ the cost
+  changes by \cnum{ch10flat} only (for one unknown, an error of one standard
+  deviation costs $\frac12$), while the position moves by
+  \cnum{ch10flatmove}\,m, almost all of it sideways.
+\item \emph{The ridge.} In truth the second camera has gone round the trunk by
+  $\cnum{ch10goneround}^\circ$. When its heading is held
+  $\cnum{ch10ridge}^\circ$ off in the other direction, it is back near the first
+  camera. This is the
+  excluded case $\sin\varphi'=0$ of \cref{prop:basrelief}: from one place there
+  is only one image, no relief explains two different ones, and the cost is
+  high.
+\item \emph{The second valley.} Beyond the ridge the second camera stands on
+  the other side of the first one, and the points have moved in depth to fit.
+  The reversed object of $\varphi'=-\varphi$ is in this valley.
+\end{itemize}
+
+To sort the \cnum{ch10awrong} wrong loops, we run the BA of each one again, this
+time from the true pose. If it ends at the pose of the loop, the detector had
+found the right minimum; if it ends elsewhere, the detector has stopped in
+another one. Three kinds appear.
 \begin{itemize}[nosep]
 \item \emph{Imprecise rather than wrong} (\cnum{ch10nimp} loops). The BA
   started from the true pose ends at the same place. It is the noise that has
@@ -576,8 +825,9 @@ The \cnum{ch10awrong} wrong loops are of three kinds.
   graph gives these loops little weight.
 \item \emph{In the second valley} (the worst one). Its heading is off by
   $\cnum{ch10worstdeg}^\circ$ (\cnum{ch10worstrad}\,rad) and its position by
-  \cnum{ch10worst}\,m, almost all of it sideways: a ratio of
-  \cnum{ch10worstratio}\,m, the distance of the tree. The estimate puts
+  \cnum{ch10worst}\,m, almost all of it sideways. Their quotient is
+  \cnum{ch10worstratio}\,m, the distance of the tree, as \cref{prop:rtambig}
+  says. The estimate puts
   the second camera \cnum{ch10worstx}\,m to the left of the first one instead
   of \cnum{ch10worsttrue}\,m to its right. The cost there is hardly higher
   than at the bottom of the right valley (\cnum{ch10worstcost} against
@@ -595,9 +845,13 @@ whether there is another one.
 
 Several remedies exist, and none is complete.
 \begin{itemize}[nosep]
-\item \emph{Goodness of fit}: with $m$ points the BA has $6m$ residuals and
-  $6+3m$ unknowns, and at the right minimum the sum of the squared whitened
-  residuals is about $3m-6$. (Here it is \cnum{ch10fitmed} times that in the
+\item \emph{Goodness of fit}: with $m$ points the BA has $6m$ residuals (three
+  stereo coordinates in each of the two keyframes) and $6+3m$ unknowns (one
+  pose and the points). At the right minimum the sum of the squared whitened
+  residuals follows, to first order, the $\chi^2$ law with $6m-(6+3m)=3m-6$
+  degrees of freedom (\cref{prop:laplace}): mean $3m-6$, standard deviation
+  $\sqrt{2(3m-6)}$, for $m=60$ points $174\pm19$. (Here the sum is
+  \cnum{ch10fitmed} times $3m-6$ in the
   median loop, since RANSAC has already removed the largest errors.) For the
   two certain loops it is at least \cnum{ch10cerfit} times $3m-6$; for every
   other loop, at most \cnum{ch10fitmax} times. A $\chi^2$ test
@@ -643,26 +897,99 @@ sR&\vect{t}\\0&1\end{smallmatrix}\bigr)$ with a scale $s>0$,
 $R\in\SO3$ and $\vect{t}\in\R^3$.
 \end{definition}
 
-$\mathrm{Sim}(3)$ is a group of matrices: the product of
-$(s_1,R_1,\vect{t}_1)$ and $(s_2,R_2,\vect{t}_2)$ is $\bigl(
-\begin{smallmatrix}s_1s_2R_1R_2&s_1R_1\vect{t}_2+\vect{t}_1\\0&1
-\end{smallmatrix}\bigr)$, of scale $s_1s_2$ and rotation $R_1R_2$, and
-the inverse of $(s,R,\vect{t})$ is $(s^{-1},R\T,-s^{-1}R\T\vect{t})$.
-It has seven parameters: one more than $\SE3$, the scale.
+Write $(s,R,\vect{t})$ for this matrix. Multiplying two of them by blocks gives
+\[
+(s_1,R_1,\vect{t}_1)\,(s_2,R_2,\vect{t}_2)=
+(s_1s_2,\;R_1R_2,\;s_1R_1\vect{t}_2+\vect{t}_1),
+\]
+so the inverse of $(s,R,\vect{t})$ is $(s^{-1},R\T,-s^{-1}R\T\vect{t})$:
+$\mathrm{Sim}(3)$ is a group. It has seven parameters, one more than $\SE3$,
+the scale. Between two keyframes, $S_{ij}=(s,R,\vect{t})$ turns the coordinates
+of a point in the map as drawn around keyframe $j$ into those in the map as
+drawn around keyframe $i$, $\vect{q}_i=sR\vect{q}_j+\vect{t}$: what has the
+length $1$ around $j$ has the length $s$ around $i$.
 
 A monocular loop closure estimates $S_{ij}\in\mathrm{Sim}(3)$, by aligning
 the matched points of the two keyframes with a similarity
 (\cref{prop:umeyama}; three points not on a line are the minimum) inside
 RANSAC, and the pose graph is optimised over $\mathrm{Sim}(3)$ so
 that the scale correction too is spread along the loop. ORB-SLAM does
-this, with Horn's formula for the alignment. How is the scale shared? Look at
-the scales alone. The scale of a product is the product of the scales, so
-their logarithms add up along the path, like the steps of
-\cref{prop:loopgap}. If ten equally reliable steps have lost 10\,\% of the
-scale and the loop is taken as exact, each step gets a tenth of the gap of
-the logarithms: its scale is divided by $0.9^{1/10}=0.9895$, a correction of
-1\,\%. (In the full problem the translations depend on the scales, and all is
-solved together.)
+this, with Horn's formula for the alignment. How is the scale shared? The scale
+of a product is the product of the scales, so their logarithms add up along the
+path, like the steps of \cref{prop:loopgap}.
+
+\begin{example}{A square whose sides shrink}{simsquare}
+A monocular camera goes round a square lawn: four times one side forward (the
+unit of length at the start), then $90^\circ$ to the left. After each side the
+scale of the map is multiplied by $0.9$. From above, all four steps are
+\[
+S=(0.9,\,R,\,\vect{t}),\qquad R=\begin{pmatrix}0&-1\\1&0\end{pmatrix},\quad
+\vect{t}=\begin{pmatrix}1\\0\end{pmatrix}.
+\]
+
+\smallskip
+\emph{The gap.} The product rule gives the four keyframes one after the other:
+$S=(0.9,\,R,\,(1,0))$, $S^2=(0.81,\,R^2,\,(1,\,0.9))$,
+$S^3=(0.729,\,R^3,\,(0.19,\,0.9))$ and $S^4=(0.6561,\,I,\,(0.19,\,0.171))$.
+The sides are drawn with the lengths $1$, $0.9$, $0.81$, $0.729$, the path does
+not close, and the end of the map has $0.6561$ times the scale of the start
+(\cref{fig:simsquare}, left).
+
+\smallskip
+\emph{The correction.} The loop closure says that $S^4$ is the identity; we take
+this as exact. The logarithms of the four corrections of
+the scale must then add up to $-\log0.6561=4\cdot0.105$. If the four steps are
+equally reliable, and their errors of scale independent of the others, the sum
+of their squares is least when each one gets a quarter, $0.105=-\log0.9$: each
+scale is divided by $0.9$ and becomes $1$. Now $(1,R,\vect{t})^4=(1,I,\vect0)$:
+the square closes, and nothing else needs a correction.
+\end{example}
+
+\begin{figure}[ht]
+\newcommand{\simcam}[4]{% x, y, heading, size
+  \begin{scope}[shift={(#1,#2)},rotate=#3,scale=#4]
+    \draw[->,thick,defblue] (0,0) -- (0.28,0);
+    \draw[->,thick,propamber] (0,0) -- (0,0.28);
+  \end{scope}}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,scale=3.1]
+  \draw[densely dashed,black!40] (0,0) rectangle (1,1);
+  \draw[thick] (0,0) -- (1,0) -- (1,0.9) -- (0.19,0.9) -- (0.19,0.171);
+  \simcam{0}{0}{0}{1}
+  \simcam{1}{0}{90}{0.9}
+  \simcam{1}{0.9}{180}{0.81}
+  \simcam{0.19}{0.9}{270}{0.729}
+  \simcam{0.19}{0.171}{0}{0.6561}
+  \draw[thmred,<->] (0.01,0.01) -- (0.18,0.161);
+  \node[below] at (0.5,0) {$1$};
+  \node[left] at (0.98,0.55) {$0.9$};
+  \node[below] at (0.6,0.89) {$0.81$};
+  \node[right] at (0.2,0.62) {$0.729$};
+  \node[left] at (-0.02,0.02) {start};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,scale=3.1]
+  \draw[thick,lawngreen] (0,0) rectangle (1,1);
+  \simcam{0}{0}{0}{1}
+  \simcam{1}{0}{90}{1}
+  \simcam{1}{1}{180}{1}
+  \simcam{0}{1}{270}{1}
+  \node[below] at (0.5,0) {$1$};
+  \node[left] at (0.98,0.5) {$1$};
+  \node[below] at (0.6,0.99) {$1$};
+  \node[right] at (0.01,0.5) {$1$};
+  \node[left] at (-0.02,0.02) {start = end};
+\end{tikzpicture}
+\caption{\Cref{ex:simsquare}. The axes at each keyframe (forward in blue, left
+in amber) are drawn with the length that the unit has there. Left: the measured
+steps; the true square is dashed, the gap red. Right: after the loop closure
+over $\mathrm{Sim}(3)$.}
+\label{fig:simsquare}
+\end{figure}
+
+A pose graph over $\SE3$ has no scale to correct: it can only take the short
+sides for errors of position. In a real problem the steps differ and carry
+noise in all seven coordinates; the translations depend on the scales, and all
+is solved together.
 
 With stereo the scale is observable and $\SE3$ suffices. An IMU makes the
 scale observable too, provided that the acceleration varies
@@ -687,8 +1014,9 @@ rather than building a new one. Two cautions. First, the appearance of
 a garden changes over hours (sun and shadows) and seasons (grass height,
 leaves); bags of ORB words cope poorly with the former and worse with the
 latter. The structure --- fence, house, shed, trunks --- is
-the most stable part of the scene, and learnt global descriptors (NetVLAD
-and its successors) are more robust to such changes. Second, a
+the most stable part of the scene, and learnt global descriptors (one vector
+per image, computed by a neural network: NetVLAD and its successors) are more
+robust to such changes. Second, a
 garden has all that \cref{sec:wrongloops} warns of: long uniform
 fences, and a few isolated trees. The RTK-GNSS of Chapter~\ref{ch:wheels}
 will give an independent check on the loops, wherever it has a good fix.
@@ -713,14 +1041,18 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+\code{python examples/ch10\_loops.py} draws
+\cref{fig:similarity,fig:pr,fig:loops,fig:valley} in a few minutes and prints,
+for every wrong loop of the aliased garden, its kind, its error and the one that
+it announces.
+
 The tests check that the simulated fence is aliased and the house is
 not, that the $k$-majority cost never increases, the properties of the
 score, that a word present in every image has zero idf, and that the
 verification accepts a true revisit (with a translation error below
 30\,cm and a positive definite covariance) and rejects a keyframe pair
-that shares too little. The example script produces the figures of this
-chapter; the notebook adds the descriptor-distance histograms, the
-normalised scores of one keyframe, and a closer look at one loop.
+that shares too little. The notebook adds the descriptor-distance histograms,
+the normalised scores of one keyframe, and a closer look at one loop.
 \end{practice}
 
 \section*{Further reading and C++ pointers}

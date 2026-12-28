@@ -392,6 +392,12 @@ def fig_valley(outdir, num, world, kfr, det, c, G) -> None:
     flat = slice(at[0], at[12] + 1)
     num.put("flat", np.ptp(cost[flat]), "{:.1f}")
     num.put("flatmove", off(res[at[12]][1], res[at[0]][1]), "{:.1f}")
+    # the angle by which the second camera has gone round the trunk, and the
+    # held heading error at which it would be back at the first one
+    mid = np.median(world.points[kfr[c.i].landmark[c.pairs[:, 0]]], axis=0)
+    a1, a2 = [np.arctan2(*(G[k][:3, 3] - mid)[1::-1]) for k in (c.i, c.j)]
+    num.put("goneround", np.degrees(abs(a2 - a1)), "{:.0f}")
+    num.put("ridge", -deg[np.argmax(cost)], "{:.0f}")
     left = deg < -15
     k2, k1 = np.argmin(np.where(left, cost, np.inf)), \
         np.argmin(np.where(left, np.inf, cost))

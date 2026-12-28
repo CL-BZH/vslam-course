@@ -122,6 +122,18 @@ $\vect{h}=\vect{h}'$ since both sum to $1$; it is $0$ iff every minimum
 vanishes.
 \end{essproof}
 
+\begin{essex}[2]{Four words}{ex:scores}
+Of four training images, all contain word 1, two word 2, two word 3 and one
+word 4: $\mathrm{idf}=\log2\cdot(0,1,1,2)$. A query with the counts $(4,2,2,2)$
+has $\vect{u}\propto(0,2,2,4)$ and $\vect{h}=(0,\frac14,\frac14,\frac12)$; an
+image of the same place with the counts $(5,3,1,1)$ has
+$\vect{h}_a=(0,\frac12,\frac16,\frac13)$; one of another place, $(5,4,1,0)$, has
+$\vect{h}_b=(0,\frac45,\frac15,0)$. The scores are
+$\frac14+\frac16+\frac13=0.75$ and $\frac14+\frac15=0.45$. Without the idf they
+would be $0.8$ and $0.7$: word 1, present everywhere, would hide most of the
+difference.
+\end{essex}
+
 \begin{essdef}[2]{Normalised score}{eq:normscore}
 Raw scores are hard to threshold: the score between two views of the
 same place depends on how textured the place is and how fast the camera
@@ -353,32 +365,41 @@ the stereo pairs decide, and both are weak at 10\,m.}
 \end{essthm}
 
 \esstikz{\begin{tikzpicture}[>=Stealth, font=\small]
-  % 0.6 cm per metre; tree at 10 m, wrong pose turned by 27 degrees
-  \coordinate (T) at (6.0,0);
-  \coordinate (A) at (0,0);
-  \coordinate (B) at (0.654,2.724);
-  \draw[black!45, densely dashed] (A) -- (T);
-  \draw[thmred!60, densely dashed] (B) -- (T);
-  \draw[propamber, thick, <->] (-0.12,0.1) -- (0.51,2.63);
-  \node[propamber, left] at (0.1,1.45) {\cnum{ch10worst}\,m};
-  \draw[->, very thick] (A) -- (1.3,0);
-  \draw[->, very thick, thmred] (B) -- (1.812,2.134);
-  \fill (A) circle (2pt);
-  \node[below] at (0.5,-0.08) {true pose};
-  \fill[thmred] (B) circle (2pt);
-  \node[thmred, above right] at (0.7,2.7) {estimated pose};
-  \draw (4.0,0) arc (180:153:2);
-  \node at (3.05,0.5) {$\omega=\cnum{ch10worstdeg}^\circ$};
-  \node[below] at (3.0,0) {$\bar Z=10$\,m};
-  \fill[black!60] (T) circle (0.15);
-  \node[right] at (6.22,0) {tree trunk};
-\end{tikzpicture}}{The worst wrong loop of the strongly aliased garden,
-seen from above, to scale and slightly simplified (the trunk, 10\,m
-away, is drawn 0.5\,m wide). The estimated pose (red) is
-turned by $\cnum{ch10worstdeg}^\circ$ and displaced by
-\cnum{ch10worst}\,m to its left (amber) from the true one (black): both
-look at the trunk from the same distance, the thick arrows being the
-optical axes.}
+  % angle gone round, factors of zeta and X in the relief, label, shift
+  \foreach \a/\u/\v/\lab/\sh in {30/1/0/$\varphi$/0,
+    60/0.5774/0.4226/$\varphi'$/8.2}{
+  \begin{scope}[xshift=\sh cm]
+    \coordinate (A) at (-0.8,{\u*(-0.2)+\v*(-0.8)});
+    \coordinate (B) at (-0.1,{\u*(-0.9)+\v*(-0.1)});
+    \coordinate (C) at (0.8,{\u*0.1+\v*0.8});
+    \coordinate (D) at (0.1,{\u*0.9+\v*0.1});
+    \fill[black!12] (A) -- (B) -- (C) -- (D) -- cycle;
+    \draw[black!60] (A) -- (B) -- (C) -- (D) -- cycle;
+    \draw[densely dashed,black!40] (0,0) -- (0,-3.6);
+    \draw[densely dashed,black!40] (0,0) -- ({3.6*sin(\a)},{-3.6*cos(\a)});
+    \draw[thick] (-0.95,-3.6) -- (0.95,-3.6);
+    \begin{scope}[shift={({3.6*sin(\a)},{-3.6*cos(\a)})},rotate=\a]
+      \draw[thick] (-0.95,0) -- (0.95,0);
+    \end{scope}
+    \foreach \P/\X/\s in {A/-0.8/-0.793,B/-0.1/-0.537,C/0.8/0.743,%
+      D/0.1/0.537}{
+      \draw[defblue!50,very thin] (\P) -- (\X,-3.6);
+      \fill[defblue] (\X,-3.6) circle (1.3pt);
+      \draw[thmred!50,very thin] (\P) --
+        ({3.6*sin(\a)+\s*cos(\a)},{-3.6*cos(\a)+\s*sin(\a)}) coordinate (I);
+      \fill[thmred] (I) circle (1.3pt);
+      \fill (\P) circle (1.3pt);}
+    \draw[<->] (0,-1.7) arc[start angle=-90,delta angle=\a,radius=1.7];
+    \node[fill=white,inner sep=1pt] at ({2*sin(\a/2)},{-2*cos(\a/2)}) {\lab};
+    \node[below,defblue] at (0,-3.65) {first image};
+  \end{scope}}
+  \node[below right,thmred] at (1.75,-3.35) {second image};
+  \node[below right,thmred] at (10.9,-2.45) {second image};
+\end{tikzpicture}}{The bas-relief ambiguity, seen from above with parallel rays:
+on the left an object with four points and two views $\varphi=30^\circ$ apart;
+on the right the flatter, tilted object of the box above, with two views
+$\varphi'=60^\circ$ apart. The blue points of the two first images are the same,
+and so are the red points of the two second images.}
 
 \begin{essex}[3]{One tree trunk is not enough}{prop:rtambig}
 A trunk of 50\,cm at 10\,m, near the image centre, spans
@@ -408,9 +429,10 @@ stopped. It does not say whether there is another one.
 \end{essex}
 
 \essfig[\linewidth]{figures/ch10_valley.pdf}{The worst wrong
-loop again: left, the cost of
+loop: left, the cost of
 the two-keyframe BA when the heading error of keyframe $j$ is held and all the
-rest is optimised (orange: the two valleys; grey: the ridge between them);
+rest is optimised (orange: the two valleys; grey: the ridge between them, where
+keyframe $j$ is back near keyframe $i$);
 right, the poses found, seen from above in the same colours, with the optical
 axes as arrows and the tree trunks as grey circles (course,
 Figure~\bk{fig:valley}).}
@@ -459,7 +481,10 @@ $S_{ij}\in\mathrm{Sim}(3)$ (scaled alignment of
 Proposition~\bk{prop:umeyama} on the matched points), and the pose
 graph is optimised over $\mathrm{Sim}(3)$, which spreads the scale
 correction along the loop: the logarithms of the scales add up along the
-path, like the steps of Proposition~\bk{prop:loopgap}. With stereo the scale
+path, like the steps of Proposition~\bk{prop:loopgap}. (Four sides of a square,
+each drawn $0.9$ times smaller than the one before, end at the scale
+$0.9^4=0.66$; the loop divides each step by $0.9$, and the square closes,
+Example~\bk{ex:simsquare}.) With stereo the scale
 is observable and $\SE3$ suffices; with an IMU too, provided that the
 acceleration varies.}
 \end{essdef}
