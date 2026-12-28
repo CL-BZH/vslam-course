@@ -351,12 +351,13 @@ pose): comparing them starts with an alignment.}
 
 \begin{essdef}[3]{ATE and RPE}{def:atrpe}
 The \emph{absolute trajectory error} (ATE) is the RMS of
-$\norm{\vect{a}^\ast_i-(sR\vect{a}_i+\vect{t})}$ over the estimated and
-true positions $\vect{a}_i$, $\vect{a}^\ast_i$, after the alignment of
-Proposition~\bk{prop:umeyama} ($s=1$ for stereo or inertial systems,
-$s$ free for monocular ones). The \emph{relative pose error} (RPE)
-over a distance $\Delta$ is, for every pair of poses $(i,j)$ separated
-by $\Delta$ metres of travel, the error
+$\norm{\vect{a}^\ast_i-g(\vect{a}_i)}$ over the estimated and
+true positions $\vect{a}_i$, $\vect{a}^\ast_i$, for the best transformation $g$
+of a set that the system cannot observe: rigid motions for a stereo camera,
+similarities for a monocular one (Proposition~\bk{prop:umeyama}), fewer for
+systems that observe more (Chapter~\bk{ch:capstone}). The \emph{relative pose
+error} (RPE) over a distance $\Delta$ is, for every pose $i$ and the first pose
+$j$ at least $\Delta$ metres further along the true path, the error
 $\bigl(T^{\mathrm{gt}\,-1}_iT^{\mathrm{gt}}_j\bigr)^{-1}
 \bigl(T^{-1}_iT_j\bigr)$ between the estimated poses $T$ and the true
 ones $T^{\mathrm{gt}}$, summarised by its translation (often as a

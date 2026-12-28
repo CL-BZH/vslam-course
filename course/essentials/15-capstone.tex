@@ -68,28 +68,29 @@ mostly when the satellites are unavailable for long stretches.
 
 \esssection{Measuring accuracy without flattering it}
 
-\begin{essdef}[3]{Absolute trajectory error (ATE)}{def:ate15}
-For estimated positions $\hat\p_i$ and true positions $\p_i$, and a set
-$\mathcal{G}$ of transformations (the identity alone; rotations about
-the vertical with translations; $\SE3$; or similarities), the ATE is the
-RMS of $\norm{\p_i-g(\hat\p_i)}$ for the $g\in\mathcal{G}$ that
-minimises it. The set must contain only the transformations that the
-system cannot observe: none for an estimate that claims to be in the
-Earth's frame (with RTK-GNSS); the four degrees of freedom of heading
-and origin for a VIO; the six of $\SE3$ for a stereo camera alone; a scale as
-well for a single camera without IMU.
+\begin{essdef}[3]{The alignment that is fair}{def:atrpe}
+The ATE is the RMS of the distances between the true positions and the estimated
+ones, after the best transformation of a set $\mathcal{G}$
+(Definition~\bk{def:atrpe}). The set must contain only the transformations that
+the system cannot observe:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+system & fair alignment\\
+\midrule
+with RTK-GNSS (in the Earth's frame) & none\\
+VIO & rotation about the vertical, translation (4-DoF)\\
+stereo camera alone & rigid motions, $\SE3$\\
+one camera without IMU & similarities, $\mathrm{Sim}(3)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+A rigid motion of the whole estimate does not change the RPE: it needs no
+alignment (but a scale, for a single camera).
 \esswords{every error statistic hides a choice of alignment, and
-aligning more than the gauge flatters the system.}
-\end{essdef}
-
-\begin{essdef}[2]{Relative pose error (RPE) over a
-distance}{def:rpe15}
-Let $T_i$ be the true poses and $\hat T_i$ the estimated ones. For each
-pose $i$, let $j$ be the first pose at least a distance $d$ further
-along the true path. The RPE at distance $d$ is the statistic (the
-median, say) of the translation of
-$(T_i^{-1}T_j)^{-1}(\hat T_i^{-1}\hat T_j)$ over $i$.
-\esswords{a rigid motion of the estimate does not change the RPE: no alignment.}
+aligning more than the system deserves flatters it. A VIO that has lost the
+vertical shows it after a 4-DoF alignment; an $\SE3$ alignment and the RPE hide
+it (course, Example~\bk{ex:fourposes}).}
 \end{essdef}
 
 \begin{essthm}[3]{The NEES of a consistent estimator}{prop:nees}
@@ -312,7 +313,9 @@ Each step is validated before the next.
         single drive, look at the plot of the NEES over time.
   \item The gate is only as good as the covariance $P$: an overconfident
         estimator rejects good fixes just when it most needs them, and a
-        conservative one lets outliers in.
+        conservative one lets outliers in. With 1\,cm reported by the window and
+        1.5\,cm by the receiver, a wrong fix passes up to 7\,cm, and after an
+        unreported drift of 10\,cm every good fix is rejected.
   \item Inflating a covariance by $\lambda$ divides the NEES by
         $\lambda$, but makes the gate accept larger innovations and the
         alarm trigger earlier: it trades information for honesty.
@@ -330,7 +333,7 @@ Each step is validated before the next.
 \begin{tight}
   \item \exr{ex:15align}: say what the ATE measures without alignment
         and with a 4-DoF alignment, and which is fair for a VIO and for
-        a system with RTK-GNSS (trains: Definition~\bk{def:ate15}).
+        a system with RTK-GNSS (trains: Definition~\bk{def:atrpe}).
   \item \exr{ex:15gate}: count the good fixes that a gate at
         $1-\alpha=0.999$ rejects in an hour (trains:
         Proposition~\bk{prop:nis}).

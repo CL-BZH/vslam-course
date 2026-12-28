@@ -924,16 +924,21 @@ $\sigma_2>0$, and $\det C\ge0$, so $\varsigma=1$ unless $\sigma_3=0$.
 likely one if the errors were independent, isotropic and of
 equal size, which the errors of a VO, correlated along the path, are not.
 
-\begin{definition}{ATE and RPE}{atrpe}
+\begin{definition}[unbreakable]{ATE and RPE}{atrpe}
+Let $\vect{a}_i$ be the estimated and $\vect{a}^\ast_i$ the true positions, and
+let $\mathcal{G}$ be a set of transformations that the system cannot observe.
 The \emph{absolute trajectory error} is the RMS of $\norm{\vect{a}^\ast_i
--(sR\vect{a}_i+\vect{t})}$, for the estimated and true positions
-$\vect{a}_i$, $\vect{a}^\ast_i$, after the alignment of \cref{prop:umeyama}
-($s=1$ for stereo or inertial systems, free for monocular ones). The
-\emph{relative pose error} over a distance $\Delta$ is, for every pair of
-poses $(i,j)$ separated by $\Delta$ metres of travel, the error
+-g(\vect{a}_i)}$ for the $g\in\mathcal{G}$ that minimises it. For a stereo
+camera $\mathcal{G}$ is the set of the rigid motions, for a monocular one that
+of the similarities; \cref{prop:umeyama} gives the minimiser. For systems that
+observe more, $\mathcal{G}$ is smaller (\cref{sec:alignchoice}).
+
+The \emph{relative pose error} over a distance $\Delta$ is, for every pose $i$
+and the first pose $j$ at least $\Delta$ metres further along the true path, the
+error
 $\bigl(T^{\mathrm{gt}\,-1}_iT^{\mathrm{gt}}_j\bigr)^{-1}\bigl(T^{-1}_i
-T_j\bigr)$, summarised by its translation (often as a percentage of
-$\Delta$) and its rotation.
+T_j\bigr)$, summarised by its translation (the RMS or the median, often as a
+percentage of $\Delta$) and its rotation.
 \end{definition}
 
 In the RPE, $T^{-1}_iT_j$ is the motion from pose $i$ to pose $j$ according to
@@ -1087,9 +1092,9 @@ Code & Formula\\
 a few minutes and computes the numbers quoted with them.
 
 \code{pnp.p3p} calls OpenCV's P3P solver. (On the perfectly symmetric sample of
-\cref{ex:p3phand} this solver fails, and \code{p3p} returns an empty list; if the
-images are moved by one millionth it finds the four solutions.) The tests check
-exact linear PnP and its rank deficiency on a plane, these four solutions,
+\cref{ex:p3phand} this solver fails, and \code{p3p} returns an empty list; if
+the images are moved by one millionth it finds the four solutions.) The tests
+check exact linear PnP and its rank deficiency on a plane, these four solutions,
 that P3P contains the truth and works on a plane, robust PnP with 40\,\%
 outliers, the vectorised pose Jacobians against finite differences, the
 similarity alignment, a zero RPE for identical trajectories, the

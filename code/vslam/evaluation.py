@@ -62,7 +62,7 @@ def nees(err: np.ndarray, cov: np.ndarray) -> np.ndarray:
 def anees_bounds(n: int, d: int, conf: float = 0.95
                  ) -> tuple[float, float]:
     """Two-sided bounds on the average of n independent chi^2_d variables
-    (Proposition 15.3)."""
+    (Proposition 15.2)."""
     a = (1 - conf) / 2
     return chi2.ppf(a, n * d) / n, chi2.ppf(1 - a, n * d) / n
 

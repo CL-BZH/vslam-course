@@ -7,68 +7,74 @@ questions that decide whether its position can be trusted on a real lawn. How
 accurate is it, measured in a way that does not flatter it? Does it know
 how accurate it is? What does it do when a sensor lies or goes blind?
 And does the map it builds lead to a lawn that is completely mowed? The
-chapter ends with the path from this simulation to the real machine.
+chapter ends with the path from this simulation to the real machine, and with a
+look back at what the course has built.
 
 \section{The stack}
 
 \begin{figure}[ht]
 \centering
-\begin{tikzpicture}[
-  node distance=5mm and 8mm,
-  sensor/.style={draw, rounded corners, fill=blue!8, minimum width=24mm,
-    minimum height=7mm, font=\small, align=center},
-  block/.style={draw, fill=orange!10, minimum width=30mm,
-    minimum height=8mm, font=\small, align=center},
-  slow/.style={draw, fill=green!10, minimum width=30mm,
-    minimum height=8mm, font=\small, align=center},
+\begin{tikzpicture}[font=\small,
+  sensor/.style={draw,rounded corners,fill=blue!8,align=center,
+    minimum width=25mm,minimum height=10mm},
+  block/.style={draw,fill=orange!10,align=center,
+    minimum width=31mm,minimum height=10mm},
+  slow/.style={draw,fill=green!10,align=center,
+    minimum width=31mm,minimum height=10mm},
   arr/.style={-{Stealth[length=2mm]}}]
-\node[sensor] (cam) {stereo camera\\20\,Hz};
-\node[sensor, below=of cam] (imu) {IMU\\200\,Hz};
-\node[sensor, below=of imu] (enc) {wheel encoders\\50\,Hz};
-\node[sensor, below=of enc] (gnss) {RTK-GNSS\\4\,Hz};
-\node[block, right=of cam] (fe) {front-end: tracks\\(Ch.~\ref{ch:features}--\ref{ch:twoview})};
-\node[block, right=of imu] (pre) {preintegration\\(Ch.~\ref{ch:imu})};
-\node[block, right=of enc] (wf) {wheel factor\\(Ch.~\ref{ch:wheels})};
-\node[block, right=of gnss] (gate) {$\chi^2$ gate\\(\cref{prop:nis})};
-\node[block, right=22mm of $(pre)!0.5!(wf)$, minimum height=30mm,
-  minimum width=34mm] (vio) {sliding-window\\VIO, 4\,Hz\\keyframes\\
-  (Ch.~\ref{ch:vio})};
-\node[block, right=of vio, yshift=10mm] (health) {health monitor\\(\cref{sec:health})};
-\node[slow, above=of health] (loop) {loop closure,\\pose graph\\(Ch.~\ref{ch:posegraph}--\ref{ch:loop})};
-\node[slow, below=of health] (map) {mowing map\\(Ch.~\ref{ch:maps})};
-\node[slow, below=of map] (plan) {coverage\\planner};
+\node[sensor] (cam) at (0,0) {stereo camera\\20\,Hz};
+\node[sensor] (imu) at (0,-1.4) {IMU\\200\,Hz};
+\node[sensor] (enc) at (0,-2.8) {wheel encoders\\50\,Hz};
+\node[sensor] (gnss) at (0,-4.2) {RTK-GNSS\\4\,Hz};
+\node[block] (fe) at (3.4,0)
+  {front-end: tracks\\(Ch.~\ref{ch:features}--\ref{ch:twoview})};
+\node[block] (pre) at (3.4,-1.4) {preintegration\\(Ch.~\ref{ch:imu})};
+\node[block] (wf) at (3.4,-2.8) {wheel factor\\(Ch.~\ref{ch:wheels})};
+\node[block] (gate) at (3.4,-4.2) {$\chi^2$ gate\\(\cref{prop:nis})};
+\node[block,minimum width=26mm,minimum height=52mm] (vio) at (6.95,-2.1)
+  {sliding-window\\VIO\\(Ch.~\ref{ch:vio}),\\one keyframe\\every 0.25\,s};
+\node[slow] (loop) at (10.75,0)
+  {loop closure,\\pose graph\\(Ch.~\ref{ch:posegraph}--\ref{ch:loop})};
+\node[block,minimum width=31mm] (health) at (10.75,-1.6)
+  {health monitor\\(\cref{sec:health})};
+\node[slow] (map) at (10.75,-3)
+  {mowing map\\(Ch.~\ref{ch:maps})};
+\node[slow,minimum height=7mm] (plan) at (10.75,-4.4) {coverage planner};
 \draw[arr] (cam) -- (fe);
 \draw[arr] (imu) -- (pre);
 \draw[arr] (enc) -- (wf);
 \draw[arr] (gnss) -- (gate);
-\draw[arr] (fe) -- (vio);
-\draw[arr] (pre) -- (vio);
-\draw[arr] (wf) -- (vio);
-\draw[arr] (gate) -- (vio);
-\draw[arr] (vio.east |- health.west) -- (health.west);
-\draw[arr] (vio.north) |- (loop.west);
-\draw[arr] (vio.east |- map.west) -- (map.west);
+\foreach \n in {fe,pre,wf,gate} \draw[arr] (\n.east) -- (\n.east -| vio.west);
+\foreach \n in {loop,health,map} \draw[arr] (\n.west -| vio.east) -- (\n.west);
 \draw[arr] (map) -- (plan);
-\draw[arr, dashed] (vio.south) |- (gate.east);
+\draw[arr,dashed] (vio.south) -- ++(0,-0.4) -| (gate.south);
 \end{tikzpicture}
-\caption{The localisation stack. Orange: the real-time path, run at
-every keyframe. Green: slower processes that work on the keyframes. The
+\caption{The localisation stack. Blue: the sensors. Orange: the real-time path,
+run at every keyframe. Green: slower processes that work on the keyframes. The
 dashed arrow is the VIO's own prediction, against which every GNSS fix
 is tested before it is used.}
 \label{fig:stack}
 \end{figure}
 
-\Cref{fig:stack} shows the architecture, implemented in
-\code{vslam.stack.LocalisationStack}. The real-time path is the
-sliding-window VIO of Chapter~\ref{ch:vio}, with the wheel factor of
-Chapter~\ref{ch:wheels} on every keyframe and the RTK-GNSS factor on
-the fixes that pass a test against the VIO's own prediction. After each
-keyframe, a health report gives the position covariance, the number of
-visual observations and the decision on the GNSS fix. Loop closure and
-the pose graph (Chapters~\ref{ch:posegraph}--\ref{ch:loop}) and the
-mowing map (Chapter~\ref{ch:maps}) consume the keyframes in the
-background; with RTK in the window, loop closure matters mostly when
-the satellites are unavailable for long stretches.
+\Cref{fig:stack} shows the architecture. Its orange part is the class
+\code{LocalisationStack} of \code{vslam.stack}. For every keyframe, that is
+every quarter of a second:
+\begin{enumerate}[nosep]
+\item The 50 IMU samples since the last keyframe are preintegrated; they predict
+  the new pose and velocity.
+\item The tracks of the new stereo pair and the speed of the wheels enter the
+  window as factors, and the window is optimised.
+\item The RTK position is compared with the one that the window now predicts for
+  the antenna. If it passes the test, it becomes a factor too, and the window is
+  optimised again.
+\item A health report gives the position covariance, the number of
+  visual observations and the decision on the GNSS fix.
+\end{enumerate}
+The green part consumes the keyframes in the background: the mowing map
+(\cref{sec:mowing}), and loop closure with the pose graph. Loop closure
+was tried by itself in Chapter~\ref{ch:loop} and is not connected here: with RTK
+in the window it matters mostly when the satellites are unavailable for long
+stretches.
 
 The division into a fast path and slow processes is that of most
 modern systems with a global map. ORB-SLAM3 runs tracking, local mapping and
@@ -77,50 +83,129 @@ with GNSS separately. The robot then plans and controls with the fast estimate,
 and the slow ones correct the map behind it.
 
 \section{Measuring accuracy without flattering it}
+\label{sec:alignchoice}
 
-Every error statistic of a localisation system hides a choice of
-alignment. An estimate that claims to be in the Earth's frame must be
-compared without any; a VIO, whose heading and origin are arbitrary,
-may be aligned in those four degrees of freedom and no more; a stereo camera
-alone, in the six of $\SE3$; and a single camera without IMU
-may also be scaled ($\mathrm{Sim}(3)$).
+How accurate is the estimate? Every error statistic of a localisation system
+hides a choice of alignment. The ATE of \cref{def:atrpe} is the RMS distance
+between the true and the estimated positions, after the estimate has been moved
+by the best transformation of a set $\mathcal{G}$. This set may contain only the
+transformations that the system cannot observe:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+system & cannot observe & fair alignment\\
+\midrule
+with RTK-GNSS & nothing: it is in the Earth's frame & none\\
+VIO & heading, origin (\cref{thm:vionull}) & 4-DoF (\cref{prop:align4})\\
+stereo camera alone & orientation, origin & $\SE3$ (\cref{prop:umeyama})\\
+one camera, no IMU & orientation, origin, scale & $\mathrm{Sim}(3)$
+(\cref{prop:umeyama})\\
+\bottomrule
+\end{tabular}
+\end{center}
+Aligning more than that flatters the system. The RPE over a distance $d$
+compares motions: from each pose to the first one at least $d$ metres further
+along the true path. A rigid motion of the whole
+estimate does not change it, so that no alignment has to be chosen
+(a scale still has to be, for a single camera).
 
-\begin{definition}{Absolute trajectory error}{ate15}
-For estimated positions $\hat\p_i$ and true positions $\p_i$, and a set
-$\mathcal{G}$ of transformations (the identity, rotations about the
-vertical with translations, $\SE3$, or similarities), the ATE is the RMS
-of $\norm{\p_i-g(\hat\p_i)}$ for the $g\in\mathcal{G}$ that minimises it
-(\cref{prop:umeyama}, \cref{prop:align4}). The set must contain only the
-transformations that the system cannot observe.
-\end{definition}
+\begin{example}{Four errors, five scores}{fourposes}
+A mower drives round a square of side 2\,m. Its true positions at the four
+corners are $(0,0,0)$, $(2,0,0)$, $(2,2,0)$ and $(0,2,0)$. Four estimates have
+one error each (\cref{fig:fourposes}):
+\begin{itemize}[nosep]
+\item \emph{shift}: everything is 5\,cm too far along $x$ (a base station with
+  wrong coordinates);
+\item \emph{heading}: everything is turned by $0.1$\,rad about the vertical
+  through the start;
+\item \emph{tilt}: everything is turned by $0.05$\,rad about the $x$ axis, so
+  that the two corners at $y=2$ are $0.05\times2=0.10$\,m too high;
+\item \emph{scale}: all distances are $5\,\%$ too long.
+\end{itemize}
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& \multicolumn{4}{c}{ATE [cm], with the alignment} & RPE over 2\,m\\
+\cmidrule(lr){2-5}
+error & none & 4-DoF & $\SE3$ & $\mathrm{Sim}(3)$ & [cm]\\
+\midrule
+shift & 5 & 0 & 0 & 0 & 0\\
+heading & 20 & 0 & 0 & 0 & 0\\
+tilt & 7.1 & 5 & 0 & 0 & 0\\
+scale & 10 & 7.1 & 7.1 & 0 & 10\\
+\bottomrule
+\end{tabular}
+\end{center}
+Three entries by hand. \emph{Heading, none}: a corner at the distance $D$ from
+the start is off by $2D\sin0.05=0.1D$, that is by $0$, $20$, $28.3$ and
+$20$\,cm, and the RMS is $\sqrt{(0+400+800+400)/4}=20$. \emph{Tilt, 4-DoF}: the
+best translation lowers the estimate by 5\,cm, and every corner stays 5\,cm too
+low or too high. \emph{Scale, 4-DoF}: the centres are brought together; every
+corner is $\sqrt2$\,m from the centre and remains off by $5\,\%$ of this.
 
-Aligning more than the gauge flatters the system. But a legitimate alignment
-hides something too: the stereo VO of
+The columns say what an alignment hides. A VIO that has lost the vertical has an
+error that a 4-DoF alignment shows and an $\SE3$ alignment hides. The RPE sees
+none of the first three errors. Each score answers its own question.
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small,x=1.75cm,y=1.75cm]
+  \draw[very thick] (0,0) rectangle (2,2);
+  \draw[thick,propamber,rotate=5.73] (0,0) rectangle (2,2);
+  \draw[thick,defblue] (0,0) rectangle (2.1,2.1);
+  \foreach \p in {(0,0),(2,0),(2,2),(0,2)} \fill \p circle (1.8pt);
+  \node[propamber,left] at (-0.2,1.6) {heading};
+  \node[defblue,right] at (2.12,1.2) {scale};
+  \node at (1,1) {truth};
+  \draw[->] (0.5,-0.18) -- (1.1,-0.18) node[right] {$x$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small,x=1.55cm,y=1.55cm]
+  \begin{scope}
+    \draw[very thick] (0,0) -- (2,0);
+    \draw[thick,thmred] (0,0) -- (1.98,0.3);
+    \foreach \x in {0,2} \fill (\x,0) circle (1.8pt);
+    \fill[thmred] (1.98,0.3) circle (1.8pt);
+    \node[above,align=center] at (0.9,0.4) {tilt, no alignment};
+    \node[below] at (1,-0.05) {truth};
+    \draw[<->] (2.12,0) -- node[right] {10\,cm} (2.12,0.3);
+  \end{scope}
+  \begin{scope}[xshift=4.9cm]
+    \draw[very thick] (0,0) -- (2,0);
+    \draw[thick,thmred] (0.01,-0.15) -- (1.99,0.15);
+    \foreach \x in {0,2} \fill (\x,0) circle (1.8pt);
+    \fill[thmred] (0.01,-0.15) circle (1.8pt) (1.99,0.15) circle (1.8pt);
+    \node[above,align=center] at (1,0.4) {after a 4-DoF alignment};
+    \draw[<->] (2.12,0) -- node[right] {5\,cm} (2.12,0.15);
+  \end{scope}
+  \draw[->] (0,-0.75) -- (0.6,-0.75) node[right] {$y$};
+  \draw[->] (0,-0.75) -- (0,-0.35) node[right] {$z$};
+\end{tikzpicture}
+\caption{Three of the errors of \cref{ex:fourposes}. Left: from above, the true
+square (black), the estimate with a wrong heading (amber) and the one with a
+wrong scale (blue). Right: from the side, the tilted estimate (red, height
+enlarged 3 times) before and after the 4-DoF alignment, which can lower it but
+not make it level.}
+\label{fig:fourposes}
+\end{figure}
+
+A legitimate alignment hides something too. The stereo VO of
 Chapter~\ref{ch:vo}, started in the true frame, has \cnum{ch13vorms}\,cm of ATE
 without alignment, and \cnum{ch15voateal}\,cm
 after a 4-DoF alignment that rotates its drifted trajectory back
 (\cref{tab:eval}). The alignment is allowed, since a stereo camera observes
 neither its heading nor its origin; but only the first number says how far
-the mower would be from where it believes it is.
-
-\begin{definition}{Relative pose error over a distance}{rpe15}
-For each pose $i$, let $j$ be the first pose at least a distance $d$
-further along the true path. The RPE at distance $d$ is the statistic
-of the translation of $(T_i^{-1}T_j)^{-1}(\hat T_i^{-1}\hat T_j)$ over $i$.
-\end{definition}
-
-The RPE does not depend on a rigid motion of the whole estimate, so that no
-alignment has to be chosen (a scale still has to be, for a single camera). It
-measures drift per
+the mower would be from where it believes it is. The RPE measures the drift per
 distance travelled: the median over 5\,m segments is \cnum{ch15vorpe}\,cm for
 the stereo VO and \cnum{ch15fullrpe}--\cnum{ch15wheelsrpe}\,cm for the systems
 with an IMU.
 
 Accuracy is not enough. A mower must also know \emph{when} it is wrong,
 to stop before it cuts a flower bed. That is a property of the
-covariance it reports.
+covariance it reports. The question is whether the errors have the size, and the
+directions, that this covariance announces.
 
-\begin{proposition}{The NEES of a consistent estimator}{nees}
+\begin{proposition}[unbreakable]{The NEES of a consistent estimator}{nees}
 An estimator is \emph{consistent} if its errors $\vect{e}_i=\hat{\vect{x}}_i-
 \vect{x}_i$ are zero-mean with the covariance $P_i$ it reports. If
 $\vect{e}_i\sim\Normal(0,P_i)$ in $\R^d$, the normalised estimation error
@@ -141,19 +226,64 @@ $\chi^2_d$ variables is $\chi^2_{nd}$, and dividing by $n$ gives the
 average.
 \end{proof}
 
+\begin{example}[unbreakable]{Two errors of the same size}{neeshand}
+An estimator reports for the two horizontal coordinates the covariance
+\[
+P=\begin{pmatrix}4&3\\3&4\end{pmatrix}\text{cm}^2,\qquad
+P^{-1}=\frac17\begin{pmatrix}4&-3\\-3&4\end{pmatrix}\text{cm}^{-2}.
+\]
+Each coordinate has a standard deviation of 2\,cm, and the errors of the two
+tend to have the same sign. Two errors of $2\sqrt2=2.8$\,cm
+(\cref{fig:neeshand}):
+\begin{align*}
+\vect{e}=(2,2)\,\text{cm}:&\quad
+  \epsilon=\tfrac17(4\cdot4-2\cdot3\cdot4+4\cdot4)=\tfrac87=1.1,\\
+\vect{e}=(2,-2)\,\text{cm}:&\quad
+  \epsilon=\tfrac17(4\cdot4+2\cdot3\cdot4+4\cdot4)=8 .
+\end{align*}
+The first one is ordinary: a $\chi^2_2$ variable has the mean 2. The second one
+is in a direction that the estimator believes it knows well. A $\chi^2_2$
+variable exceeds 8 with the probability $e^{-4}=1.8\,\%$. One such value may be
+bad luck; if it keeps coming back, the covariance is wrong.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,scale=0.33]
+  \draw[->,black!50] (-6.6,0) -- (7,0) node[right] {$e_x$ [cm]};
+  \draw[->,black!50] (0,-5.4) -- (0,5.8) node[right] {$e_y$ [cm]};
+  \draw[thick,defblue,rotate=45] (0,0) ellipse [x radius=2.646,y radius=1];
+  \draw[thick,defblue,densely dashed,rotate=45] (0,0)
+    ellipse [x radius=6.476,y radius=2.448];
+  \fill[wordsgreen] (2,2) circle (0.18);
+  \node[wordsgreen,right] at (5.2,2.2) {$(2,2)$, $\epsilon=1.1$};
+  \draw[wordsgreen,thin] (2.2,2.02) -- (5.2,2.2);
+  \fill[thmred] (2,-2) circle (0.18);
+  \node[thmred,right] at (5.2,-2.2) {$(2,-2)$, $\epsilon=8$};
+  \draw[thmred,thin] (2.2,-2.02) -- (5.2,-2.2);
+\end{tikzpicture}
+\caption{\Cref{ex:neeshand}: the errors with $\epsilon=1$ (solid ellipse) and
+with $\epsilon=6.0$, the 95\,\% quantile of $\chi^2_2$ (dashed). The green and
+the red error have the same length, but only the red one leaves the dashed
+ellipse.}
+\label{fig:neeshand}
+\end{figure}
+
 An ANEES above the interval means an \emph{overconfident} estimator, which
 is the dangerous kind: it believes it is better than it is. An ANEES
 below the interval means a conservative one, which wastes information
-but does not lie. Successive errors of an odometry are strongly
-correlated. The mean of $\epsilon_i$ is still $d$, but the $n$ samples of one
-drive are worth far fewer independent ones, so the interval of the proposition
-is too
-narrow (Exercise~\ref{ex:15corr}). The fraction of samples above a high
+but does not lie.
+
+Can the interval be used on one drive? Successive errors of an odometry are
+strongly correlated: an error of the position is still there at the next
+keyframe. The mean of $\epsilon_i$ is still $d$, but its $n$ values on one drive
+come in long runs of nearly equal ones. They are worth far fewer independent
+values, and the interval of the proposition is too narrow
+(Exercise~\ref{ex:15corr}). The fraction of samples above a high
 quantile of $\chi^2_d$ looks at the large errors, which matter most, but it
 suffers from the same correlation. The sound test repeats the whole drive with
-independent noise, which a simulation can do, and compares the runs; for a
-single drive, the plot of
-$\epsilon_i$ over time tells the most.
+independent noise, which a simulation can do, and compares the runs. For a
+single drive, the plot of $\epsilon_i$ over time tells the most.
 
 \section{Results on the garden drive}
 
@@ -254,11 +384,13 @@ mean and the standard deviation of the six values.}
 \end{table}
 
 The ANEES of the same estimator goes from \cnum{ch15drviolo} to
-\cnum{ch15drviohi}. The variance of $\chi^2_3$ is $2\times3=6$, so the mean of
+\cnum{ch15drviohi}. How many independent samples is one drive worth? The
+variance of $\chi^2_3$ is $2\times3=6$, so the mean of
 $k$ independent samples has the variance $6/k$. The six values of the VIO have
-the variance $\cnum{ch15drviosd}^2$: a drive of \cnum{ch15nkf} keyframes is
-worth about $6/\cnum{ch15drviosd}^2\approx\cnum{ch15drvioworth}$ independent
-samples, and the ANEES of one drive decides little. For the full stack, whose
+the variance $\cnum{ch15drviosd}^2$. Solving $6/k=\cnum{ch15drviosd}^2$ gives
+$k\approx\cnum{ch15drvioworth}$: a drive of \cnum{ch15nkf} keyframes is
+worth about \cnum{ch15drvioworth} independent samples, and the ANEES of one
+drive decides little. For the full stack, whose
 errors the fixes keep correcting, it is worth about
 $6/\cnum{ch15drfullsd}^2\approx\cnum{ch15drfullworth}$. These are orders of
 magnitude: the standard deviation of six values is itself uncertain by about
@@ -279,7 +411,13 @@ magnitude: the standard deviation of six values is itself uncertain by about
 \section{Health monitoring}
 \label{sec:health}
 
-\begin{proposition}{The normalised innovation squared}{nis}
+During a drive the stack does not know its own error. But every fix brings a
+second opinion on its position, and before using it the stack can ask: is the
+difference as large as the two uncertainties together allow? This is the NEES
+again, for the difference between a measurement and its prediction (the
+\emph{innovation} of a Kalman filter), and it needs no ground truth.
+
+\begin{proposition}[unbreakable]{The normalised innovation squared}{nis}
 Let a measurement $\z=h(\vect{x})+\vect{n}$, $\vect{n}\sim\Normal(0,
 \Sigma_z)$, arrive while the estimator holds $\hat{\vect{x}}$ with
 covariance $P$, and let $J_h$ be the Jacobian of $h$ at $\hat{\vect{x}}$.
@@ -304,42 +442,73 @@ $\Sigma_z$, hence Gaussian with covariance $S$. The rest is
 $P_i$, $d=m$ and a single sample.
 \end{proof}
 
-The stack applies this \emph{gate} to every RTK fix, with $h$ the antenna
+The stack applies this \emph{gate} to every position that the receiver delivers,
+fixed or float, with $h$ the antenna
 position of \cref{prop:gnssfactor}, $P$ the VIO's covariance of the new
 keyframe, $\Sigma_z$ the covariance reported by the receiver and
 $1-\alpha=0.999$. A fix that passes becomes a GNSS factor, still
 with a robust kernel; one that fails is discarded and reported.
 
-The proposition is about \emph{good} fixes. It does not say how many wrong ones
-pass: an error of a few standard deviations does. Nor does it hold for a float
-solution. Its error wanders slowly and can grow well beyond what is reported;
-it is not independent of the previous one, nor, once a few such fixes have been
-used, of the error of the estimate. And the gate is only as good as $P$: an
-overconfident estimator rejects good fixes just when it most needs them, and a
-conservative one lets outliers in. An estimator that has drifted further than
-it reports can lock itself out: it rejects the good fixes as long as its
-covariance stays too small. A few scattered rejections are normal, a long run
+\begin{example}{The gate with numbers}{gatehand}
+The window knows the position of the antenna to 1\,cm in each coordinate. The
+limit is $\chi^2_3(0.999)=16.3$.
+\begin{itemize}[nosep]
+\item \emph{A good fix}, with the reported standard deviations $1.5$, $1.5$ and
+  $3$\,cm: $S=\diag(1+1.5^2,\,1+1.5^2,\,1+3^2)=\diag(3.25,\,3.25,\,10)$\,cm$^2$.
+  The innovation $(4,-3,5)$\,cm has the NIS
+  $\frac{16}{3.25}+\frac{9}{3.25}+\frac{25}{10}=4.9+2.8+2.5=10.2$: accepted.
+\item \emph{A small wrong one.} A fix that is 6\,cm off along $x$ has the NIS
+  $36/3.25=11$: accepted. If the height agrees, the gate refuses
+  horizontal errors from $\sqrt{16.3\times3.25}=7.3$\,cm on.
+\item \emph{A float solution}, with 10\,cm reported:
+  $S_{xx}=1+10^2=101$\,cm$^2$, and the gate accepts horizontal errors up to
+  $\sqrt{16.3\times101}=41$\,cm. A multipath outlier of 1\,m has the NIS
+  $100^2/101=99$: rejected.
+\item \emph{A lock-out.} The window has drifted by 10\,cm but still reports
+  1\,cm. Every good fix now has a NIS near $10^2/3.25=31$ and is rejected; the
+  drift goes on. Had the window reported 10\,cm, the NIS would be
+  $10^2/(10^2+1.5^2)=1.0$, and the first fix would bring it back.
+\end{itemize}
+\end{example}
+
+The proposition is about good fixes, and the example shows what it does not
+promise.
+\begin{itemize}[nosep]
+\item It does not say how many wrong fixes pass: an error of a few standard
+  deviations does.
+\item It does not hold for a float solution. The error of such a solution
+  wanders slowly and can grow well beyond what is reported;
+  it is not independent of the previous one, nor, once a few such fixes have
+  been used, of the error of the estimate.
+\item The gate is only as good as $P$: an overconfident estimator rejects good
+  fixes just when it most needs them, and can lock itself out; a conservative
+  one lets outliers in.
+\end{itemize}
+A few scattered rejections are normal, a long run
 of them is not: then either the receiver or the estimator is wrong, the gate
 cannot say which, and the mower should stop and align anew. In the run of
-\cref{tab:eval} the gate rejects the \cnum{ch15rejectfloat} float solutions one
+\cref{tab:eval} the gate rejects \cnum{ch15rejectfloat} float solutions one
 after the other, under the tree, from \cnum{ch15rejectfrom} to
 \cnum{ch15rejectto}\,s. There the receiver is wrong, and the status ``float''
 that it reports says so. The consistency
 analysis of the previous section is what makes the gate, and the alarm below,
 meaningful.
 
-The health report's alarm compares the reported horizontal $3\sigma$
+\emph{The alarm.} The stack compares the reported horizontal $3\sigma$
 (three times the largest standard deviation of the horizontal position)
-with a tolerance, here 15\,cm, that is $\sigma=5$\,cm. What does this level mean
-for the grass between two neighbouring passes? If both rows are off sideways by
+with a tolerance, here 15\,cm, that is $\sigma=5$\,cm. Above it, the mower
+stops. In the code this is the flag \code{Report.healthy} of the stack, which is
+true while that standard deviation is below \code{sigma\_alarm}, 5\,cm by
+default.
+
+What does this level mean for the grass between two neighbouring rows? If both
+rows are off sideways by
 at most 15\,cm, an overlap of $2\times15=30$\,cm is needed to leave no strip
 with certainty (\cref{prop:margins}). If the two errors are
 independent and Gaussian with $\sigma=5$\,cm, their difference has the standard
-deviation $5\sqrt2=7.1$\,cm, and an overlap of 15\,cm leaves no gap at a given
-place with probability $98\,\%$. Above the alarm level, the mower stops. In the
-code this is the
-flag \code{Report.healthy} of the stack, which is true while that
-standard deviation is below \code{sigma\_alarm}, 5\,cm by default.
+deviation $5\sqrt2=7.1$\,cm. With an overlap of 15\,cm, that is
+$15/7.1=2.1$ standard deviations, there is no gap at a given
+place with probability $98\,\%$.
 
 \begin{figure}[ht]
 \centering
@@ -369,8 +538,8 @@ this question in mind.
   \cnum{ch15failviobackerr}\,cm; one keyframe later the error
   (\cnum{ch15failvionexterr}\,cm) is below it again. The covariance comes from
   the problem linearised at the estimate, and is not reliable while the
-  estimate jumps by half a metre. The alarm should therefore be latched for
-  some keyframes.
+  estimate jumps by half a metre. The alarm should therefore be latched: once
+  raised, it stays on for some keyframes.
 \item With the wheels, the error peaks at \cnum{ch15failwheelserr}\,cm; the
   reported $3\sigma$ is \cnum{ch15failwheelssig}\,cm at that point, slightly
   too small, in agreement with the NEES of this configuration. No alarm, and
@@ -383,6 +552,7 @@ this question in mind.
 \end{itemize}
 
 \section{Mowing the lawn}
+\label{sec:mowing}
 
 The map of Chapter~\ref{ch:maps} was fused from the poses of a pose
 graph. Fused instead with the poses of the full stack, it finds
@@ -390,7 +560,8 @@ graph. Fused instead with the poses of the full stack, it finds
 mowable, which is why the planner keeps the margins of Chapter~\ref{ch:maps}.
 The planner grid has \cnum{ch15cells} mowable cells of 1\,m (\cref{fig:map15}).
 The spanning-tree coverage planner of the Lawnmower package covers all of them
-in \cnum{ch15steps} moves, with \cnum{ch15revisits} revisits.
+in \cnum{ch15steps} moves, with \cnum{ch15revisits} revisits: a path that enters
+every cell needs at least one move less than there are cells.
 
 \begin{figure}[ht]
 \centering
@@ -414,29 +585,41 @@ validated before the next.
   hardware-synchronised IMU (many integrated modules provide both, with a common
   clock), an RTK receiver with a mast-mounted antenna and a base station
   or NTRIP service, and encoders on the two drives. Mount the camera and
-  IMU rigidly together on dampers (Chapter~\ref{ch:imu}).
+  IMU rigidly together on dampers (Chapter~\ref{ch:imu}). \emph{Ready when} all
+  measurements carry the time of one clock, and the antenna, left at one place
+  in the open, gives fixes that agree to a centimetre or two.
 \item \emph{Calibration.} Camera intrinsics and stereo extrinsics with a
   target (Chapter~\ref{ch:cameras}); camera--IMU extrinsics and time
   offset with Kalibr (Chapter~\ref{ch:vio}); the IMU noise from a few
   hours of Allan analysis, engine off and engine on; the antenna lever
-  arm and the wheel radii by measurement.
+  arm with a tape measure. For the wheels, drive 20\,m along a tape: a wheel
+  that has made $n$ turns has the radius $20/(2\pi n)$\,m. \emph{Ready when} the
+  stereo pair measures a known distance correctly, and dead reckoning with the
+  gyroscope closes a loop round the garden to a fraction of a metre.
 \item \emph{Data before autonomy.} Drive the mower by remote control
-  over the lawn and record everything (a ROS~2 bag). Under open sky, the
+  over the lawn and record everything with its time stamps (in ROS~2, the
+  file is called a bag). Under open sky, the
   RTK fixes are a ground truth to a centimetre or two for the antenna: evaluate
-  every configuration offline as in \cref{tab:eval}, with the alignment the
-  system deserves. Two cautions. A system that uses these fixes cannot be
-  judged by them: the full stack needs a second reference (another receiver, a
-  total station), or fixes kept out of the estimate. And the error of the
+  every configuration offline as in \cref{tab:eval}, with the alignment that is
+  fair for it (\cref{sec:alignchoice}). The \code{evo} package computes ATE and
+  RPE on such recordings. Two cautions. A system that uses these fixes cannot be
+  judged by them: the full stack needs a second reference (another receiver, or
+  a total station, the instrument with which surveyors follow a prism), or fixes
+  kept out of the estimate. And the error of the
   reference enters the difference: in the NEES, its covariance is added to
-  $P_i$. Then calibrate the covariance inflation from the NEES, over several
-  drives.
-  The \code{evo} package computes ATE and RPE on such recordings.
+  $P_i$. Then compare the ANEES of several drives with 3. If it is 6, the
+  reported covariance is too small by a factor 2: inflate it (\code{inflate} in
+  the stack), and look for the cause. \emph{Ready when} accuracy and consistency
+  hold on drives that were not used to tune anything.
 \item \emph{Mature estimators.} The Python code of this course is for
-  understanding. On the mower, run a C++ estimator: OpenVINS, VINS-Fusion,
+  understanding: it reads no sensor, and it has met simulated tracks only. On
+  the mower, run a C++
+  estimator: OpenVINS, VINS-Fusion,
   OKVIS2, Basalt or ORB-SLAM3 for the VIO; \code{robot\_localization} or
   a GTSAM factor graph for the fusion with wheels and GNSS. Every one of
   them is built from the ideas of these chapters, and can be configured
-  and debugged with them.
+  and debugged with them. \emph{Ready when} it runs in real time on the same
+  recordings and is at least as accurate there as the Python code.
 \item \emph{Supervised autonomy.} Plan with the map (Chapter~\ref{ch:maps})
   and a coverage planner (Lawnmower; or Fields2Cover with Nav2 in ROS~2),
   start on a small fenced area, with a person holding the emergency stop,
@@ -461,6 +644,73 @@ autonomous run as a test, with nobody else on the lawn and someone ready to
 stop it.
 \end{mower}
 
+\section{What has been built, and where to go next}
+
+The course began with a question: where is the mower, and what is around it? The
+answer is one least-squares problem. Every chapter has added a term to it, a way
+to solve it, or a way to judge its solution (\cref{tab:built}).
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}r@{\hspace{8pt}}p{0.44\linewidth}p{0.45\linewidth}@{}}
+\toprule
+& the chapter brought & in the stack it is\\
+\midrule
+\ref{ch:slam} & the posterior as a sum of squared residuals; the gauge & the
+  cost of the window\\
+\ref{ch:rigid} & poses, small motions, covariances of poses & the states and all
+  the Jacobians\\
+\ref{ch:cameras} & the pixel of a point, depth from two cameras & the visual
+  residual\\
+\ref{ch:nls} & Gauss--Newton, Levenberg--Marquardt, robust kernels & the solver;
+  Huber and Cauchy weights\\
+\ref{ch:features} & corners, matching, tracking, RANSAC & the tracks (simulated
+  here)\\
+\ref{ch:twoview} & epipolar geometry, triangulation & the first estimate of each
+  landmark\\
+\ref{ch:vo} & pose from points, drift, ATE and RPE & the baseline of
+  \cref{tab:eval}\\
+\ref{ch:ba} & the Schur complement, covariances & fast steps; the reported
+  uncertainty\\
+\ref{ch:posegraph} & factors, marginalisation & the prior of the window; the
+  pose graph\\
+\ref{ch:loop} & recognising a place, robust loops & the help when the satellites
+  are missing for long\\
+\ref{ch:maps} & lawn, obstacles, margins & the map of the planner\\
+\ref{ch:imu} & preintegration & the motion between keyframes; roll and pitch\\
+\ref{ch:vio} & the window, what it can observe & the core\\
+\ref{ch:wheels} & wheel speed, RTK, alignment & the speed; the place on the
+  Earth\\
+\ref{ch:capstone} & consistency, gate, alarm & the reason to trust it, or to
+  stop\\
+\bottomrule
+\end{tabular}
+\caption{What each chapter contributed.}
+\label{tab:built}
+\end{table}
+
+On the simulated drive the position error went from \cnum{ch13vorms}\,cm with
+the stereo camera alone to \cnum{ch15vioate}\,cm with the IMU and
+\cnum{ch15fullate}\,cm with everything, and over the six drives the errors of
+the full stack have the size that it reports. Three directions lead on from
+here.
+\begin{itemize}[nosep]
+\item \emph{Real images.} The largest step is to replace the simulated tracks by
+  those of the front-end of Chapter~\ref{ch:features}, on a public recording:
+  EuRoC first, for the VIO, then Rosario, which has the wheels and RTK
+  (see the Roadmap). The factors and the solver stay as they are.
+\item \emph{The weak points found on the way.} A state for the slip or the scale
+  of the wheels (Chapter~\ref{ch:wheels}), the time offset estimated online
+  (Chapter~\ref{ch:vio}), a tight coupling of the satellites, a loop closure
+  that takes over when they are lost for long.
+\item \emph{What the course has left out.} Learned features and descriptors,
+  dense and semantic maps, detection of people and animals, planning and
+  control. The books of the references are the best way into the theory; the
+  source code of one of the systems named above, read with these chapters at
+  hand, is the best way into the practice.
+\end{itemize}
+
 \begin{practice}[\code{vslam/stack.py}, \code{vslam/evaluation.py},
   \code{vslam/vio.py} (\code{covariance}, \code{add\_unary}),
   \code{examples/ch15\_stack.py}, \code{notebooks/ch15\_stack.ipynb}]
@@ -469,8 +719,7 @@ stop it.
 \toprule
 Code & Formula\\
 \midrule
-\code{evaluation.ate} & \cref{def:ate15}\\
-\code{evaluation.rpe\_distance} & \cref{def:rpe15}\\
+\code{evaluation.ate}, \code{rpe\_distance} & \cref{def:atrpe}\\
 \code{evaluation.nees}, \code{anees\_bounds} & \cref{prop:nees}\\
 \code{evaluation.nis\_gate} & \cref{prop:nis}\\
 \code{SlidingWindowVIO.covariance} & Laplace covariance of the window\\
@@ -478,9 +727,14 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
-The tests check the alignments of the ATE (a roll is not absorbed by the
-4-DoF alignment), that the RPE ignores a rigid motion of the whole
-trajectory, that the NEES of consistent samples is $\chi^2$, the gate,
+\code{python examples/ch15\_stack.py} draws
+\cref{fig:eval15,fig:failure,fig:map15} and computes the numbers quoted with
+them, in about five minutes. With \code{-{}-drives 6} it runs the six drives of
+\cref{tab:drives} instead. The notebook shows the choice of alignment, the NEES
+and the gate on small cases, then the health reports of the first 25\,s.
+The tests check the alignments of the ATE (a roll is
+not absorbed by the 4-DoF alignment), that the RPE ignores a rigid motion of the
+whole trajectory, that the NEES of consistent samples is $\chi^2$, the gate,
 and that the stack rejects a 2\,m multipath jump while accepting the good
 fixes, with a positive definite covariance throughout and a health flag that
 drops exactly when the reported $3\sigma$ exceeds 15\,cm.
