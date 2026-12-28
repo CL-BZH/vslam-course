@@ -148,12 +148,13 @@ With $k_2=0.074$ added, $r_d$ increases for every $r$.
 \end{essex}
 
 \begin{essex}[1]{A wide-angle lens}{fig:distortion}
-For the wide-angle lens of the course's experiments ($k_1=-0.28$,
-$k_2=0.07$, image of $752\times480$ pixels), distortion moves the ideal
-pixels by 84 to 96 pixels at the corners of the image. In the notebook,
-the reprojection residuals of the linear calibration of a simulated
-wide-angle camera, which ignores distortion, are about 3\,px and
-systematic, thirty times the pixel noise.
+For the wide-angle lens of the course's experiments ($k_1=-0.283$,
+$k_2=0.074$, image of $752\times480$ pixels), distortion moves the ideal
+pixels by \cnum{ch03cornermin} to \cnum{ch03cornermax} pixels at the corners of
+the image. The linear calibration of this camera, which ignores distortion,
+leaves systematic reprojection residuals of \cnum{ch03reswide}\,px (RMS, 25
+views, noise of $0.1$\,px in each coordinate); with an ideal lens
+\cnum{ch03resideal}\,px remain, the noise.
 \end{essex}
 
 \esssection{The reprojection Jacobians}
@@ -359,12 +360,13 @@ $M=\sum_i\vect{b}_i\vect{a}_i\T$ (Chapter~\bk{ch:nls}).}
 \end{steps}
 \end{essmethod}
 
-\essfig[0.8\linewidth]{figures/ch03_zhang.pdf}{Median relative error on
+\essfig[\linewidth]{figures/ch03_zhang.pdf}{Median relative error on
 $f_x$ of the linear step of Zhang's method, 40 random trials per point
 (course, Figure~\bk{fig:zhang}). Left: ideal lens; the error grows roughly
 in proportion to the pixel noise and decreases with the number of views.
 Right: the wide-angle lens of Figure~\bk{fig:distortion}, whose
-distortion the linear step ignores: a bias of a few percent remains.}
+distortion the linear step ignores: with 20 views and almost no noise an error
+of $\cnum{ch03zhangwide}\,\%$ remains.}
 
 \esssection{Stereo and depth sensors}
 
@@ -412,7 +414,7 @@ motion of the mower. At long range the depth distribution is also skewed
 $\delta/(f_xb)$ is not, one reason to parametrise far points by it.
 \end{essex}
 
-\essfig[0.62\linewidth]{figures/ch03_stereo.pdf}{Depth uncertainty of a
+\essfig[\linewidth]{figures/ch03_stereo.pdf}{Depth uncertainty of a
 rectified stereo pair with $f=700$\,px and $0.25$\,px of disparity
 noise, for three baselines (course, Figure~\bk{fig:stereo}). Lines: the
 formula of Proposition~\bk{prop:disparity}; dots: Monte Carlo
@@ -430,8 +432,8 @@ $0.5$ to $10$\,m.}
         model can fold back on itself; calibration only constrains it
         where the target was seen, so never trust it outside the
         calibrated field of view.
-  \item The DLT without Hartley's normalisation is badly conditioned:
-        the normalisation is never optional.
+  \item The DLT is badly conditioned without Hartley's normalisation:
+        never omit it.
   \item Zhang's linear step is biased by the distortion it ignores (a
         few percent on $f_x$ for the wide-angle lens, however many
         views): never stop there.

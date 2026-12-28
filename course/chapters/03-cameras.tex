@@ -335,10 +335,11 @@ model should not be trusted outside the calibrated field of view.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\linewidth]{figures/ch03_distortion.pdf}
-\caption{A wide-angle lens ($k_1=-0.28$, $k_2=0.07$). Left: where each
-ideal pixel is moved to, at true scale; near the corners the shift is
-about 80 pixels (72 to 83 pixels at the four outermost arrows, 84 to 96
-at the corners of the image). Right: the image of a rectangular grid of
+\caption{A wide-angle lens ($k_1=-0.283$, $k_2=0.074$). Left: where each
+ideal pixel is moved to, at true scale; the shift is \cnum{ch03arrowmin} to
+\cnum{ch03arrowmax} pixels at the four outermost arrows, and
+\cnum{ch03cornermin} to \cnum{ch03cornermax} at the corners of the image.
+Right: the image of a rectangular grid of
 straight lines. The frame of each panel is the border of the
 $752\times480$ image.}
 \label{fig:distortion}
@@ -520,20 +521,28 @@ dimension at least $2$, so $A$ has rank at most $7$.
 With noisy data the quantity minimised by the DLT is an \emph{algebraic}
 error, not a distance in pixels, and the minimiser depends on the coordinate
 system. Pixel coordinates in the hundreds next to the constant $1$ also make
-$A$ badly conditioned: for points spread over two images of $640\times480$
-pixels, $\sigma_1/\sigma_8$ is of the order of $10^6$.
-Hartley's remedy (Hartley, 1997, in the References) is to
+$A$ badly conditioned. The practical takes two images of $640\times480$ pixels
+($f_x=f_y=500$), before and after a turn of the camera by $10^\circ$, which are
+related by a homography (Exercise~\ref{ex:3rot}). For $100$ points spread over
+the two images, $\sigma_1/\sigma_8$ is about $\cnum{ch03condraw}$. Hartley's
+remedy (Hartley, 1997, in the References) is to
 first apply similarities of the plane, given by $3\times3$ matrices
 $S$, $S'$, that move each point set's centroid to the origin and scale it
 to mean distance $\sqrt2$, estimate $\hat H$ between the normalised
 sets, and return $H=S'^{-1}\hat HS$. The change of coordinates loses nothing:
 if $\hat{\tilde{\vect{u}}}=S'\tilde{\vect{u}}$, $\hat{\vect{p}}=S\vect{p}$ and
 $\hat{\tilde{\vect{u}}}\sim\hat H\hat{\vect{p}}$, then $\tilde{\vect{u}}
-\sim S'^{-1}\hat HS\vect{p}$. The ratio $\sigma_1/\sigma_8$ falls to a few
-units. On exact data both computations give the same $H$. On noisy data they
-do not, and the gain depends on the points: it is small for a board whose
-coordinates are already centred, and large when the points are grouped in a
-corner of the image, far from the origin of the pixel coordinates. The
+\sim S'^{-1}\hat HS\vect{p}$. In the example the ratio $\sigma_1/\sigma_8$ falls
+to about $\cnum{ch03condnorm}$. On exact data both computations give the same
+$H$. On noisy data they do not, and the gain depends on the points. The
+practical estimates $H$ from $20$ points with $0.5$\,px of noise and measures
+how far the images of other points of the same region are from their true
+place. With points all over the image, the median error is
+\cnum{ch03allraw}\,px without and \cnum{ch03allnorm}\,px with normalisation:
+practically no difference. With points in the lower right corner of the first
+image only ($200\times150$ pixels), far from the origin of the pixel
+coordinates, it is \cnum{ch03cornerraw}\,px without and
+\cnum{ch03cornernorm}\,px with. The
 normalisation costs next to nothing, so it is always applied.
 
 \subsection{Zhang's method}
@@ -792,8 +801,9 @@ distortion.
 method (40 random trials per point). Left: ideal lens; the error grows
 roughly in proportion to the pixel noise and decreases with the number of
 views. Right: the wide-angle lens of \cref{fig:distortion}, whose distortion
-the linear step ignores: an error of a few percent remains with twenty views
-and almost no noise. It is a bias, not the effect of the noise.}
+the linear step ignores: with twenty views and a noise of only $0.05$\,px, an
+error of $\cnum{ch03zhangwide}\,\%$ remains, against $\cnum{ch03zhangideal}\,\%$
+for the ideal lens. It comes from the distortion, not from the noise.}
 \label{fig:zhang}
 \end{figure}
 
@@ -822,7 +832,7 @@ $v$ (\cref{fig:stereogeom}).
     node[right] {$Z=1$};
   \draw[thick,thmred] (0,0) -- (1.5,5);
   \draw[thick,defblue] (2.4,0) -- (1.5,5);
-  \fill (1.5,5) circle (1.7pt) node[above] {$\vect{q}=(X,Y,Z)$};
+  \fill (1.5,5) circle (1.7pt) node[above] {$\vect{q}$};
   \fill (0,0) circle (1.7pt) node[below] {left centre};
   \fill (2.4,0) circle (1.7pt) node[below] {right centre};
   \fill[thmred] (0.36,1.2) circle (1.5pt);
@@ -835,7 +845,7 @@ $v$ (\cref{fig:stereogeom}).
     (0,-0.55) -- (2.4,-0.55) node[midway,below=5pt] {$b$};
 \end{tikzpicture}
 \caption{A rectified stereo pair seen from above (the plane of the $x$
-and $z$ axes of the left camera). The point $\vect{q}$ is seen by the
+and $z$ axes of the left camera). The point $\vect{q}=(X,Y,Z)$ is seen by the
 left camera along the red line and by the right camera, placed at
 distance $b$ along $x$, along the blue line. On the plane $Z=1$ (amber)
 the red line passes at $X/Z$ from the left optical axis and the blue
@@ -884,19 +894,20 @@ the depths averaged in practice never meet the case.)
 Depth error grows with the \emph{square} of the distance: a stereo
 camera that is precise to a centimetre at one metre is precise to a
 metre at ten. The error is inversely proportional to the baseline, but a
-wider baseline makes near objects harder to match. \Cref{fig:stereo} shows the
-trade-off; the Monte Carlo dots follow the first-order law. What the figure
-does not show is that at long range the depth distribution becomes skewed,
-because depth is the reciprocal of a Gaussian disparity (sample skewness about
-$0.6$ at $15$\,m with the $6$\,cm baseline, against $0.1$ with the $30$\,cm
-one). The \emph{inverse} depth $1/Z=\delta/(f_xb)$ is proportional to the
-disparity and has neither skewness nor bias, which is one reason why many
+wider baseline makes near objects harder to match. In \cref{fig:stereo} the
+Monte Carlo dots follow the first-order law. At long range the distribution of
+the depth is also skewed, because depth is the reciprocal of a Gaussian
+disparity (sample skewness about
+$\cnum{ch03skewsmall}$ at $15$\,m with the $6$\,cm baseline, against
+$\cnum{ch03skewlarge}$ with the $30$\,cm one). The \emph{inverse} depth
+$1/Z=\delta/(f_xb)$ is proportional to the disparity and has neither skewness
+nor bias, which is one reason why many
 systems parametrise far points by it.
 \end{inwords}
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.85\linewidth]{figures/ch03_stereo.pdf}
+\includegraphics[width=\linewidth]{figures/ch03_stereo.pdf}
 \caption{Depth uncertainty of a rectified stereo pair with $f=700$\,px
 and $0.25$\,px disparity noise, for three baselines. Lines:
 \eqref{eq:depthstd}; dots: Monte Carlo triangulation ($4000$ draws per
@@ -961,11 +972,14 @@ of every board pose by Zhang's method from noise-free views (three views,
 two with zero skew). \code{look\_at(eye, target)} builds camera poses;
 \code{calib.synthetic\_views} simulates checkerboard images.
 
-The script produces \cref{fig:distortion,fig:zhang,fig:stereo}. The
+The script produces \cref{fig:distortion,fig:zhang,fig:stereo} and the
+numbers quoted in this chapter. The
 notebook goes further: it calibrates a simulated wide-angle camera,
-displays the reprojection residuals of the linear estimate (about
-3\,px, systematic, thirty times the pixel noise), and checks
-\eqref{eq:projjac} numerically.
+displays the reprojection residuals of the linear estimate, and checks
+\eqref{eq:projjac} numerically. With $25$ views and a noise of $0.1$\,px in each
+coordinate, the residuals have an RMS length of \cnum{ch03reswide}\,px and are
+systematic (neighbouring corners have similar residuals); with an ideal lens
+the same computation leaves \cnum{ch03resideal}\,px, which is the noise.
 \end{practice}
 
 \section*{Further reading and C++ pointers}
