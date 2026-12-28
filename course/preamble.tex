@@ -53,16 +53,16 @@
   basestyle,label type=example,
   colback=white,colframe=black!40,coltitle=white}{ex}
 
-\newtcolorbox{inwords}{enhanced,breakable,colback=wordsgreen!6,
+\newtcolorbox{inwords}[1][]{enhanced,breakable,colback=wordsgreen!6,
   colframe=wordsgreen,boxrule=0.6pt,sharp corners=south,
-  title={\textbf{In words}},fonttitle=\bfseries,coltitle=white}
+  title={\textbf{In words}},fonttitle=\bfseries,coltitle=white,#1}
 \newtcolorbox{practice}[1][]{enhanced,breakable,colback=codebg,
   colframe=codegrey,boxrule=0.6pt,sharp corners=south,
   title={\textbf{Practice}\ifx\relax#1\relax\else\ --- #1\fi},
   fonttitle=\bfseries\raggedright,coltitle=white}
-\newtcolorbox{mower}{enhanced,breakable,colback=lawngreen!6,
+\newtcolorbox{mower}[1][]{enhanced,breakable,colback=lawngreen!6,
   colframe=lawngreen!70!black,boxrule=0.6pt,sharp corners=south,
-  title={\textbf{On the lawn}},fonttitle=\bfseries,coltitle=white}
+  title={\textbf{On the lawn}},fonttitle=\bfseries,coltitle=white,#1}
 
 \crefname{definition}{Definition}{Definitions}
 \crefname{theorem}{Theorem}{Theorems}
