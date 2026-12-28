@@ -61,7 +61,7 @@ Python setup (no GPU needed):
 
 ```bash
 cd code
-pip install -e ".[dev]"
+pip install -e ".[vision,dev]"
 pip install jupyter      # for the notebooks
 cd notebooks && jupyter lab
 ```
