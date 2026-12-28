@@ -109,7 +109,7 @@ cd notebooks && jupyter lab
   with an exact IMU: against stereo VO, with the camera blind in a turn,
   the four unobservable directions, the tilt-bias ambiguity of straight
   rows, initialisation, and the cost of a camera-IMU time offset
-  (about 6 minutes).
+  (about 7 minutes).
 - `examples/ch14_fusion.py` — wheel odometry and its drift, the wheel
   factor in a blind turn, RTK-GNSS with canopy and multipath, the
   lever arm, and the 4-DoF alignment of the VIO to ENU (about 7 minutes).
