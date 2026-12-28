@@ -30,8 +30,8 @@ nonzero blocks,
   B_{ij}=\frac{\partial\vect{r}_{ij}}{\partial\vect{X}_j},
 \]
 the Jacobians of Proposition~\bk{prop:projjac} times $-1/\sigma$; with
-a robust kernel, the IRLS weights of Proposition~\bk{prop:irls}
-multiply both.
+a robust kernel, $\vect{r}_{ij}$, $A_{ij}$ and $B_{ij}$ are multiplied by
+the square root of the IRLS weight of Proposition~\bk{prop:irls}.
 \end{essdef}
 
 \begin{essthm}[3]{The arrowhead}{prop:arrow}
@@ -71,7 +71,8 @@ Figure~\bk{fig:structure}).}
 \begin{essthm}[3]{Eliminating the points}{thm:schurba}
 With the blocks $U$, $V$, $W$, $\vect{g}_c$, $\vect{g}_p$ of
 Proposition~\bk{prop:arrow}, assume $V\succ0$ and
-$S=U-WV^{-1}W\T\succ0$. Then the solution
+$S=U-WV^{-1}W\T\succ0$ (both hold if and only if $H\succ0$). Then the
+only solution
 $\vect\delta=(\vect\delta_c,\vect\delta_p)$ (cameras, points) of the
 normal equations $H\vect\delta=-\vect{g}$ is given by
 \begin{align*}
@@ -85,11 +86,12 @@ $3\times3$ matrices, and the back-substitution decouples into one
 $3\times3$ system per point. The same holds for the
 Levenberg--Marquardt system, with $U$ and $V$ replaced by their damped
 versions.
-\esswords{$S$ is the information matrix of the cameras after the points
+\esswords{in the linearised problem, $S$ is the information matrix of the
+cameras after the points
 have been marginalised out (Lemma~\bk{lem:schur}). The direction
 matters: eliminating the cameras first would leave a system of size
-$3n$, dense among all the points seen by a common camera. In vision
-$n\gg m$, so the points go first.}
+$3n$, with a nonzero block for every two points seen by a common camera. In
+vision $n\gg m$, so the points go first.}
 \end{essthm}
 
 \begin{essproof}[3]{Block elimination}{thm:schurba}
@@ -108,7 +110,8 @@ $i\neq k$, equals $-\sum_jW_{ij}V_j^{-1}W_{kj}\T$, summed over the
 points seen by both cameras; it is nonzero only if the cameras $i$ and
 $k$ share a point. If point $j$ is seen by $k_j$ cameras, forming $S$
 costs $O(\sum_jk_j^2)$ small products, and solving the reduced system
-densely costs $O(m^3)$, against $O((m+n)^3)$ for the full system.
+densely costs $O(m^3)$, against $O((m+n)^3)$ for the full system solved
+densely.
 \esswords{the size of the system to solve is set by the cameras alone,
 and its sparsity is the \emph{covisibility graph}: which keyframes see
 common points.}
@@ -141,14 +144,16 @@ matrix $S$ when $V\succ0$. Three remedies are in use:
   \item \emph{fix variables}: hold the first camera constant (6
         dimensions) and, for monocular BA, one more scalar, for
         instance the distance between the first two cameras;
-  \item \emph{add a prior} on the first pose, which makes the problem
-        well posed without freezing anything;
+  \item \emph{add a prior} on the first pose (and, for monocular BA, one
+        on a distance), which removes the null space without freezing
+        anything;
   \item \emph{let the damping handle it}: the Levenberg--Marquardt
         system $(H+\lambda D)\vect\delta=-\vect{g}$ is invertible, and
         its step is $D$-orthogonal to every null direction $\vect{n}$
         of $H$, $\vect{n}\T D\vect\delta=0$. This works, but the gauge
         is then decided by the starting values and the damping, not by
-        the data, and covariances are meaningless.
+        the data, and $H$, still singular, has no inverse to serve as a
+        covariance.
 \end{tight}
 Covariances depend on the choice: fixing the first camera gives the
 uncertainty of every other camera \emph{relative to the first one}.
@@ -160,18 +165,22 @@ uncertainty of every other camera \emph{relative to the first one}.
 With the gauge fixed (so that $H\succ0$), the notation of
 Theorem~\bk{thm:schurba} and the Laplace approximation of
 Proposition~\bk{prop:laplace} (covariance $H^{-1}$ at the optimum), the
-marginal covariance of the cameras is $S^{-1}$, so that of camera $i$
-is the block $(S^{-1})_{ii}$, and the marginal covariance of point $j$
-is
+marginal covariance of the perturbations $\bxi_i$ of the free cameras is
+$S^{-1}$, so that of camera $i$
+is the block $(S^{-1})_{ii}$, in the frame of that camera, and the marginal
+covariance of point $j$ is
 \[
   \Sigma_{\vect{X}_j}=V_j^{-1}+V_j^{-1}W_{\cdot j}\T\,S^{-1}\,
   W_{\cdot j}V_j^{-1},
 \]
-where $W_{\cdot j}$ stacks the blocks $W_{ij}$ of the cameras.
+where $W_{\cdot j}$ stacks the blocks $W_{ij}$ of the cameras. Moreover
+$S^{-1}\succeq U^{-1}$, the covariance of the cameras if the points were
+known exactly.
 \esswords{the uncertainty of a point has two parts: what its own
 observations say about it with the cameras held exact ($V_j^{-1}$),
 plus the uncertainty of the cameras, carried to the point through $W$.
-The second part is what the VO of Chapter~\bk{ch:vo} ignored.}
+The VO of Chapter~\bk{ch:vo} took its map points for exact, and so ignored
+the difference between $S^{-1}$ and $U^{-1}$.}
 \end{essthm}
 
 \begin{essproof}[2]{The inverse of a $2\times2$ block matrix}%
@@ -230,19 +239,21 @@ Over three runs of the 60\,m mowing pattern (three draws of the
 measurement noise), the RMS position error is 39\,cm for the keyframe
 VO, 12.6\,cm for the frame-to-frame VO and 3.4\,cm with the local BA;
 the relative pose error over 5\,m is 1.35\,\%, 0.61\,\% and 0.20\,\%.
-Same data, same front-end, same localisation: the only difference is
-that the map points are now estimated from all the keyframes that see
-them, instead of being frozen at their first triangulation. Even at
-0.2\,\%, the 1.7\,km of a 1\,000\,m$^2$ lawn leaves a few metres of
-drift: the window never sees the row mown ten minutes ago, which is the
-business of loop closure (Chapters~\bk{ch:posegraph} and
+Same data, same front-end, same localisation of each frame: what changes
+is the map and the keyframes. The points are now estimated from all the
+keyframes of the window that see them, together with the poses of these
+keyframes, instead of being frozen at their first triangulation. Even at
+0.2\,\%, the 1.7\,km of a 1\,000\,m$^2$ lawn would leave a few metres of
+drift if the error grew in proportion: the window never sees the row mown ten
+minutes ago, which is the business of loop closure (Chapters~\bk{ch:posegraph}
+and
 \bk{ch:loop}).
 \end{essex}
 
 \essfig[0.72\linewidth]{figures/ch08_vo.pdf}{RMS position error along
 the 60\,m mowing pattern, three runs. The local BA divides the error of
 the keyframe VO by more than ten and that of the frame-to-frame VO by
-four; in the legend, the relative pose error over 5\,m (course,
+almost four; in the legend, the relative pose error over 5\,m (course,
 Figure~\bk{fig:bavo}).}
 
 \begin{esspitfall}
@@ -254,7 +265,8 @@ Figure~\bk{fig:bavo}).}
   \item Eliminate the points, not the cameras.
   \item A point seen by a single monocular camera has a singular
         $V_j$ (rank 2: its depth is unknown), and $V^{-1}$ does not
-        exist; one stereo observation already gives $V_j\succ0$
+        exist; the same holds for two cameras without parallax; one stereo
+        observation already gives $V_j\succ0$
         (\exr{ex:8mono}).
   \item A solver that converges thanks to the damping alone has not
         fixed the gauge: without a fixed keyframe, a sliding window
@@ -277,8 +289,9 @@ Figure~\bk{fig:bavo}).}
   \item \exr{ex:8cost}: count the operations of a dense Cholesky
         factorisation and of the Schur pipeline (trains:
         Proposition~\bk{prop:rcs}).
-  \item \exr{ex:8mono}: the rank of $V_j$ for one monocular and for one
-        stereo observation (trains: Proposition~\bk{prop:arrow}).
+  \item \exr{ex:8mono}: the rank of $V_j$ for one monocular, one
+        stereo and two monocular observations (trains:
+        Proposition~\bk{prop:arrow}).
   \item \exr{ex:8window}: what goes wrong without a fixed keyframe in
         the window, and what is lost by fixing one (trains: the gauge,
         Definition~\bk{def:localba}).
