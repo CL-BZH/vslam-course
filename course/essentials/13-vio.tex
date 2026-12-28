@@ -1,9 +1,9 @@
 % Essentials of Chapter 13: Visual--inertial odometry
 \esschapter{ch:vio}{Visual--inertial odometry}{A sliding window of
 keyframe states is optimised with stereo reprojection factors, IMU
-factors and a prior left by marginalisation. Gravity makes roll and
-pitch observable and leaves four directions in which the estimate can
-drift: position and yaw. On a straight row the tilt and the
+factors and a prior left by marginalisation. Under general motion gravity
+makes roll and pitch observable and leaves four directions in which the
+estimate can drift: position and yaw. On a straight row the tilt and the
 accelerometer bias cannot be told apart; only a turn separates them. A
 time offset between the camera and the IMU acts as a motion error, and
 costs centimetres at every turn.}
@@ -36,9 +36,10 @@ of the projection (Proposition~\bk{prop:projjac}).
 \esssection{The sliding window}
 
 \begin{essdef}[3]{Sliding-window VIO}{def:swvio}
-A \emph{smoother} keeps a window of recent keyframe states, optimises
-all of them with all the measurements that link them, and marginalises
-the oldest keyframe when the window is full (a \emph{filter} keeps one
+A \emph{smoother} keeps a window of recent keyframe states and optimises
+all of them with all the measurements that link them; the one of the
+course marginalises the oldest keyframe when the window is full (a
+\emph{filter} keeps one
 state and its covariance, and updates them with each measurement). Let
 the window hold the keyframes $k=1,\dots,N$, with the states
 $\vect{x}_k$ of the box above, and landmarks $\vect{X}_l$. The estimate
@@ -163,9 +164,10 @@ and changing every accelerometer bias by $\delta\vect{b}_a=-R\T(\delta
 \btheta\times\vect{g})$, leaves the residuals of $F$ without its prior
 unchanged to first order in $\delta\btheta$. If the window instead
 contains two intervals without rotation whose rotations $R$ and
-$R_z(\psi)R$ differ by a rotation of angle $\psi\ne0$ about the vertical
-(a row before a turn and a row after it), no common change of the
-accelerometer biases compensates the rotation $Q$.
+$R_z(\psi)R$ differ by a rotation of angle $\psi$ about the vertical,
+$\psi$ not a multiple of $2\pi$ (a row before a turn and a row after it),
+no common change of the accelerometer biases compensates the rotation $Q$
+if $\delta\btheta\ne\vect{0}$.
 \esswords{on a straight row, a slightly tilted estimate with a slightly
 wrong accelerometer bias explains the data as well as the truth:
 gravity seen through a tilt $\delta\theta$ looks like a bias
@@ -248,12 +250,27 @@ right: tilt and yaw errors of the stereo VO and of the VIO along the
 drive. Bottom: bias errors of the VIO; grey bands are the turns (course,
 Figure~\bk{fig:vioobs}).}
 
+\begin{essthm}[2]{Scale of a monocular visual--inertial
+system}{prop:monoscale}
+Let a single camera, with centre $\vect{c}(t)$, move with an IMU, and
+suppose that its acceleration, expressed in the body frame, is a constant
+vector: $R(t)\T\ddot{\vect{c}}(t)=\vect{\alpha}$. For every $s>0$, the
+motion with the same rotations, the camera centre $s\,\vect{c}(t)$, the
+landmarks $s\vect{X}_l$, the same gyroscope bias and the accelerometer
+bias $\vect{b}_a-(s-1)\vect{\alpha}$ gives the same images and the same IMU
+readings. The scale is therefore not observable.
+\esswords{straight rows at constant speed, steady turns and steady
+speeding up do not reveal the scale; a change of the acceleration does. A
+stereo camera has no such problem: its baseline is known.}
+\end{essthm}
+
 \esssection{The filter's trick: the MSCKF}
 
 \begin{essthm}[2]{Null-space projection marginalises the
 feature}{prop:msckf}
 The MSCKF keeps the IMU state and a sliding window of past camera
-poses, and uses a feature only when its track ends: it triangulates the
+poses, and uses a feature only when its track ends or when a pose that saw
+it leaves the window: it triangulates the
 feature and linearises the reprojection errors of its observations, $m$
 scalar rows in all, as
 \[
@@ -295,7 +312,8 @@ $\mathrm{Cov}(U\T\vect{n})=\sigma^2U\T U=\sigma^2I$.
 \esssection{Starting up}
 
 \begin{essthm}[2]{Static initialisation}{prop:staticinit}
-If the IMU is at rest over a duration $T$, the mean gyroscope reading
+If the IMU is at rest over a duration $T$ in which its biases are
+constant, the mean gyroscope reading
 estimates the gyroscope bias $\vect{b}_g$, with standard deviation
 $\sigma_g/\sqrt{T}$ per axis ($\sigma_g$ the gyroscope noise density).
 The mean accelerometer reading $\bar{\vect{f}}=R\T(-\vect{g})+\vect{b}_a
@@ -332,9 +350,12 @@ Proposition~\bk{prop:preintbias}.
           \p_{k,k+1}-(\p_{k+1}-\p_k).
         \]
 \end{steps}
-For a monocular camera the positions are known up to a scale $s$;
-replacing $\p_k$ by $s\,\p_k$ keeps the system linear in
-$(\vect{v}_k,\vect{g},s)$. On the garden drive, aligning 2\,s of stereo
+Three keyframes suffice, for every motion. For a monocular camera the
+positions are known up to a scale $s$; replacing $\p_k$ by $s\,\p_k$ keeps
+the system linear in $(\vect{v}_k,\vect{g},s)$, but four keyframes at least
+are needed, and an acceleration that changes. The accelerometer bias is
+left out: without rotation the system returns $\vect{g}-R\,\vect{b}_a$. On
+the garden drive, aligning 2\,s of stereo
 VO started from an arbitrary frame gives the direction of gravity to
 $0.23^\circ$ and its magnitude as 9.833\,m/s$^2$.
 \end{essthm}
@@ -344,19 +365,35 @@ $0.23^\circ$ and its magnitude as 9.833\,m/s$^2$.
 \begin{essex}[3]{The garden drive and two blackouts}{fig:viotraj}
 The drive: 2\,s at rest, then five rows of 10\,m joined by four turns,
 65\,m in 68\,s, on a bumpy lawn; IMU with the EuRoC noise at 200\,Hz,
-with biases of $0.3^\circ$/s and 0.05\,m/s$^2$ per axis. The VIO reaches
+with random biases of standard deviation $0.3^\circ$/s and 0.05\,m/s$^2$
+per axis. The VIO reaches
 2.5\,cm RMS (4.1\,cm at the end) against 46\,cm RMS for the stereo VO,
 without loop closure. With the camera blind for 4\,s during the
 \emph{second} turn, it coasts on the IMU and its error stays below
-4\,cm. Blind during the \emph{first} turn, it drifts to 60\,cm: an
-accelerometer bias error of 0.1\,m/s$^2$ gives up to $\frac12\times0.1
-\times4^2=0.8$\,m (Proposition~\bk{prop:drift}), and the bias was still
-unresolved because the row before was straight. A second after the
+4\,cm. Blind during the \emph{first} turn, it drifts to 60\,cm: the bias
+was still unresolved because the row before was straight. On the row the
+bias error $\delta\vect{b}$, of norm 0.105\,m/s$^2$, and the tilt error
+cancel; when the heading has turned by $\psi$, the bias error has turned
+with the body and the tilt error has not, and the acceleration is wrong by
+$2\norm{\delta\vect{b}}\,|\sin(\psi/2)|$. Integrated twice over the 4\,s,
+this gives 57\,cm. A second after the
 camera comes back the error falls back to 4\,cm (course,
 Figure~\bk{fig:viotraj}).
 \end{essex}
 
 \esssection{Calibration: extrinsics and time offset}
+
+\begin{essthm}[1]{Lever arm along a fixed axis}{prop:leverarm}
+Suppose that a unit vector $\vect{u}$ of the world is also fixed in the
+body: $R_k\T\vect{u}=\vect{w}$ for every keyframe $k$. Replacing the lever
+arm $\vect{t}_{BC}$ by $\vect{t}_{BC}+h\vect{w}$ and every landmark
+$\vect{X}_l$ by $\vect{X}_l+h\vect{u}$ leaves every residual of $F$
+unchanged: the component of $\vect{t}_{BC}$ along $\vect{w}$ is not
+observable.
+\esswords{a mower on a flat lawn turns about the vertical only, and cannot
+find the height of the camera above the IMU; without any rotation it finds
+nothing of $\vect{t}_{BC}$. Calibrate offline, turning about all axes.}
+\end{essthm}
 
 \begin{essthm}[2]{A time offset is a motion error}{prop:timeoffset}
 Let $T=T_{WB}$ be the body pose, $\vect{v}^b=R\T\vect{v}$ the velocity
@@ -365,20 +402,31 @@ image stamped $t$ is taken at $t+t_d$, it shows the scene from the body
 pose $T(t+t_d)\approx T(t)\Exp\bigl(t_d(\vect{v}^b,\bomega)\bigr)$. To
 first order the estimator sees the body displaced by $t_d\vect{v}^b$ and
 rotated by $t_d\bomega$, both in the body frame.
-\esswords{at constant velocity the displacement is the same at every
-keyframe and does little harm; in a turn the image is rotated against
-the gyroscope, and the optimiser explains it by a sideways translation
-of about $t_d\,\dot\psi\,d$ for a scene at distance $d$ and a yaw rate
-$\dot\psi$. The error stays after the turn.}
+\end{essthm}
+
+\begin{essthm}[2]{A time offset in a steady motion}{prop:tdsteady}
+If $\vect{v}^b$ and $\bomega$ are constant (a straight line at constant
+speed, or a turn of constant radius at constant speed), there is a
+constant rigid transformation $G$ with $T(t+t_d)=G\,T(t)$. The true states
+and the landmarks $G^{-1}\vect{X}_l$ then explain the late images and the
+IMU exactly: the offset causes no error of the trajectory, and it is not
+observable.
+\esswords{the harm is done when the turn rate changes. When a yaw rate
+$\dot\psi$ falls to zero at the end of a turn, the camera turns by
+$t_d\,\dot\psi$ less than the gyroscope says, and the optimiser explains
+this by a sideways translation of about $t_d\,\dot\psi\,d$ for a scene at
+distance $d$. The error stays. The start of the turn adds its own in the
+same direction of the world.}
 \end{essthm}
 
 \begin{essex}[2]{What a few milliseconds cost}{fig:viotd}
 In a turn at $\dot\psi=1.6$\,rad/s, an offset of 10\,ms rotates the
 image by $0.9^\circ$; with the scene 10\,m away the estimate is
-$0.016\times10=16$\,cm per turn. In the simulation, 5\,ms costs 40\,cm
+$0.016\times10=16$\,cm at the end of the turn. In the simulation, 5\,ms
+costs 40\,cm
 at the end of the drive and 10\,ms costs 93\,cm, built up across the
 rows in the four turns (22, 24, 22 and 17\,cm). For 2\,ms the estimate is
-still 3.2\,cm per turn, more than the VIO's own error: the clocks must
+still 3.2\,cm, more than the VIO's own error: the clocks must
 agree to about 0.2\,ms (\exr{ex:13td}). Remedies: a shared clock
 (hardware trigger), or estimating $t_d$ online.
 \end{essex}
@@ -388,14 +436,17 @@ agree to about 0.2\,ms (\exr{ex:13td}). Remedies: a shared clock
   \item The marginalisation prior is linearised once and never again,
         while the factors added later are linearised at the new
         estimate: the inconsistency of Proposition~\bk{prop:fej}.
-        First-estimate Jacobians are the standard fix; the course's
-        implementation does without, and is slightly overconfident.
+        First-estimate Jacobians are the standard fix. The course's
+        implementation does without: with stereo and slow motion the states
+        move little after they have entered the prior, and the test of
+        Chapter~\bk{ch:capstone} finds no overconfidence. Do not count on
+        it in general.
   \item The theorem on the four directions shows that \emph{at least}
         four are unobservable; that there are no others holds under
         general motion only. A straight row is not general motion.
-  \item A blackout of the camera before the first turn is expensive (the
+  \item A blackout of the camera in the first turn is expensive (the
         accelerometer bias is not known yet): begin every session with a
-        turn.
+        turn, with the camera seeing.
   \item A naive filter gains spurious information about yaw, hence the
         first-estimate-Jacobian and observability-constrained variants
         of the MSCKF.
@@ -416,8 +467,8 @@ agree to about 0.2\,ms (\exr{ex:13td}). Remedies: a shared clock
         constraint (the epipolar constraint) with a monocular camera,
         and $6-3=3$ with a stereo pair (trains:
         Proposition~\bk{prop:msckf}).
-  \item \exr{ex:13td}: the sideways error per turn for a given time
-        offset, and the clock accuracy needed (trains:
-        Proposition~\bk{prop:timeoffset}).
+  \item \exr{ex:13td}: the sideways error at the end of a turn for a given
+        time offset, and the clock accuracy needed (trains:
+        Propositions~\bk{prop:timeoffset} and~\bk{prop:tdsteady}).
 \end{tight}
 \end{essexercises}

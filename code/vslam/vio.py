@@ -586,7 +586,7 @@ def gauge_directions(kfs: list[KFState], points: dict[int, np.ndarray]
 def msckf_project(Hx: np.ndarray, Hf: np.ndarray, r: np.ndarray
                   ) -> tuple[np.ndarray, np.ndarray]:
     """Project a feature's linearised measurements r = Hx dx + Hf df + n
-    onto the left null space of Hf (Proposition 13.5): returns
+    onto the left null space of Hf (Proposition 13.6): returns
     (N^T Hx, N^T r) with N an orthonormal basis of that null space."""
     Q, _ = np.linalg.qr(Hf, mode="complete")
     N = Q[:, Hf.shape[1]:]
@@ -601,7 +601,7 @@ def static_init(gyro: np.ndarray, accel: np.ndarray, yaw: float = 0.0
     """Rotation and gyroscope bias from samples taken at rest: the mean
     specific force points up in the body frame (roll, pitch); the mean
     rate is the gyro bias. Yaw is unobservable and is set to `yaw`
-    (Proposition 13.6)."""
+    (Proposition 13.7)."""
     f = accel.mean(axis=0)
     up = f / np.linalg.norm(f)                 # R^T e_z
     # the rotation taking up to e_z (so that R^T e_z = up), then yaw
@@ -618,7 +618,7 @@ def gyro_bias_from_rotations(Rs: list[np.ndarray],
                              pres: list[imu.Preintegration]) -> np.ndarray:
     """Least-squares gyroscope bias from known keyframe rotations:
     minimise sum |Log((dR Exp(J dbg))^T R_i^T R_j)|^2 to first order
-    (Proposition 13.7)."""
+    (Proposition 13.8)."""
     A, b = [], []
     for k, pre in enumerate(pres):
         e = so3_log(pre.dR.T @ Rs[k].T @ Rs[k + 1])
@@ -633,7 +633,7 @@ def align_gravity_velocity(Rs: list[np.ndarray], ps: list[np.ndarray],
                            ) -> tuple[np.ndarray, np.ndarray]:
     """Gravity (in the frame of the poses) and keyframe velocities from
     known poses and preintegrated measurements, by linear least squares
-    on Theorem 12.7 (Proposition 13.7). Returns (g, v (n, 3))."""
+    on Theorem 12.7 (Proposition 13.8). Returns (g, v (n, 3))."""
     n = len(Rs)
     rows, rhs = [], []
     nv = 3 * n
