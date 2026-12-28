@@ -154,7 +154,7 @@ def simulate(traj: Trajectory, duration: float, params: ImuParams,
     dt = params.dt
     n = int(round(duration / dt))
     t = t0 + dt * np.arange(n)
-    # sample at the middle of each interval: the best constant value
+    # sample at the middle of each interval: its mean up to O(dt^2)
     w = np.array([traj.omega(tk + dt / 2) for tk in t])
     f = np.array([traj.R(tk + dt / 2).T @ (traj.acc(tk + dt / 2) - GRAVITY)
                   for tk in t])

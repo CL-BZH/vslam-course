@@ -44,7 +44,8 @@ White noise in continuous time is specified by its \emph{density}
 $\sigma$: its integral over an interval of length $\Delta t$ has
 variance $\sigma^2\Delta t$. A sensor whose output is white noise of
 density $\sigma$, averaged over a sampling interval $\Delta t$, delivers
-samples with standard deviation $\sigma/\sqrt{\Delta t}$. A random walk
+independent samples with standard deviation $\sigma/\sqrt{\Delta t}$. A
+random walk
 driven by white noise of density $\sigma_b$ changes between two samples
 by a Gaussian increment of standard deviation $\sigma_b\sqrt{\Delta t}$.
 \esswords{the noise of a sample depends on the rate, the density does
@@ -57,7 +58,8 @@ The simulations of Part~IV use the noise parameters of the IMU of the
 EuRoC dataset (an ADIS16448): gyroscope density
 $\sigma_g=1.7\times10^{-4}$\,rad/s/$\sqrt{\text{Hz}}$, accelerometer
 density $\sigma_a=2.0\times10^{-3}$\,m/s$^2$/$\sqrt{\text{Hz}}$,
-gyroscope bias random walk $\sigma_{bg}=1.9\times10^{-5}$. At 200\,Hz
+bias random walks $\sigma_{bg}=1.9\times10^{-5}$ and
+$\sigma_{ba}=3.0\times10^{-3}$ (SI units). At 200\,Hz
 the gyroscope's noise per sample is $\sigma_g\sqrt{200}=
 2.4\times10^{-3}$\,rad/s, that is $0.14^\circ$/s.
 \end{essex}
@@ -366,7 +368,12 @@ with information $\Sigma_{ij}^{-1}$. A \emph{bias factor}
 $\vect{b}_j-\vect{b}_i$ with covariance
 $\diag(\sigma_{bg}^2I,\sigma_{ba}^2I)\Delta t_{ij}$, where $\sigma_{bg}$
 and $\sigma_{ba}$ are the densities of the two bias random walks, links
-the biases of successive keyframes.
+the biases of successive keyframes. The IMU factor itself holds the
+biases constant between the two keyframes; the random walk of the
+accelerometer bias inside the interval, left out of $\Sigma_{ij}$, would
+add $\sigma_{ba}^2\Delta t_{ij}^2/(3\sigma_a^2)$ times the variance
+$\sigma_a^2\Delta t_{ij}$ of the velocity: 5\,\% at 0.25\,s, 75\,\% at
+1\,s for the EuRoC IMU.
 \esswords{the residual compares what the IMU measured between the two
 keyframes with what the two states say it should have measured.}
 \end{essdef}

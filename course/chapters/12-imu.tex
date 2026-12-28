@@ -3,10 +3,11 @@
 
 A camera fails in exactly the situations a mower meets every day: when
 it faces a uniform wall of hedge, when it turns quickly at the end of a
-row, when the sun shines straight into the lens, when the deck vibrates.
+row, when the sun shines straight into the lens.
 An inertial measurement unit (IMU) does not care about any of this. It
-measures the angular rate and the acceleration of the body two hundred
-times per second or more, and those can be integrated into motion. But
+measures the angular rate and the acceleration of the body, typically two
+hundred times per second or more, and those can be integrated into
+motion. But
 the integration drifts: within half a minute an IMU alone has lost the
 mower by metres. Vision and inertia are complementary, and Part~IV is
 about fusing them with the other sensors of the garden. This chapter
@@ -26,7 +27,10 @@ Notation for the whole of Part~IV:
 \item perturbations are on the right as in Chapter~\ref{ch:rigid}:
   $R\leftarrow R\Exp(\delta\bphi)$,
   $\vect{v}\leftarrow\vect{v}+\delta\vect{v}$ and
-  $\p\leftarrow\p+R\,\delta\p$.
+  $\p\leftarrow\p+R\,\delta\p$. For the pose this is, to first order,
+  the right perturbation $T_{WB}\Exp(\delta\p,\delta\bphi)$ of
+  Chapter~\ref{ch:rigid}; only the order of the components changes, the
+  rotation coming first here.
 \end{itemize}
 
 \section{What an IMU measures}
@@ -52,13 +56,24 @@ biases follow random walks, $\dot{\vect{b}}_g=\vect{\eta}_{bg}$,
 $\dot{\vect{b}}_a=\vect{\eta}_{ba}$.
 \end{definition}
 
-The model leaves out the rotation of the Earth ($7.3\times10^{-5}$\,rad/s,
-$15^\circ$/h), which is below the bias uncertainty of consumer MEMS
-gyroscopes. It also leaves out scale factors, misalignment between axes,
+The model leaves out the rotation of the Earth. The gyroscope measures it
+too, but its rate $\Omega=7.3\times10^{-5}$\,rad/s ($15^\circ$/h) is far
+below the bias of a consumer MEMS gyroscope at switch-on, which is of the
+order of $0.1$ to $1^\circ$/s ($360$ to $3600^\circ$/h). In the
+accelerometer, the rotation of the Earth adds the Coriolis acceleration,
+at most $2\Omega\norm{\vect{v}}=1.5\times10^{-4}$\,m/s$^2$ at 1\,m/s, and a
+centrifugal acceleration that is counted in $\vect{g}$ by convention. The
+norm of $\vect{g}$ itself goes from 9.78\,m/s$^2$ at the equator to
+9.83\,m/s$^2$ at the poles; the difference with the value used would pass
+for a bias of the accelerometer.
+
+The model also leaves out scale factors, misalignment between axes,
 sensitivity of the gyroscope to acceleration, and the dependence of
-everything on temperature. A factory or Allan-style calibration takes
-care of the first ones, and the bias random walk partly absorbs the
-rest. The position of the IMU relative to the camera, and the time
+everything on temperature. The first two are measured by a calibration,
+in the factory or on the bench, in which the sensor is turned into known
+orientations and at known rates; a recording at rest, such as the one of
+the next section, does not show them. The bias random walk partly absorbs
+the rest. The position of the IMU relative to the camera, and the time
 offset between the two, matter as much as the noise; they are
 Chapter~13's business.
 
@@ -73,8 +88,9 @@ m/s$^2$/$\sqrt{\text{Hz}}$ (or $\mu g/\sqrt{\text{Hz}}$).
 
 \begin{proposition}{Discrete-time noise}{discnoise}
 A sensor whose output is white noise of density $\sigma$, averaged over a
-sampling interval $\Delta t$, delivers samples with standard deviation
-$\sigma/\sqrt{\Delta t}$. A random walk driven by white noise of density
+sampling interval $\Delta t$, delivers independent samples with standard
+deviation $\sigma/\sqrt{\Delta t}$. A random walk driven by white noise of
+density
 $\sigma_b$ changes between two samples by a Gaussian increment of
 standard deviation $\sigma_b\sqrt{\Delta t}$.
 \end{proposition}
@@ -87,7 +103,9 @@ t-s)$ for $s<t$; consequently $\E[W(s)W(u)]=\min(s,u)$ (J.-F.~Le~Gall,
 \emph{Brownian Motion, Martingales, and Stochastic Calculus}, Springer,
 2016, Definition~2.12 and Propositions~2.2 and~2.3).
 The average over the interval is $\frac{\sigma}{\Delta t}(W(t+\Delta t)-
-W(t))$, of variance $\sigma^2\Delta t/\Delta t^2=\sigma^2/\Delta t$. The
+W(t))$, of variance $\sigma^2\Delta t/\Delta t^2=\sigma^2/\Delta t$; the
+averages over two different sampling intervals are independent, because
+the increments are. The
 random walk $\sigma_bW$ changes by $\sigma_b(W(t+\Delta t)-W(t))$, of
 variance $\sigma_b^2\Delta t$.
 \end{proof}
@@ -236,7 +254,8 @@ Over $n=T/\Delta t$ steps the errors of order $\Delta t^2$ add up to an
 error of order $\Delta t$: the scheme is first order. How large the
 error is depends on when the samples are taken. In our simulator
 (\code{imu.simulate}) each sample is the value at the middle of its
-step, the best constant value for that step. The scheme nevertheless
+step, which differs from the mean value over the step by $O(\Delta t^2)$
+only. The scheme nevertheless
 rotates the specific force with the orientation at the start of the
 step, and $R(t+\frac12\Delta t)\approx R(t)(I+\frac12\Delta t\,\hatop{
 \bomega})$, so each step leaves out $\frac12\Delta t\,R\,\hatop{\bomega}
@@ -248,12 +267,15 @@ the frame of the body at $t_i$, is therefore about
 \]
 which at 200\,Hz on a mower is
 comparable to the noise (\cref{fig:imubias}, right). Higher-order
-schemes exist (midpoint integration, closed-form preintegration); this
-one is what most systems and GTSAM use.
+schemes exist (midpoint integration, which the code of VINS-Mono uses, or
+closed-form preintegration); this one is the scheme of Forster
+et~al.\ (see the further reading) and of GTSAM.
 
 How fast does the integration drift? The next proposition linearises
-the errors for a level IMU at rest, which is also what governs a slowly
-moving mower.
+the errors for a level IMU at rest. At constant velocity and without
+rotation the true rate and the true acceleration are zero too, and the
+same equations hold. In a turn they do not: the biases turn with the
+body.
 
 \begin{proposition}{Strapdown drift}{drift}
 Consider a level IMU at rest ($R=I$) whose integration starts with the
@@ -656,14 +678,34 @@ with information $\Sigma_{ij}^{-1}$, the corrected measurements
 \eqref{eq:biasupd} being evaluated at the biases $\vect{b}_i$ of
 keyframe $i$. A \emph{bias factor} $\vect{b}_j-\vect{b}_i$ with
 covariance $\diag(\sigma_{bg}^2I,\sigma_{ba}^2I)\Delta t_{ij}$
-(\cref{prop:discnoise}) links the biases of successive keyframes.
+(\cref{prop:discnoise}), where $\sigma_{bg}$ and $\sigma_{ba}$ are the
+densities of $\vect{\eta}_{bg}$ and $\vect{\eta}_{ba}$, links the biases of
+successive keyframes.
 \end{definition}
 
 The residual compares the measurements with \eqref{eq:preintinv}. Its
 rotation part is the error $\delta\bphi_{ij}$ of \eqref{eq:preinterr}
 with a sign change, and its velocity and position parts are $-\delta
 \vect{v}_{ij}$ and $-\delta\p_{ij}$; the signs do not affect the
-covariance, so $\Sigma_{ij}$ is the covariance of $\vect{r}_{ij}$.
+covariance, so at the true states and biases $\Sigma_{ij}$ is, to first
+order, the covariance of $\vect{r}_{ij}$.
+
+One effect is left out. The factor holds the biases constant between the
+two keyframes, and their random walk acts only through the bias factor.
+But the bias also walks inside the interval. Without rotation, the walk
+$\sigma_{ba}W(t)$ of one component of $\vect{b}_a$ adds to that component
+of $\Delta\vect{v}_{ij}$ the error $\sigma_{ba}\int_0^{\Delta t_{ij}}
+W(t)\,dt$, of variance $\sigma_{ba}^2\Delta t_{ij}^3/3$ (the integral of
+the proof of \cref{prop:drift}), next to the $\sigma_a^2\Delta t_{ij}$ of
+the white noise. The ratio of the two is
+\[
+\frac{\sigma_{ba}^2\,\Delta t_{ij}^2}{3\,\sigma_a^2},
+\]
+that is, with the EuRoC values $\sigma_a=2.0\times10^{-3}$ and $\sigma_{ba}
+=3.0\times10^{-3}$, 5\,\% for keyframes 0.25\,s apart, but 75\,\% for
+keyframes 1\,s apart. The simple factor is therefore good for close
+keyframes. GTSAM's \code{CombinedImuFactor} keeps this term, and its
+correlation with the bias of keyframe $j$.
 
 \begin{proposition}{Jacobians of the IMU factor}{imujac}
 With perturbations $R\leftarrow R\Exp(\delta\bphi)$, $\vect{v}\leftarrow
@@ -835,8 +877,9 @@ frame, which determines roll and pitch. A rotation about the vertical,
 $R\leftarrow R_z(\psi)R$, leaves $R\T\vect{e}_z$ unchanged, so yaw is not
 observable. A bias $b$ along body $x$ tilts the measured vertical by an
 angle $\arctan(b/g)\approx b/g$; for $0.02$\,m/s$^2$, $2.0\times10^{-3}$\,
-rad $=0.12^\circ$. This is why the accelerometer bias and the tilt are
-hard to separate without motion.
+rad $=0.12^\circ$. A tilt and a horizontal bias give the same reading: at
+rest nothing separates them. Chapter~\ref{ch:vio} shows that a rotation
+does (\cref{prop:tiltbias}).
 
 \textbf{12.4.} Gravity is constant in the world frame, while the
 preintegrated quantities are expressed in the frame of keyframe $i$;
