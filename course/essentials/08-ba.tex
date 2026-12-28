@@ -105,6 +105,32 @@ the reduced camera system. Damping adds $\lambda D_c$ to $U$ and
 $\lambda D_p$ to $V$, which keeps both block structures.
 \end{essproof}
 
+\begin{essex}[2]{Three cameras and two points on a line}{ex:tinyschur}
+Places $c_1=0$ (held fixed), $c_2$, $c_3$, posts $X_1$, $X_2$, measurements
+$z_{ij}=X_j-c_i$ with $\sigma=0.1$: $z_{11}=5$, $z_{12}=7$, $z_{21}=2.8$,
+$z_{22}=5.2$, $z_{32}=3.1$ (Example~\bk{ex:tinyba}). Each measurement adds $100$
+to one entry of $U$ and one of $V$, and makes an entry $-100$ of $W$:
+\[
+  U=100\begin{pmatrix}2&0\\0&1\end{pmatrix},\quad
+  V=100\begin{pmatrix}2&0\\0&3\end{pmatrix},\quad
+  W=-100\begin{pmatrix}1&1\\0&1\end{pmatrix},\quad
+  S=\frac{100}6\begin{pmatrix}7&-2\\-2&4\end{pmatrix}.
+\]
+\begin{tight}
+  \item \emph{Start}: the map of the first camera, $X=(5,7)$, taken for exact,
+        gives $c=(0,2.0,3.9)$. Then $\vect{g}_c=\vect0$ and
+        $\vect{g}_p=(20,-20)$.
+  \item \emph{Cameras}: $S\vect\delta_c=WV^{-1}\vect{g}_p=(-3.33,6.67)$ gives
+        $\vect\delta_c=(0,0.1)$.
+  \item \emph{Points}: $\vect\delta_p=-V^{-1}(\vect{g}_p+W\T\vect\delta_c)=
+        (-0.1,0.1)$. The result is $c=(0,2.0,4.0)$, $X=(4.9,7.1)$: the second
+        view has corrected the post from which the third camera was located.
+  \item \emph{Accuracy} (Example~\bk{ex:tinycov}): $S^{-1}$ gives the standard
+        deviations $0.10$ and $0.13$ of $c_2$ and $c_3$; with the points taken
+        for exact, $U^{-1}$ would announce $0.07$ and $0.10$.
+\end{tight}
+\end{essex}
+
 \begin{essthm}[2]{Structure and cost of the reduced system}{prop:rcs}
 With the notation of Theorem~\bk{thm:schurba}, the block $S_{ik}$,
 $i\neq k$, equals $-\sum_jW_{ij}V_j^{-1}W_{kj}\T$, summed over the
