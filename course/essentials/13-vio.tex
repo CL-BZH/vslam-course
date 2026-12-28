@@ -97,6 +97,14 @@ once and leaves the window at the same time: nothing is counted twice.
 A track that continues simply becomes a new landmark.
 \end{essmethod}
 
+\begin{essex}[2]{The smallest marginalisation}{ex:margsmall}
+On a line, a prior says $x_1=0$ (variance $0.1$), the IMU $x_2-x_1=1$
+(variance $0.5$), and a landmark is seen $5$ ahead of $x_1$ and $4.2$ ahead of
+$x_2$ (variance $1$ each). Without the landmark there remains $x_2-x_1=0.8$,
+variance $2$; with the IMU, $x_2-x_1=(2\times1+0.5\times0.8)/2.5=0.96$, variance
+$0.4$; without $x_1$, the prior $x_2=0.96$, variance $0.5$.
+\end{essex}
+
 \esssection{What the fusion can observe}
 
 \begin{essthm}[3]{Four unobservable directions}{thm:vionull}
@@ -129,7 +137,9 @@ pitch, the velocities and the biases are observable.
 \esswords{a visual-only system is blind to six directions, a rigid
 motion of the whole map and trajectory; the IMU adds gravity, a vector
 known in the world frame, which fixes two of the three rotations.
-Position and yaw can still drift.}
+Position and yaw can still drift. A tilt of $1^\circ$, the biases being held,
+changes the velocity residual over $0.25$\,s by $0.043$\,m/s, $43$ times the
+noise of the EuRoC accelerometer.}
 \end{essthm}
 
 \begin{essproof}[3]{Four unobservable directions}{thm:vionull}
@@ -182,13 +192,13 @@ tilt error does not: that is when the bias becomes known.}
     \node[black!60, right] at (1.8,0) {horizontal};
     \draw[->, very thick, defblue] (0,0) -- (0,2.6);
     \node[defblue, left] at (-0.05,1.9) {$-\vect{g}$ (true)};
-    \draw[->, very thick, thmred] (0,0) -- (0.673,2.511);
-    \node[thmred, right] at (0.75,2.0) {$-\vect{g}$ seen through};
-    \node[thmred, right] at (0.75,1.6) {a tilt $\delta\theta$};
+    \draw[->, very thick, defblue!50] (0,0) -- (0.673,2.511);
+    \node[defblue!60, right] at (0.75,2.0) {$-\vect{g}$ seen through};
+    \node[defblue!60, right] at (0.75,1.6) {a tilt $\delta\theta$};
     \draw (0,1.0) arc (90:75:1.0);
     \node at (0.22,1.3) {$\delta\theta$};
-    \draw[->, very thick, propamber] (0,2.72) -- (0.673,2.72);
-    \node[propamber, above] at (0.34,2.75)
+    \draw[->, very thick, thmred] (0,2.72) -- (0.673,2.72);
+    \node[thmred, above] at (0.34,2.75)
       {$g\sin\delta\theta\approx g\,\delta\theta$};
   \end{scope}
   % right: what a turn changes, seen from above in the body frame
@@ -206,8 +216,8 @@ tilt error does not: that is when the bias becomes known.}
   \end{scope}
 \end{tikzpicture}}{Left (side view, angle exaggerated): gravity seen
 through a tilt error $\delta\theta$ has a horizontal part
-$g\,\delta\theta$ (amber). Right (the horizontal plane of the body frame,
-seen from above): on a row the effect of the tilt error (red) is a
+$g\,\delta\theta$ (red). Right (the horizontal plane of the body frame,
+seen from above): on a row this effect of the tilt error (red) is a
 constant vector of the body frame, which an accelerometer bias (amber)
 reproduces; after a turn to the left it has turned in the body frame,
 and the bias has not.}
@@ -426,7 +436,8 @@ $\dot\psi$ falls to zero at the end of a turn, the camera turns by
 $t_d\,\dot\psi$ less than the gyroscope says, and the optimiser explains
 this by a sideways translation of about $t_d\,\dot\psi\,d$ for a scene at
 distance $d$. The error stays. The start of the turn adds its own in the
-same direction of the world.}
+same direction of the world, and so do turns to the left and to the right: on a
+mowing pattern all these errors add up.}
 \end{essthm}
 
 \begin{essex}[2]{What a few milliseconds cost}{fig:viotd}

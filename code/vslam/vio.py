@@ -72,7 +72,7 @@ def stereo_residuals(R: np.ndarray, p: np.ndarray, X: np.ndarray,
     """Whitened residuals r (k, 3) of stereo measurements z (k, 3) of
     points X (k, 3) seen from body poses (R (k, 3, 3), p (k, 3)), their
     Jacobians A (k, 3, 15) w.r.t. the body state and B (k, 3, 3) w.r.t.
-    the point, and the depths (Proposition 13.1)."""
+    the point, and the depths (Proposition 13.2)."""
     cam, b = stereo.cam, stereo.baseline
     Rbc, tbc = T_bc[:3, :3], T_bc[:3, 3]
     Rc = R @ Rbc                                       # (k, 3, 3)
@@ -456,7 +456,7 @@ class SlidingWindowVIO:
 
     def transform(self, Q: np.ndarray, t: np.ndarray) -> None:
         """Move the whole window by x -> Q x + t, Q a rotation about the
-        vertical: a symmetry of the cost (Theorem 13.3), used to align the
+        vertical: a symmetry of the cost (Theorem 13.5), used to align the
         window to another frame (Chapter 14). The prior's linearisation
         point moves too, and since its velocity coordinates v - v0 rotate
         with Q, its blocks are rotated: H -> M H M^T, g -> M g."""
@@ -563,7 +563,7 @@ def gauge_directions(kfs: list[KFState], points: dict[int, np.ndarray]
                      ) -> np.ndarray:
     """The four directions (columns) along which the VIO cost is
     invariant, in the local coordinates of (states, points): translations
-    along x, y, z and the rotation about gravity (Theorem 13.3)."""
+    along x, y, z and the rotation about gravity (Theorem 13.5)."""
     N, pid = len(kfs), sorted(points)
     n = NX * N + 3 * len(pid)
     U = np.zeros((n, 4))
@@ -586,7 +586,7 @@ def gauge_directions(kfs: list[KFState], points: dict[int, np.ndarray]
 def msckf_project(Hx: np.ndarray, Hf: np.ndarray, r: np.ndarray
                   ) -> tuple[np.ndarray, np.ndarray]:
     """Project a feature's linearised measurements r = Hx dx + Hf df + n
-    onto the left null space of Hf (Proposition 13.6): returns
+    onto the left null space of Hf (Proposition 13.9): returns
     (N^T Hx, N^T r) with N an orthonormal basis of that null space."""
     Q, _ = np.linalg.qr(Hf, mode="complete")
     N = Q[:, Hf.shape[1]:]
@@ -601,7 +601,7 @@ def static_init(gyro: np.ndarray, accel: np.ndarray, yaw: float = 0.0
     """Rotation and gyroscope bias from samples taken at rest: the mean
     specific force points up in the body frame (roll, pitch); the mean
     rate is the gyro bias. Yaw is unobservable and is set to `yaw`
-    (Proposition 13.7)."""
+    (Proposition 13.11)."""
     f = accel.mean(axis=0)
     up = f / np.linalg.norm(f)                 # R^T e_z
     # the rotation taking up to e_z (so that R^T e_z = up), then yaw
@@ -618,7 +618,7 @@ def gyro_bias_from_rotations(Rs: list[np.ndarray],
                              pres: list[imu.Preintegration]) -> np.ndarray:
     """Least-squares gyroscope bias from known keyframe rotations:
     minimise sum |Log((dR Exp(J dbg))^T R_i^T R_j)|^2 to first order
-    (Proposition 13.8)."""
+    (Proposition 13.13)."""
     A, b = [], []
     for k, pre in enumerate(pres):
         e = so3_log(pre.dR.T @ Rs[k].T @ Rs[k + 1])
@@ -633,7 +633,7 @@ def align_gravity_velocity(Rs: list[np.ndarray], ps: list[np.ndarray],
                            ) -> tuple[np.ndarray, np.ndarray]:
     """Gravity (in the frame of the poses) and keyframe velocities from
     known poses and preintegrated measurements, by linear least squares
-    on Theorem 12.12 (Proposition 13.8). Returns (g, v (n, 3))."""
+    on Theorem 12.12 (Proposition 13.13). Returns (g, v (n, 3))."""
     n = len(Rs)
     rows, rhs = [], []
     nv = 3 * n

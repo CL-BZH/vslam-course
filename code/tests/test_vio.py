@@ -173,7 +173,7 @@ def test_alignment_recovers_gravity_velocity_and_gyro_bias():
 
 
 def test_tilt_and_accelerometer_bias_trade_without_rotation():
-    """Proposition 13.4: without rotation, a small horizontal rotation of
+    """Proposition 13.6: without rotation, a small horizontal rotation of
     the states with db_a = -R^T (dtheta x g) leaves the IMU residual
     unchanged to first order; with two headings in the window no common
     db_a does."""

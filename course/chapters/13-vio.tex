@@ -49,6 +49,67 @@ pose is $R_c=R_kR_{BC}$, $\vect{c}=\p_k+R_k\vect{t}_{BC}$, and a world
 point $\vect{X}$ has camera coordinates $\vect{q}=R_c\T(\vect{X}-\vect{c})$.
 The stereo projection of $\vect{q}$ is the one of \cref{def:ba}.
 
+\begin{example}{The flower, from the IMU to the pixel}{flowervio}
+The camera of \cref{ex:flowerpix} is now fixed to a mower
+(\cref{fig:flowervio}). The IMU is at $\p_k=(3,1.1,0.2)$ and the mower heads
+along the $y$ axis of the
+world: $x$ forward and $y$ to the left are the directions $(0,1,0)$ and
+$(-1,0,0)$, the first two columns of $R_k$. The camera is $0.4$\,m in front of
+the IMU and $0.8$\,m above, $\vect{t}_{BC}=(0.4,0,0.8)$, and looks straight
+ahead: its axes $x$ (right), $y$ (down) and $z$ (forward) are, in the body
+frame, the columns of $R_{BC}$. Hence
+\[
+R_k=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\quad
+R_{BC}=\begin{pmatrix}0&0&1\\-1&0&0\\0&-1&0\end{pmatrix},\quad
+R_c=R_kR_{BC}=\begin{pmatrix}1&0&0\\0&0&1\\0&-1&0\end{pmatrix},
+\]
+\[
+\vect{c}=\p_k+R_k\vect{t}_{BC}=(3,1.1,0.2)+(0,0.4,0.8)=(3,1.5,1).
+\]
+This is the camera of \cref{ex:flowerpix}, so the flower $\vect{X}=(3,3,0)$ has
+again $\vect{q}=(0,1,1.5)$ and the pixel $(320,440)$; in the right image of the
+stereo pair of \cref{ex:stereonum} it is in the column $320-36/1.5=296$. If the
+detector finds it at $(321.5,440.5,297)$, the residual, before the division by
+the standard deviation, is $(1.5,0.5,1)$ pixels.
+
+\smallskip
+\emph{What the residual says about the state.} Let the mower turn to the left by
+$\delta\bphi=(0,0,0.01)$\,rad. The camera turns with it, which moves the flower
+to the right by $1.5\times0.01=0.015$\,m in the camera frame; and the camera,
+$0.4$\,m in front of the IMU, moves to the left by $0.4\times0.01=0.004$\,m,
+which moves the flower to the right again. In total $\delta\vect{q}=(0.019,0,
+0)$: the pixel moves by $300\times0.019/1.5=3.8$ columns. The two terms of the
+next proposition are these two effects.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small,scale=2.6]
+  \draw[lawngreen!70!black,thick] (-0.35,0) -- (3.5,0);
+  \draw[thick,black!55,fill=black!8] (0.65,0.08) -- (1.55,0.08) -- (1.55,0.32)
+    -- (1.25,0.42) -- (0.65,0.42) -- cycle;
+  \draw[black!45,line width=1.6pt] (1.44,0.35) -- (1.44,0.94);
+  \fill[black!65] (0.85,0.08) circle (0.08) (1.4,0.08) circle (0.08);
+  \draw[->,very thick,defblue] (0,0) -- node[above,sloped] {$\p_k$}
+    (1.08,0.196);
+  \draw[->,very thick,propamber] (1.1,0.2) -- node[left=2pt,pos=0.6]
+    {$R_k\vect{t}_{BC}$} (1.49,0.98);
+  \draw[->,very thick,thmred] (1.5,1) -- node[above right=-2pt]
+    {$R_c\,\vect{q}=\vect{X}-\vect{c}$} (2.98,0.02);
+  \fill (0,0) circle (0.022) node[below=2pt] {$W$};
+  \fill (1.1,0.2) circle (0.025) node[below right=-1pt] {$B$};
+  \fill (1.5,1) circle (0.025) node[above] {$C$};
+  \fill (3,0) circle (0.025) node[below=2pt] {$\vect{X}$};
+  \draw[->,black!60] (-0.25,0) -- (-0.25,0.4) node[left] {$z$};
+  \draw[->,black!60] (3.2,0.0) -- (3.55,0.0) node[below] {$y$};
+\end{tikzpicture}
+\caption{The point of \cref{ex:flowervio}, seen from the side: from the origin
+of the world $W$ to the IMU $B$ (blue), from the IMU to the camera $C$ (amber),
+from the camera to the flower $\vect{X}$ (red). The state contains the position
+and the rotation of $B$, not those of $C$.}
+\label{fig:flowervio}
+\end{figure}
+
 \begin{proposition}{Jacobians of the camera point}{viojac}
 With $R_k\leftarrow R_k\Exp(\delta\bphi)$, $\p_k\leftarrow\p_k+R_k\,
 \delta\p$ and $\vect{X}\leftarrow\vect{X}+\delta\vect{X}$, to first order
@@ -66,23 +127,27 @@ Perturbing the rotation and the position,
 $R_k\Exp(\delta\bphi)R_{BC}=R_c\Exp(R_{BC}\T\delta\bphi)$ by
 \eqref{eq:so3id}, and $\vect{c}$ becomes
 $\p_k+R_k\delta\p+R_k\Exp(\delta\bphi)\vect{t}_{BC}\approx\vect{c}+R_k
-\delta\p-R_k\hatop{\vect{t}_{BC}}\delta\bphi$. Hence
+\delta\p-R_k\hatop{\vect{t}_{BC}}\delta\bphi$. Hence $\vect{q}$ becomes
 \[
-\vect{q}'\approx\bigl(I-\hatop{(R_{BC}\T\delta\bphi)}\bigr)R_c\T
+\vect{q}+\delta\vect{q}\approx\bigl(I-\hatop{(R_{BC}\T\delta\bphi)}\bigr)R_c\T
 \bigl(\vect{X}-\vect{c}-R_k\delta\p+R_k\hatop{\vect{t}_{BC}}\delta\bphi
 \bigr).
 \]
 Expanding to first order with $R_c\T R_k=R_{BC}\T$ and
 $-\hatop{\vect{a}}\vect{q}=\hatop{\vect{q}}\vect{a}$ gives
-$\vect{q}'\approx\vect{q}+\hatop{\vect{q}}R_{BC}\T\delta\bphi-R_{BC}\T
+$\delta\vect{q}\approx\hatop{\vect{q}}R_{BC}\T\delta\bphi-R_{BC}\T
 \delta\p+R_{BC}\T\hatop{\vect{t}_{BC}}\delta\bphi$. The point enters
-linearly through $R_c\T\vect{X}$.
+linearly through $R_c\T\vect{X}$, which gives the third Jacobian.
 \end{proof}
 
 The residual Jacobians are those of $\vect{q}$ multiplied by the
 projection Jacobian (\cref{prop:projjac}), as in Chapter~\ref{ch:ba}.
 
 \section{The sliding window}
+
+Every keyframe adds 15 unknowns and new landmarks. To work in real time, the
+smoother keeps the last $N$ keyframes only and replaces everything older by one
+quadratic term, the prior.
 
 \begin{definition}{Sliding-window VIO}{swvio}
 Let the window hold keyframes $k=1,\dots,N$ and landmarks $\vect{X}_l$.
@@ -120,7 +185,8 @@ motion. With every new keyframe it:
   oldest one.
 \end{enumerate}
 
-Marginalisation follows \cref{prop:margprior}. The oldest keyframe is
+Marginalisation follows \cref{prop:margprior} (\cref{fig:viowindow}). The oldest
+keyframe is
 removed together with every landmark it observes and \emph{all} the
 observations of those landmarks, also those made from the other
 keyframes in the window. The factors removed (the old prior, the first
@@ -137,22 +203,138 @@ are the same point is not used, which loses some information but adds none
 that is false. VINS-Mono turns its oldest frame into a prior by a Schur
 complement too.
 
+\begin{figure}[ht]
+\newcommand{\windowkf}[2]{\node[circle,draw,thick,minimum size=7mm,
+  inner sep=0pt,fill=defblue!12] (x#1) at (#2,0) {$\vect{x}_#1$};}
+\newcommand{\windowlm}[2]{\node[circle,draw,thick,minimum size=6.5mm,
+  inner sep=0pt,fill=lawngreen!18] (l#1) at (#2,1.9) {$\vect{X}_#1$};}
+\noindent
+\begin{tikzpicture}[font=\small]
+  \fill[black!10,rounded corners=8pt] (-0.75,-0.6) -- (0.75,-0.6) --
+    (0.75,0.9) -- (2.55,1.35) -- (2.55,2.4) -- (-0.75,2.4) -- cycle;
+  \windowkf10 \windowkf2{1.75} \windowkf3{3.5} \windowkf4{5.25}
+  \windowlm1{0.3} \windowlm2{2.05} \windowlm3{4.4}
+  \draw[very thick,defblue] (x1) -- (x2) -- (x3) -- (x4);
+  \draw[very thick,thmred] (x1) -- (-1.05,0);
+  \fill[thmred] (-1.05,0) circle (2.6pt);
+  \draw[thick,densely dashed] (l1) -- (x1) (l1) -- (x2) (l2) -- (x1)
+    (l2) -- (x2) (l2) -- (x3);
+  \draw (l3) -- (x3) (l3) -- (x4) (l3) -- (x2);
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[font=\small]
+  \windowkf2{1.75} \windowkf3{3.5} \windowkf4{5.25} \windowlm3{4.4}
+  \draw[very thick,defblue] (x2) -- (x3) -- (x4);
+  \draw (l3) -- (x3) (l3) -- (x4) (l3) -- (x2);
+  \draw[very thick,thmred] (x2) .. controls (2.1,-0.9) and (3.1,-0.9) .. (x3);
+  \fill[thmred] (2.62,-0.67) circle (2.6pt);
+  \path (1.2,-0.67) -- (1.2,2.4);
+\end{tikzpicture}
+\caption{A window of four keyframes and three landmarks, before and after the
+marginalisation of $\vect{x}_1$. Left: the prior (red), the IMU and bias
+factors (blue lines between keyframes) and the observations (thin lines).
+$\vect{x}_1$ sees $\vect{X}_1$ and $\vect{X}_2$: they are removed with it (grey
+area), and so are all their observations (dashed), also those from $\vect{x}_2$
+and $\vect{x}_3$. Right: the new prior (red) links $\vect{x}_2$, which an IMU
+factor connected to $\vect{x}_1$, and $\vect{x}_3$, which had seen
+$\vect{X}_2$.}
+\label{fig:viowindow}
+\end{figure}
+
+\begin{example}[unbreakable]{The smallest marginalisation}{margsmall}
+Two keyframes at $x_1$ and $x_2$ on a line and one landmark at $X$. A prior says
+$x_1=0$, with the variance $0.1$; the IMU says $x_2-x_1=1$, with the variance
+$0.5$; the landmark is seen $5$ ahead of $x_1$ and $4.2$ ahead of $x_2$, each
+with the variance $1$. We remove $x_1$ and $X$, by hand.
+\begin{itemize}[nosep]
+\item \emph{Remove $X$.} Its two observations leave one relation between the
+  keyframes: $x_2-x_1=5-4.2=0.8$, with the variance $1+1=2$.
+\item \emph{Combine} it with the IMU. The information, one over the variance,
+  adds up: $\frac1{0.5}+\frac12=2.5$; so $x_2-x_1=(2\times1+0.5\times0.8)/2.5=
+  0.96$, with the variance $1/2.5=0.4$.
+\item \emph{Remove $x_1$.} With $x_1=0$ and its variance $0.1$, there remains
+  $x_2=0.96$, with the variance $0.1+0.4=0.5$.
+\end{itemize}
+The four factors have become one prior on $x_2$, $\frac12(x_2-0.96)^2/0.5$.
+\Cref{prop:margprior} gives the same in one step. In the order $(x_2,x_1,X)$ the
+information matrix is
+\[
+H=\begin{pmatrix}3&-2&-1\\-2&13&-1\\-1&-1&2\end{pmatrix},\qquad
+H'=3-\begin{pmatrix}-2&-1\end{pmatrix}\begin{pmatrix}13&-1\\-1&2
+\end{pmatrix}^{-1}\begin{pmatrix}-2\\-1\end{pmatrix}=3-1=2=\frac1{0.5}.
+\]
+The observation from $x_2$ is now in the prior. If it stayed in the window too,
+it would be counted twice.
+\end{example}
+
 The prior is linearised once and never again: as the states it involves
 move, its Jacobians stay those of the old linearisation point, while the
 factors added later are linearised at the new estimate. This is the
-inconsistency of \cref{prop:fej}, and \emph{first-estimate Jacobians}
-are its standard fix. Our implementation does without. The information
-that it gains falsely depends on how far the states move after they have
+inconsistency of \cref{prop:fej}: the two groups of factors do not agree on
+what a rotation of the whole world does to the states, and together they seem
+to measure the heading, which nobody has measured (\cref{ex:gaugetiny} shows it
+with two poses). The standard fix, \emph{first-estimate Jacobians}, linearises
+also the later factors at the old estimate, for the states that are in the
+prior. Our implementation does without. The information that it
+gains falsely depends on how far the states move after they have
 entered the prior; with stereo and slow motion they move little, and
 the test of Chapter~\ref{ch:capstone} finds no overconfidence on the garden
-drive. A monocular system, or a bad initialisation, has no such excuse.
+drive. With a monocular camera, or after a bad initialisation, the states move
+much more, and the question cannot be left aside.
 
 \section{What the fusion can observe}
 
-A visual--only system is blind to a rigid motion of the whole map and
-trajectory: six gauge directions (\cref{prop:gauge}). The IMU adds
-gravity, a vector known in the world frame, which fixes two of the
-three rotations.
+Which errors can the estimate make without any measurement noticing? A
+visual--only system is blind to a rigid motion of the whole map and
+trajectory: three translations and three rotations, six gauge directions
+(\cref{prop:gauge}), and a seventh one, the scale, if it has one camera only.
+The IMU adds gravity, a vector known in the world frame. If the whole estimate
+is shifted, or turned about the vertical, the accelerometer still sees gravity
+where it should; if it is tilted, it does not (\cref{fig:viogauge}). Gravity
+thus fixes two of the three rotations, and four directions remain.
+
+\begin{figure}[ht]
+\newcommand{\topvehicle}[4]{\draw[thick,#4,fill=#4,fill opacity=0.2,
+  shift={(#1,#2)},rotate=#3] (-0.2,-0.13) -- (0.12,-0.13) -- (0.24,0) --
+  (0.12,0.13) -- (-0.2,0.13) -- cycle;}
+\newcommand{\topdrive}[1]{%
+  \draw[#1] (0,0) -- (2,0) arc (-90:0:0.6);
+  \topvehicle{0}{0}{0}{#1} \topvehicle{1}{0}{0}{#1}
+  \topvehicle{2}{0}{0}{#1} \topvehicle{2.6}{0.6}{90}{#1}
+  \fill[#1] (0.9,0.85) circle (2pt) (3.2,-0.3) circle (2pt);}
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \topdrive{defblue}
+  \begin{scope}[shift={(1.1,1.35)},rotate=25] \topdrive{propamber}
+  \end{scope}
+  \node[align=center] at (1.6,-1.1) {seen from above: turned by $25^\circ$
+    and shifted,\\ gravity is at right angles to the page for both};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \newcommand{\sidevehicle}{\draw[thick] (-0.45,0.12) -- (0.45,0.12) --
+    (0.45,0.3) -- (0.2,0.42) -- (-0.45,0.42) -- cycle;
+    \fill (-0.28,0.1) circle (0.1) (0.28,0.1) circle (0.1);}
+  \begin{scope}[defblue]
+    \draw (-0.8,0) -- (0.8,0); \sidevehicle
+    \draw[->,very thick] (0,0.3) -- (0,1.6);
+  \end{scope}
+  \begin{scope}[xshift=3.1cm]
+    \draw[->,very thick,defblue] (0,0.3) -- (0,1.6);
+    \begin{scope}[rotate around={15:(0,0.3)},thmred]
+      \draw (-0.8,0) -- (0.8,0); \sidevehicle
+      \draw[->,very thick] (0,0.3) -- (0,1.6);
+    \end{scope}
+  \end{scope}
+  \node[align=center] at (1.5,-1.1) {seen from the side: tilted by $15^\circ$,
+    \\the measured force is no longer vertical};
+\end{tikzpicture}
+\caption{Left: a drive with two landmarks (blue), and the same drive moved as a
+whole (amber): the images and the readings of the IMU are the same. Right: the
+force that the accelerometer measures on a mower at rest (arrow) belongs to the
+body. In the true estimate (blue) it is vertical and compensates gravity. In a
+tilted estimate (red) it does not: this mower should be accelerating, and the
+images show that it is not.}
+\label{fig:viogauge}
+\end{figure}
 
 \begin{theorem}{Four unobservable directions}{vionull}
 Let $Q=\Exp(\theta\vect{e}_z)$ be a rotation about the direction of
@@ -185,16 +367,23 @@ R_c\T(\vect{X}-\vect{c})$ is unchanged.
 \emph{IMU residuals.} $(QR_i)\T QR_j=R_i\T R_j$, so the rotation residual
 is unchanged. For the velocity, $(QR_i)\T(Q\vect{v}_j-Q\vect{v}_i-\vect{g}
 \Delta t)=R_i\T(\vect{v}_j-\vect{v}_i-Q\T\vect{g}\Delta t)$, and $Q\T
-\vect{g}=\vect{g}$ because $Q$ rotates about $\vect{g}$. The position
-residual is the same, the translation $\vect{t}$ cancelling in $\p_j-
-\p_i$. The biases do not move, so the bias factors and the bias
+\vect{g}=\vect{g}$ because $Q$ rotates about $\vect{g}$. For the position,
+the translation $\vect{t}$ cancels in the difference of the two positions:
+\[
+(QR_i)\T\bigl(Q\p_j+\vect{t}-Q\p_i-\vect{t}-Q\vect{v}_i\Delta t-\tfrac12
+\vect{g}\Delta t^2\bigr)=R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t-\tfrac12
+\vect{g}\Delta t^2\bigr).
+\]
+The biases do not move, so the bias factors and the bias
 corrections are unchanged.
 
 \emph{Directions.} Differentiate the transformation at $\theta=0$,
 $\vect{t}=\vect{0}$ in local coordinates: $QR_k=R_k\Exp(R_k\T\vect{e}_z
 \theta)$ gives $\delta\bphi_k$; $Q\p_k+\vect{t}=\p_k+R_k\delta\p_k$
-gives $\delta\p_k=R_k\T(\theta\,\vect{e}_z\times\p_k+\vect{t})$; the
-others are direct. Since the residual vector $\vect{r}$ is constant
+gives $\delta\p_k=R_k\T(\theta\,\vect{e}_z\times\p_k+\vect{t})$; and
+$Q\vect{v}_k\approx\vect{v}_k+\theta\,\vect{e}_z\times\vect{v}_k$,
+$Q\vect{X}_l+\vect{t}\approx\vect{X}_l+\theta\,\vect{e}_z\times\vect{X}_l+
+\vect{t}$. Since the residual vector $\vect{r}$ is constant
 along these curves, $J\vect{u}=\vect{0}$ for each direction $\vect{u}$,
 so $J\T WJ\vect{u}=\vect{0}$ for any weights $W$.
 \end{proof}
@@ -210,8 +399,17 @@ four directions, the three translations and the rotation about gravity.
 Roll and pitch are therefore observable, and so are the velocities and
 the biases; E.~S.~Jones and S.~Soatto, and J.~Kelly and G.~S.~Sukhatme
 (both in \emph{International Journal of Robotics Research}, 2011) reach
-the same conclusion with other tools. A ground vehicle, though, spends
-most of its time in a motion that is not general: a straight row.
+the same conclusion with other tools.
+
+How strongly is a tilt seen? Tilt all the states and landmarks by $1^\circ$
+about a horizontal axis. Between two keyframes $0.25$\,s apart the velocity
+residual changes by $9.81\times0.0175\times0.25=0.043$\,m/s, and the noise of
+$\Delta\vect{v}_{ij}$ is $\sigma_a\sqrt{0.25}=0.001$\,m/s: a tilt of $1^\circ$
+is $43$ times the noise. But this is true only if the accelerometer bias is
+known. A bias of $0.17$\,m/s$^2$ would explain the same readings
+(\cref{ex:imureads}). Can the data tell the two apart? Under general motion they
+can. A ground vehicle, though, spends most of its time in a motion that is not
+general: a straight row.
 
 \begin{proposition}{Tilt and accelerometer bias without rotation}{tiltbias}
 Suppose the body does not rotate during the window: all keyframes have
@@ -295,7 +493,68 @@ R_i\T(\delta\btheta\times\vect{g})+\Delta R_{ik}\,\delta\vect{b}_a\bigr)
 \Delta t$, and the experiment below shows how fast the ambiguity then
 disappears.
 
-\begin{inwords}
+\begin{example}{One tilt, three headings}{tiltthree}
+The estimate is tilted by $\delta\btheta=(0,0.01,0)$, that is $0.57^\circ$ about
+the $y$ axis of the world. Then $\delta\btheta\times\vect{g}=(-0.098,0,0)$\,
+m/s$^2$: a horizontal vector, fixed in the world. We compute $R\T(\delta\btheta
+\times\vect{g})$, the same vector in the axes of the body, and the bias change
+that hides it (forward, left, up):
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+heading & effect of the tilt & bias change needed\\
+\midrule
+along $x$ (first row) & $(-0.098,0,0)$ & $(0.098,0,0)$\\
+along $y$ (middle of the turn) & $(0,0.098,0)$ & $(0,-0.098,0)$\\
+along $-x$ (second row) & $(0.098,0,0)$ & $(-0.098,0,0)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+On the first row the bias $(0.098,0,0)$ hides the tilt. The mower has only one
+bias, and in the turn another one would be needed; so the tilt shows
+(\cref{fig:tiltbias}).
+\end{example}
+
+\begin{figure}[ht]
+\noindent
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \draw[black!50] (-2.2,0) -- (1.2,0);
+  \node[black!60,below] at (-1.4,0) {horizontal};
+  \draw[->,very thick,defblue] (0,0) -- (0,2.6);
+  \node[defblue,right] at (0.05,1.7) {$-\vect{g}$};
+  \draw[->,very thick,defblue!50] (0,0) -- (-0.673,2.511);
+  \node[defblue!60,left,align=right] at (-0.62,1.7) {$-\vect{g}$ through\\
+    the tilt $\delta\theta$};
+  \draw (0,1.0) arc (90:105:1.0);
+  \node at (-0.18,1.25) {$\delta\theta$};
+  \draw[->,very thick,thmred] (0,2.72) -- (-0.673,2.72);
+  \node[thmred,above] at (-0.34,2.75) {$g\sin\delta\theta\approx
+    g\,\delta\theta$};
+\end{tikzpicture}\hfill
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \foreach \x/\t/\a in {0/{first row}/180,3.6/{middle of the turn}/90,%
+      7.2/{second row}/0} {
+    \begin{scope}[xshift=\x cm]
+      \node at (0,1.75) {\t};
+      \draw[->,black!60] (-1.1,0) -- (1.3,0) node[below] {$x_B$};
+      \draw[->,black!60] (0,-1.1) -- (0,1.25) node[left] {$y_B$};
+      \draw[->,line width=3.4pt,propamber!65] (0,0) -- (180:0.95);
+      \draw[->,very thick,thmred] (0,0) -- (\a:0.75);
+    \end{scope}}
+  \path (0,-1.3) -- (0,1.9);
+\end{tikzpicture}
+\caption{Left (side view, angle exaggerated): the reading of an accelerometer
+at rest (blue), predicted through a tilt error $\delta\theta$ (light blue), has
+a horizontal part $g\,\delta\theta$ (red). Right: the
+horizontal plane of the body frame, with the three headings of
+\cref{ex:tiltthree}. Red: this effect of the tilt, a vector of the world, which
+turns in the axes of the body when the mower turns to the left. Amber: a wrong
+bias that produces the same effect on the first row; it stays where it is in the
+body.}
+\label{fig:tiltbias}
+\end{figure}
+
+\begin{inwords}[unbreakable]
 On a straight row, a slightly tilted estimate with a slightly wrong
 accelerometer bias explains the data as well as the truth: gravity seen
 through a tilt of $\delta\theta$ looks like a bias of $g\,\delta\theta$
@@ -360,7 +619,7 @@ A \emph{monocular} system loses one more direction on a straight row,
 its scale. The stereo camera of this chapter does not: its baseline is
 known.
 
-\begin{proposition}{Scale of a monocular visual--inertial
+\begin{proposition}[unbreakable]{Scale of a monocular visual--inertial
 system}{monoscale}
 Let a single camera, with centre $\vect{c}(t)=\p(t)+R(t)\vect{t}_{BC}$,
 move with an IMU, and suppose that the acceleration of the camera centre,
@@ -373,26 +632,38 @@ IMU readings at every time. The scale $s$ is therefore not observable.
 \end{proposition}
 
 \begin{proof}
+We check the three sensors one after the other.
+
 \emph{Images.} The camera coordinates become $R_c\T(s\vect{X}_l-s\vect{c})
 =s\,\vect{q}$, and the projection does not depend on the factor $s$.
 
 \emph{Gyroscope.} The rotations and the bias are the same.
 
-\emph{Accelerometer.} The body is now at $\p'=s\vect{c}-R\vect{t}_{BC}=
-\p+(s-1)\vect{c}$, so its acceleration is $\ddot\p+(s-1)\ddot{\vect{c}}$
-and the specific force $R\T(\ddot\p'-\vect{g})$ is that of the first
+\emph{Accelerometer.} The lever arm $\vect{t}_{BC}$ is known and keeps its
+length, so the body is now at $\p_s=s\vect{c}-R\vect{t}_{BC}=
+\p+(s-1)\vect{c}$. Its acceleration is $\ddot\p_s=\ddot\p+(s-1)\ddot{\vect{c}}$,
+and the specific force $R\T(\ddot\p_s-\vect{g})$ is that of the first
 motion plus $(s-1)R\T\ddot{\vect{c}}=(s-1)\vect{\alpha}$. The change of the
 bias removes exactly this vector. The bias remains the same function of
 time up to a constant, so its random walk does not see the change either.
 \end{proof}
 
-The hypothesis holds on a straight row at constant speed ($\vect{\alpha}=
-\vect{0}$, and not even the bias has to change), when speeding up in a
-straight line at a constant rate, and in a turn of constant radius at
-constant speed, where $\vect{\alpha}$ is the centripetal acceleration,
-constant in the body frame. The scale is thus learnt while the
-acceleration \emph{changes}: when starting, braking, and at the entry and
-the exit of the turns.
+The hypothesis holds in three motions of a mower (with the camera at the IMU,
+to simplify).
+\begin{itemize}[nosep]
+\item On a straight row at constant speed, $\vect{\alpha}=\vect{0}$. A row at
+  $1$\,m/s and a row twice as long at $2$\,m/s between trees twice as far give
+  the same images, and the accelerometer reads $(0,0,9.81)$ in both.
+\item In a turn of radius $2$\,m at $1$\,m/s, $\vect{\alpha}=(0,0.5,0)$. With
+  $s=2$ the radius is $4$\,m, the speed $2$\,m/s and the acceleration $2^2/4=
+  1$\,m/s$^2$; an accelerometer bias smaller by $0.5$\,m/s$^2$ along
+  $y$ hides the difference.
+\item When speeding up in a straight line at a constant rate, a bias along $x$
+  does the same.
+\end{itemize}
+But no \emph{constant} bias serves the row and the turn at once. The scale is
+thus learnt while the acceleration \emph{changes}: when starting, braking, and
+at the entry and the exit of the turns.
 
 \section{The filter's trick: the MSCKF}
 
@@ -416,7 +687,8 @@ three dimensions: one stereo pair is enough, but the poses of a monocular
 camera must see the point in at least two different directions. It then
 removes the feature by projecting onto the left null space of $H_f$.
 
-\begin{proposition}{Null-space projection marginalises the feature}{msckf}
+\begin{proposition}[unbreakable]{Null-space projection marginalises the
+feature}{msckf}
 Let the columns of $U$ ($m\times(m-3)$) be an orthonormal basis of the
 left null space of $H_f$, $U\T H_f=0$. The projected measurement
 $\vect{r}_o=U\T\vect{r}=U\T H_x\delta\vect{x}+U\T\vect{n}$ does not involve
@@ -438,8 +710,35 @@ is the orthogonal projector onto that complement, $UU\T=I-P_f$. Then
 $H_x\T UU\T H_x=H_x\T H_x-H_x\T P_fH_x$, which is the right-hand side of
 \eqref{eq:msckfeq}. That is the Schur complement of the $\delta
 \vect{f}$ block in the information matrix of \eqref{eq:msckflin}
-(\cref{lem:schur}); the information vectors follow in the same way.
+(\cref{lem:schur}). For the information vectors, $H_x\T UU\T\vect{r}=H_x\T
+\vect{r}-H_x\T H_f(H_f\T H_f)^{-1}H_f\T\vect{r}$, which is the information
+vector that \cref{lem:schur} gives for $\delta\vect{x}$ (up to the factor
+$1/\sigma^2$ on both sides).
 \end{proof}
+
+\begin{example}{The landmark of the small window, projected out}{msckfhand}
+Take the two keyframes and the landmark of \cref{ex:margsmall} again: distances
+$5$ and $4.2$, $\sigma=1$. The current estimates are $x_1=0$, $x_2=1$ and, by
+triangulation from the first view, $X=5$. The predicted distances are $5$ and
+$4$, so the residuals are $0$ and $0.2$. A distance is $X-x_k$, hence
+\[
+\begin{pmatrix}0\\0.2\end{pmatrix}=
+\underbrace{\begin{pmatrix}-1&0\\0&-1\end{pmatrix}}_{H_x}
+\begin{pmatrix}\delta x_1\\\delta x_2\end{pmatrix}+
+\underbrace{\begin{pmatrix}1\\1\end{pmatrix}}_{H_f}\delta X+\vect{n},\qquad
+U=\frac1{\sqrt2}\begin{pmatrix}1\\-1\end{pmatrix}.
+\]
+(On a line the landmark has one coordinate, so $U$ has $2-1=1$ column.)
+Multiplying by $U\T$ subtracts the two rows, and $\delta X$ disappears:
+\[
+-\tfrac{0.2}{\sqrt2}=\tfrac1{\sqrt2}(\delta x_2-\delta x_1)+n_o,\qquad
+n_o\sim\Normal(0,1).
+\]
+The measurement says that $x_2-x_1$ is $0.2$ too large, that is $0.8$, with the
+variance $2$: the relation that was left in \cref{ex:margsmall} when $X$ was
+marginalised. The two sides of \eqref{eq:msckfeq} are both $\frac12\bigl(
+\begin{smallmatrix}1&-1\\-1&1\end{smallmatrix}\bigr)$.
+\end{example}
 
 So the MSCKF and the smoother do the same thing with a feature, at the
 first order: marginalise it. The filter does it once per feature, with
@@ -458,7 +757,7 @@ exist because the naive filter gains spurious information about yaw.
 The window needs a first state: rotation, velocity, biases. Position and
 yaw are the gauge and can be set freely; the rest must be estimated.
 
-\begin{proposition}{Static initialisation}{staticinit}
+\begin{proposition}[unbreakable]{Static initialisation}{staticinit}
 If the IMU is at rest over $n$ samples and its biases are constant during
 this time, the mean gyroscope reading
 estimates $\vect{b}_g$, with standard deviation $\sigma_g/\sqrt{T}$ per
@@ -482,8 +781,11 @@ perpendicular to it tilts the measured vertical by $\arctan(|\vect{b}_a^
 \vect{e}_z$.
 \end{proof}
 
-A mower starts at rest, so this is how our VIO starts: 2\,s in the shed
-give the gyroscope bias to $\cnum{ch13bgstart}^\circ$/s and the tilt to the
+A mower starts at rest, so this is how our VIO starts. With $T=2$\,s,
+$\sigma_g/\sqrt{T}=1.2\times10^{-4}$\,rad/s $=0.007^\circ$/s for each axis: 2\,s
+in the shed
+give the gyroscope bias to $\cnum{ch13bgstart}^\circ$/s (norm of the error of
+the three axes) and the tilt to the
 accelerometer bias, here $\cnum{ch13tiltstart}^\circ$ (the horizontal part
 of the bias is about 0.03\,m/s$^2$). Along the first straight row the tilt
 and the bias
@@ -492,7 +794,41 @@ then drift together, and the first turn corrects both
 drone thrown in the air, a car) needs \emph{dynamic} initialisation:
 run vision alone for a second or two, then align the IMU to it.
 
-\begin{proposition}{Visual--inertial alignment}{align}
+What must be found is the direction of gravity in the frame of the vision, the
+velocities and, with one camera, the scale. The images give the displacements,
+the IMU the preintegrated vectors, and \cref{fig:freefall} says how they are
+linked. On a line this can be solved by hand.
+
+\begin{example}{Alignment on a line}{alignhandone}
+The keyframes are $1$\,s apart, and nothing rotates. The $x$ axis of the vision
+frame is not horizontal: gravity has an unknown component $g_x$ along it. The
+camera gives the positions $p_1=0$, $p_2=1$, $p_3=3$; the IMU gives $\Delta v=2$
+and $\Delta p=1$ on both intervals (SI units). The position relation of
+\cref{thm:preint}, $p_{k+1}=p_k+v_k+\frac12g_x+\Delta p$, gives
+\[
+1=v_1+\tfrac12g_x+1,\qquad2=v_2+\tfrac12g_x+1,
+\]
+so $v_1=-\frac12g_x$ and $v_2=1-\frac12g_x$. The velocity relation is $v_2-v_1=
+g_x+2$; its left side is $1$, therefore $g_x=-1$\,m/s$^2$: the $x$ axis points
+upwards by $\arcsin(1/9.81)=5.9^\circ$. Then $v_1=0.5$, $v_2=1.5$ and
+$v_3=v_2+g_x+2=2.5$\,m/s. The mower accelerates at $1$\,m/s$^2$; its
+accelerometer reads $2$, half of it because of the slope.
+
+\smallskip
+\emph{With one camera} the positions are $0,s,3s$ with an unknown scale $s$. The
+same elimination gives $v_2-v_1=s$ and
+\[
+s=g_x+2:
+\]
+one equation for two unknowns. A fourth keyframe at $6s$ (the same
+acceleration) gives the same equation again. If instead the mower stops
+accelerating, the camera sees the fourth keyframe at $5.5s$ and the IMU gives
+$\Delta v=1$, $\Delta p=\frac12$ on the third interval. Then $v_3=2.5s-
+\frac12g_x-\frac12$, the velocity relation between $v_2=2s-\frac12g_x-1$ and
+$v_3$ gives $0.5s+0.5=g_x+2$, and with the first equation $s=1$, $g_x=-1$.
+\end{example}
+
+\begin{proposition}[unbreakable]{Visual--inertial alignment}{align}
 Let keyframe poses $(R_k,\p_k)$, $k=1,\dots,n$, be known in some frame
 (from stereo VO), and let $\Delta R_{k,k+1}$, $\Delta\vect{v}_{k,k+1}$,
 $\Delta\p_{k,k+1}$ be preintegrated between them over the durations
@@ -556,7 +892,8 @@ t_{k+1}}\bigl(\vect{m}_{k+1}-\vect{m}_k+R_k\Delta\vect{v}_{k,k+1}\bigr)
 for $k=1,\dots,n-2$. One such equation, that is three keyframes, gives
 $\vect{g}$; the position equations then give $\vect{v}_1,\dots,
 \vect{v}_{n-1}$ and the last velocity equation $\vect{v}_n$. With a scale
-the equation becomes $\vect{g}=s\,\vect{a}_k-\vect{w}_k$. If all
+the equation becomes $\vect{g}=s\,\vect{a}_k-\vect{w}_k$ (in
+\cref{ex:alignhandone}, $a_1=1$, $w_1=2$, $a_2=0.5$, $w_2=1.5$). If all
 $\vect{a}_k$ are equal to one vector $\vect{a}$ (in particular if there
 is only one, $n=3$), adding $\epsilon$ to $s$ and $\epsilon\,\vect{a}$
 to $\vect{g}$ changes nothing, so the two are not determined. If
@@ -621,22 +958,59 @@ The two blackouts tell more. Blind for 4\,s during the \emph{second}
 turn, the VIO coasts on the IMU and loses little: its error rises to
 \cnum{ch13blindtwo}\,cm, where it would have been
 \cnum{ch13cleantwo}\,cm. Blind during the \emph{first} turn, it drifts to
-\cnum{ch13blindone}\,cm. The bias
-was still unresolved, because the row before was straight: at the start of
-the blackout the accelerometer bias is wrong by $\norm{\delta\vect{b}}=
-\cnum{ch13blindbias}$\,m/s$^2$ and the tilt by the angle that compensates it
-(\cref{prop:tiltbias}). As long as the mower drives straight, the two
-errors cancel in the acceleration: a blackout of the same length on the
-first row, from 8 to 12\,s, costs \cnum{ch13blindrow}\,cm only. In the
-turn they no longer cancel. The tilt error is a
-vector of the world, the bias error a vector of the body; when the
-heading has changed by $\psi$, the error of the integrated acceleration
-is $(R_z(\psi)-I)\,\delta\vect{b}$, with $\delta\vect{b}$ taken in the
-axes of the world at the start, of norm $2\norm{\delta\vect{b}}\,
+\cnum{ch13blindone}\,cm. Why this difference?
+
+\emph{Before the blackout.} The row was straight, so tilt and bias were not
+told apart: the accelerometer bias (the true one minus the estimate) is wrong by
+a horizontal vector $\delta\vect{b}$ of norm $\norm{\delta\vect{b}}=
+\cnum{ch13blindbias}$\,m/s$^2$, and the tilt by the angle that hides this
+error (\cref{prop:tiltbias}).
+
+\emph{As long as the mower drives straight}, the two errors cancel in the
+acceleration, and a blackout is harmless for this pair of errors: one of the
+same length on the first row, from 8 to 12\,s, costs \cnum{ch13blindrow}\,cm
+only.
+
+\emph{In the turn they no longer cancel} (\cref{fig:blackout}). Write both in
+the axes of the world. The effect of the tilt stays $-\delta\vect{b}$, as at the
+start. The bias error belongs to the body: when the
+heading has changed by $\psi$, it has become $R_z(\psi)\,\delta\vect{b}$. The
+error of the integrated acceleration is their sum,
+$(R_z(\psi)-I)\,\delta\vect{b}$, of norm $2\norm{\delta\vect{b}}\,
 |\sin(\psi/2)|$. It grows from 0 to $2\norm{\delta\vect{b}}=
 \cnum{ch13blindacc}$\,m/s$^2$ at the end of the half turn.
 Integrated twice along the headings of the drive, over 4\,s, it
-gives \cnum{ch13blindmodel}\,cm. Three other draws of the noise and of the
+gives \cnum{ch13blindmodel}\,cm.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \foreach \x/\a/\h/\t in {0/0/0/{$\psi=0$: no error},%
+      5.2/90/0/{$\psi=90^\circ$: $\sqrt2\,\norm{\delta\vect{b}}$},%
+      10.4/180/0.16/{$\psi=180^\circ$: $2\norm{\delta\vect{b}}$}} {
+    \begin{scope}[xshift=\x cm]
+      \draw[->,very thick,thmred] (0,\h) -- ++(-1,0);
+      \draw[->,very thick,propamber] (0,0) -- (\a:1);
+      \fill (0,0) circle (1.5pt);
+      \node at (0,-0.75) {\t};
+    \end{scope}}
+  \draw[->,very thick,densely dashed] (5.2,0) -- (4.2,1);
+  \draw[densely dotted] (5.2,1) -- (4.2,1) -- (4.2,0);
+  \draw[->,very thick,densely dashed] (10.4,-0.16) -- (8.4,-0.16);
+  \draw[black!60] (5.65,0) arc (0:90:0.45);
+  \node[black!60] at (5.72,0.45) {$\psi$};
+  \node[thmred,above] at (-0.6,0.02) {$-\delta\vect{b}$};
+  \node[propamber,above] at (0.6,0.02) {$\delta\vect{b}$};
+\end{tikzpicture}
+\caption{The two errors of the acceleration during the first turn, in the axes
+of the world, seen from above. Red: the tilt, which stays. Amber: the bias,
+which turns with the mower. Black, dashed: their sum, integrated twice while
+the camera is blind (on the right, where all three have the same direction, they
+are drawn one below the other).}
+\label{fig:blackout}
+\end{figure}
+
+Three other draws of the noise and of the
 biases confirm the computation: the blackout in the first turn costs
 \cnum{ch13blindturna}, \cnum{ch13blindturnb} and
 \cnum{ch13blindturnc}\,cm, where it predicts \cnum{ch13blindmodela},
@@ -645,12 +1019,11 @@ the row costs \cnum{ch13blindrowa}, \cnum{ch13blindrowb} and
 \cnum{ch13blindrowc}\,cm.
 
 Half a second after the camera comes back, the error has fallen to
-\cnum{ch13backhalf}\,cm, and after a second to \cnum{ch13backone}\,cm. The
-returning images fix the velocity, the turn fixes the bias, and the
-marginalisation prior,
-which still remembers the IMU chain through the blackout and its
-dependence on the bias, lets the smoother correct the blind stretch
-retroactively.
+\cnum{ch13backhalf}\,cm, and after a second to \cnum{ch13backone}\,cm.
+Three things work together. The returning images fix the velocity. The turn
+fixes the bias. And the prior still contains the chain of IMU factors through
+the blackout, with its dependence on the bias: once the bias is known, the
+smoother corrects the blind stretch after the fact.
 
 \section{Calibration: extrinsics and time offset}
 
@@ -660,7 +1033,7 @@ $T_{BC}$, and the time offset $t_d$ between the two clocks.
 To observe $T_{BC}$ completely, the sensors must rotate about at least two
 different axes. A mower on a flat lawn rotates about one.
 
-\begin{proposition}{Lever arm along a fixed axis}{leverarm}
+\begin{proposition}[unbreakable]{Lever arm along a fixed axis}{leverarm}
 Suppose that a unit vector $\vect{u}$ of the world is also fixed in the
 body: $R_k\T\vect{u}=\vect{w}$, the same vector for every keyframe $k$. For
 every $h\in\R$, replacing $\vect{t}_{BC}$ by $\vect{t}_{BC}+h\vect{w}$ and
@@ -679,9 +1052,11 @@ landmarks.
 
 If the body turns about the vertical only, $\vect{u}=\vect{e}_z$: the
 height of the camera above the IMU cannot be found by driving on a flat
-lawn. If the body does not rotate at all, every $\vect{u}$ qualifies, and
-nothing of $\vect{t}_{BC}$ is observable. This is why $T_{BC}$ is best
-estimated offline, with a calibration target in front of which the sensors
+lawn. A camera that is believed $0.8$\,m above the IMU and is in fact at
+$0.9$\,m sees every landmark $0.1$\,m too low, always the same, and nothing
+contradicts it. If the body does not rotate at all, every $\vect{u}$
+qualifies, and nothing of $\vect{t}_{BC}$ is observable. This is why $T_{BC}$ is
+best estimated offline, with a calibration target in front of which the sensors
 are turned about all their axes (Kalibr), and then kept fixed or refined
 online with a prior. The proposition also shows that the error along
 $\vect{w}$ does no harm as long as the motion remains of this kind: the
@@ -689,7 +1064,7 @@ states do not change.
 
 The time offset is subtler, and cheap to get wrong.
 
-\begin{proposition}{A time offset is a motion error}{timeoffset}
+\begin{proposition}[unbreakable]{A time offset is a motion error}{timeoffset}
 If the image stamped $t$ is taken at $t+t_d$, it shows the scene from
 the body pose $T(t+t_d)\approx T(t)\Exp\bigl(t_d(\vect{v}^b,\bomega)
 \bigr)$, where $T=T_{WB}$, $\vect{v}^b=R\T\vect{v}$ is the velocity of
@@ -712,9 +1087,11 @@ is rigidly attached to the body, so the image is the one taken from that
 body pose.
 \end{proof}
 
-A displacement is harmful only when it changes along the way.
+For a mower at $1$\,m/s that turns at $1.6$\,rad/s, $t_d=10$\,ms gives a
+displacement of $1$\,cm forward and a rotation of $0.016$\,rad $=0.9^\circ$.
+Do they matter? Not as long as they stay the same.
 
-\begin{proposition}{A time offset in a steady motion}{tdsteady}
+\begin{proposition}[unbreakable]{A time offset in a steady motion}{tdsteady}
 If $\vect{v}^b$ and $\bomega$ are constant (a straight line at constant
 speed, or a turn of constant radius at constant speed), there is a
 constant rigid transformation $G$ with $T(t+t_d)=G\,T(t)$ for all $t$. The
@@ -738,20 +1115,65 @@ $T(t)$, so the visual residuals vanish; and the states $T(t)$ are the true
 ones, so the IMU residuals do not change.
 \end{proof}
 
-The harm is done when the turn rate \emph{changes}. At
-$\dot\psi=1.6$\,rad/s an offset of 10\,ms rotates the image by
-$t_d\dot\psi=0.9^\circ$ against the gyroscope. When this rate falls to
-zero at the end of the turn, the rotation goes away: between two images the
-camera has turned $0.9^\circ$ less than the gyroscope says. The
-gyroscope's rotation is precise, so the optimiser
-explains the shifted image of the scene ahead by a sideways
-translation: \cref{prop:rtambig} with the scene at distance $d$ gives
-about $t_d\dot\psi\,d\approx0.016\times10=16$\,cm, across the row that
-begins, and this error stays. At the start of the turn the rate rises,
-and the translation has the opposite direction in the body frame; but the
-mower then faces the other way, so in the world the two add up. The first
+On a straight row, $G$ is the translation by $t_d\norm{\vect{v}}$, 1\,cm for the
+mower above: every image is taken 1\,cm further than believed, and the whole map
+is placed 1\,cm too far back. In a steady turn, $G$ is a rotation by $t_d
+\dot\psi$ about the centre of the circle, where $\dot\psi$ is the turn rate.
+
+The harm is done when the turn rate \emph{changes}. Take two images, stamped
+$t_1$ in the turn and $t_2$ after it, and let $\psi(t)$ be the heading.
+\begin{itemize}[nosep]
+\item The gyroscope measures the rotation between the stamps, $\psi(t_2)-
+  \psi(t_1)$.
+\item The images are taken $t_d$ later. At $t_2+t_d$ the mower no longer turns;
+  at $t_1+t_d$ it has turned by $t_d\dot\psi$ more than at $t_1$. The camera has
+  thus turned by $\psi(t_2)-\psi(t_1)-t_d\dot\psi$ between the two images:
+  $0.9^\circ$ less than the gyroscope says.
+\item The scene ahead is therefore not where the estimator expects it in the
+  image. The rotation of the gyroscope is precise, so the optimiser explains the
+  shift by a sideways translation. By \cref{prop:rtambig}, for a scene at the
+  distance $d$ this is about $t_d\dot\psi\,d\approx0.016\times10=16$\,cm,
+  across the row that begins.
+\item This error stays: on the row, nothing measures the absolute position.
+\end{itemize}
+At the start of the turn the rate rises, the camera turns \emph{more} than the
+gyroscope says, and the translation has the opposite direction in the body
+frame. But the mower then faces the other way, so in the world the two add up
+(\cref{fig:tdturns}). The first
 one is the smaller here, because the scene ahead is near: at the end of a
-row the camera faces the hedge.
+row the camera faces the hedge. After a turn to the left comes a turn to the
+right. Both the sense of the turn and the heading are then opposite, so the
+errors have the same direction of the world again, and those of all the turns
+add up.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Stealth,font=\small]
+  \newcommand{\tdmower}[3]{\draw[thick,fill=black!12,shift={(#1,#2)},rotate=#3]
+    (-0.26,-0.17) -- (0.16,-0.17) -- (0.32,0) -- (0.16,0.17) -- (-0.26,0.17)
+    -- cycle;}
+  \draw[thick,black!55] (0.6,0) -- (8,0) arc (-90:90:0.75) -- (2,1.5)
+    arc (270:90:0.75) -- (9,3);
+  \tdmower{1.4}{0}{0} \tdmower{8}{0}{0} \tdmower{8}{1.5}{180}
+  \tdmower{2}{1.5}{180} \tdmower{2}{3}{0} \tdmower{7.6}{3}{0}
+  \draw[->,very thick,propamber] (8,0.2) -- (8,0.62);
+  \draw[->,very thick,thmred] (8,1.7) -- (8,2.4);
+  \draw[->,very thick,propamber] (2,1.7) -- (2,2.12);
+  \draw[->,very thick,thmred] (2,3.2) -- (2,3.9);
+  \node[align=left,right] at (9.1,0) {start: the camera has turned more\\
+    than the gyroscope says};
+  \node[align=left,right] at (9.1,1.5) {end: the camera has turned less\\
+    than the gyroscope says};
+  \draw[->,black!60] (0,0.6) -- (0.5,0.6) node[right] {$x$};
+  \draw[->,black!60] (0,0.6) -- (0,1.1) node[above] {$y$};
+\end{tikzpicture}
+\caption{Two turns of the mowing pattern, seen from above, and the direction in
+which the estimated position is pushed when the images are late ($t_d>0$).
+Amber: at the start of a turn; red: at its end, larger here. The push is to the
+left of the mower when it faces $+x$ and to its right when it faces $-x$: always
+to $+y$.}
+\label{fig:tdturns}
+\end{figure}
 
 \begin{figure}[ht]
 \centering
@@ -782,11 +1204,12 @@ remedies are a shared clock (hardware
 triggering, or a sensor that timestamps both) or estimating $t_d$
 online. Qin and Shen do the latter by shifting each feature along its
 image velocity, $\vect{z}(t+t_d)\approx\vect{z}(t)+t_d\dot{\vect{z}}$,
-which adds one unknown. By \cref{prop:tdsteady} it is not observable in a
+which adds one unknown. By \cref{prop:tdsteady} this unknown is not observable
+in a
 steady motion, even a rotating one; a mower gives it away at the entry and
 the exit of its turns.
 
-\begin{mower}
+\begin{mower}[unbreakable]
 VIO is the core of the mower's localisation: it runs between loop
 closures, survives a few seconds of glare or a camera blocked by a
 branch, and keeps roll and pitch, which matter for slopes. Three
@@ -821,6 +1244,11 @@ Code & Formula\\
 \bottomrule
 \end{tabular}
 \end{center}
+\code{python examples/ch13\_vio.py} draws
+\cref{fig:vioobs,fig:viotraj,fig:viotd} and prints the numbers quoted with them.
+It runs the VIO over the whole drive for five time offsets and, for four draws
+of the noise, with blackouts: allow about seven minutes. The notebook does a
+shorter drive.
 The tests check the visual Jacobians against finite differences, the
 accuracy of a short drive and the positive semidefiniteness of the
 marginalisation prior, that the four directions of \eqref{eq:vionull}
