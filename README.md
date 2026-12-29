@@ -6,6 +6,13 @@ into an autonomous robot, but the material is general. Each chapter has full
 derivations in LaTeX, exercises with solutions, and a from-scratch Python
 practical.
 
+## Read it
+
+- [the course](https://github.com/CL-BZH/vslam-course/releases/download/latest/Visual_SLAM_Course.pdf)
+- [the Essentials](https://github.com/CL-BZH/vslam-course/releases/download/latest/Visual_SLAM_Essentials.pdf) (revision volume)
+
+These PDFs are rebuilt at every push to `main`.
+
 ## Prerequisites
 
 Linear algebra, multivariable calculus and probability at the level of a
@@ -39,7 +46,7 @@ code/notebooks/  one Jupyter notebook per chapter (theory checks + practicals)
 
 ## Essentials
 
-`course/essentials.pdf` is a companion volume: chapter by chapter, what to
+The Essentials are a companion volume: chapter by chapter, what to
 retain from the course (definitions, results, methods, the proofs worth
 knowing as their idea, classic examples, pitfalls, and the exercises that
 train each skill), with figures where a picture makes a result easier to
@@ -58,8 +65,9 @@ make figures    # reruns the practicals and rewrites course/figures/: the
 make notebooks  # re-executes the notebooks in place
 ```
 
-The workflow `.github/workflows/build.yml` runs the tests and compiles the
-two PDFs on every push; the PDFs are attached to the run (tab *Actions*).
+On every push the workflow `.github/workflows/build.yml` runs the tests,
+compiles the two PDFs and publishes them on the
+[release page](https://github.com/CL-BZH/vslam-course/releases/tag/latest).
 
 Python setup (no GPU needed):
 
