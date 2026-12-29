@@ -106,9 +106,10 @@ points solvable on an ordinary computer.}
 \begin{essproof}[1]{Bayes' rule, then the chain rule in time}%
 {prop:factorisation}
 $X$ are the poses, $M$ the landmarks, $U$ the controls, $Z$ the observations,
-and (A1)--(A4) the assumptions of Definition~\bk{def:markov}. Conditioning on
-$U$, Bayes' rule gives $p(X,M\mid U,Z)\propto
-p(Z\mid X,M,U)\,p(X,M\mid U)$, the denominator $p(Z\mid U)$ not
+and the assumptions (\bk{def:markov}) are: (A1) Markov motion, (A2) independent
+observations, (A3) independent priors, (A4) controls that say nothing about
+earlier poses, $\x_0$ and $M$. Conditioning on $U$, Bayes' rule gives $p(X,M\mid
+U,Z)\propto p(Z\mid X,M,U)\,p(X,M\mid U)$, the denominator $p(Z\mid U)$ not
 depending on $(X,M)$. The first factor is the product of the observation
 likelihoods by (A2). The chain rule writes the second as
 $p(\x_0,M\mid U)\prod_{k=1}^Kp(\x_k\mid\x_{0:k-1},M,U)$; (A4) then (A3)
