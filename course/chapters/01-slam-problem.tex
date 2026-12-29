@@ -290,6 +290,7 @@ memory.
 \end{inwords}
 
 \section{From MAP to nonlinear least squares}
+\label{sec:mapnls}
 
 We want a point estimate, the maximum a posteriori (MAP) estimate
 $\btheta^\star=\arg\max_{\btheta}p(\btheta\mid U,Z)$. The posterior is a
@@ -674,6 +675,7 @@ $0.14$\,m.
 \end{example}
 
 \section{Filtering versus smoothing}
+\label{sec:filtering}
 
 The distribution $p(X,M\mid U,Z)$ of the whole trajectory and the map is
 called the \emph{full SLAM} posterior; the distribution $p(\x_K,M\mid U,Z)$
@@ -872,6 +874,7 @@ each iteration, so errors made early can be corrected later. On a lawn,
 where the first metres of a run may be poorly constrained, this matters.
 
 \section{Gauge freedom}
+\label{sec:gaugegroup}
 
 Visual measurements only see \emph{relative} geometry. Move the whole
 world and the whole trajectory together, and every image stays the same
