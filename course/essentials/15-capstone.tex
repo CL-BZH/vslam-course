@@ -53,25 +53,25 @@ run at every keyframe. Green: slower processes that work on the
 keyframes. The dashed arrow is the VIO's own prediction, against which
 every GNSS fix is tested before it is used.}
 
-\begin{essdef}[3]{Fast path and slow processes}{fig:stack}
-The real-time path is the sliding-window VIO of Chapter~\bk{ch:vio},
-with the wheel factor of Chapter~\bk{ch:wheels} on every keyframe and
-the RTK-GNSS factor on the fixes that pass a test against the VIO's own
-prediction. After each keyframe, a \emph{health report} gives the
+\begin{essdef}[2]{Fast path and slow processes}{fig:stack}
+The real-time path is the sliding-window visual--inertial odometry (VIO,
+Chapter~\bk{ch:vio}), with the wheel factor (Chapter~\bk{ch:wheels}) on every
+keyframe, that is every quarter of a second, and the RTK-GNSS factor on the
+positions that pass a test against the VIO's own prediction. After each
+keyframe, a \emph{health report} gives the
 position covariance, the number of visual observations and the decision
-on the GNSS fix. Loop closure with the pose graph, and the mowing map of
-Chapter~\bk{ch:maps}, consume the keyframes in the background. The robot
-plans and controls with the fast estimate, and the slow processes
-correct the map behind it. With RTK in the window, loop closure matters
-mostly when the satellites are unavailable for long stretches.
+on the GNSS fix. Loop closure with the pose graph, and the mowing map
+(Chapter~\bk{ch:maps}), consume the keyframes in the background. The robot plans
+and controls with the fast estimate; the slow processes correct the map behind
+it. With RTK, loop closure matters mostly without satellites.
 \end{essdef}
 
 \esssection{Measuring accuracy without flattering it}
 
-\begin{essdef}[3]{The alignment that is fair}{def:atrpe}
-The ATE is the RMS of the distances between the true positions and the estimated
-ones, after the best transformation of a set $\mathcal{G}$
-(Definition~\bk{def:atrpe}). The set must contain only the transformations that
+\begin{essdef}[3]{The alignment that is fair}{sec:alignchoice}
+The ATE (absolute trajectory error) is the RMS of the distances between the true
+positions and the estimated ones, after the best transformation of a set
+$\mathcal{G}$. The set must contain only the transformations that
 the system cannot observe:
 \begin{center}
 \begin{tabular}{@{}ll@{}}
@@ -85,12 +85,13 @@ one camera without IMU & similarities, $\mathrm{Sim}(3)$\\
 \bottomrule
 \end{tabular}
 \end{center}
-A rigid motion of the whole estimate does not change the RPE: it needs no
-alignment (but a scale, for a single camera).
+The RPE (relative pose error) compares motions: it needs no alignment (but a
+scale, for one camera).
 \esswords{every error statistic hides a choice of alignment, and
-aligning more than the system deserves flatters it. A VIO that has lost the
-vertical shows it after a 4-DoF alignment; an $\SE3$ alignment and the RPE hide
-it (course, Example~\bk{ex:fourposes}).}
+aligning more than the system deserves flatters it. A square of side 2\,m
+estimated with a tilt of $0.05$\,rad about one side has the ATE $7.1$\,cm
+without alignment, $5$\,cm after a 4-DoF one, $0$ after an $\SE3$ one
+(\bk{ex:fourposes}).}
 \end{essdef}
 
 \begin{essthm}[3]{The NEES of a consistent estimator}{prop:nees}
@@ -107,6 +108,12 @@ average (the ANEES) is distributed as $\chi^2_{nd}/n$, so it lies within
 \]
 with probability $1-\alpha$, where $\chi^2_{nd}(q)$ is the quantile of
 level $q$.
+
+\emph{Example} (\bk{ex:neeshand}). An estimator reports
+$P=\bigl(\begin{smallmatrix} 4&3\\3&4\end{smallmatrix}\bigr)$\,cm$^2$ for two
+coordinates. The errors $(2,2)$ and $(2,-2)$\,cm have the same length, but the
+NEES $1.1$ and $8$: the second one is in a direction that the estimator believes
+it knows well (probability of such a value: $1.8\,\%$).
 \esswords{an ANEES above the interval means an \emph{overconfident}
 estimator, the dangerous kind: it believes it is better than it is.
 Below the interval, a conservative one, which wastes information but
@@ -114,19 +121,22 @@ does not lie.}
 \end{essthm}
 
 \begin{essproof}[2]{The NEES is chi-squared}{prop:nees}
-Factor $P_i=L_iL_i\T$ and let $\vect{u}=L_i^{-1}\vect{e}_i$: then
-$\vect{u}\sim\Normal(0,I_d)$ and $\epsilon_i=\vect{u}\T\vect{u}$ is a
-sum of $d$ squared independent standard normal variables, which is
-$\chi^2_d$, of mean $d$. A sum of $n$ independent $\chi^2_d$ variables
-is $\chi^2_{nd}$.
+Let the error $\vect{e}_i\in\R^d$ be Gaussian with mean $\vect0$ and the
+covariance $P_i\succ0$ that the estimator reports, and $\epsilon_i=\vect{e}_i\T
+P_i^{-1}\vect{e}_i$. Factor $P_i=L_iL_i\T$ and let
+$\vect{u}=L_i^{-1}\vect{e}_i$: then $\vect{u}\sim\Normal(0,I_d)$ and
+$\epsilon_i=\vect{u}\T\vect{u}$ is a sum of $d$ squared independent standard
+normal variables, which is $\chi^2_d$, of mean $d$. A sum of $n$ independent
+$\chi^2_d$ variables is $\chi^2_{nd}$.
 \end{essproof}
 
 \esssection{Results on the garden drive}
 
-\begin{essex}[3]{Four systems on the garden drive}{tab:eval}
-The drive is 65\,m in 68\,s, \cnum{ch15nkf} keyframes. The NEES is that of the
-3-D position: a consistent estimator has mean 3, median 2.37, and 1\,\% of its
-values above $\chi^2_3(0.99)=11.3$; the 95\,\% interval of the ANEES for
+\begin{essex}[2]{Four systems on the garden drive}{tab:eval}
+The simulated drive is 65\,m in 68\,s, \cnum{ch15nkf} keyframes. The NEES is the
+squared error of the position normalised by its covariance, the ANEES its
+average: a consistent estimator has mean 3, median 2.37, and 1\,\%
+of its values above $\chi^2_3(0.99)=11.3$; the 95\,\% interval of the ANEES for
 \cnum{ch15nkf} independent samples is
 $[\cnum{ch15aneeslo},\cnum{ch15aneeshi}]$.
 \begin{center}
@@ -156,73 +166,85 @@ RTK-GNSS through the $\chi^2$ gate.
 \begin{tight}
   \item The stereo VO has \cnum{ch13vorms}\,cm of ATE in the true
         frame and \cnum{ch15voateal}\,cm
-        after a 4-DoF alignment that rotates its drifted trajectory
-        back. Only the first number says how far it would put the mower
-        from where it believes it is.
+        after a 4-DoF alignment that turns its drifted trajectory
+        back. Only the first number is the error that the mower would see.
   \item The VIO is \cnum{ch15better} times more accurate. Its ANEES is inside
-        the interval, but its NEES wanders slowly between about
+        the interval, but its NEES wanders slowly between
         \cnum{ch15neeslo} and \cnum{ch15neeshi}: successive errors are
         correlated, and the \cnum{ch15nkf} samples are worth about
-        \cnum{ch15drvioworth} independent ones. On six drives with other draws
-        of the noise its ANEES goes from \cnum{ch15drviolo} to
+        \cnum{ch15drvioworth} independent ones. On six drives
+        its ANEES goes from \cnum{ch15drviolo} to
         \cnum{ch15drviohi}, with the mean \cnum{ch15drviomean} (course,
         Table~\bk{tab:drives}).
   \item With the wheels it is slightly less accurate and
         \emph{overconfident}: its ANEES is larger than that of the VIO on each
-        of the six drives (mean \cnum{ch15drwheelsmean}), and no longer without
-        slip. Slip is a bias, which the factor treats as white noise. Inflating
-        the covariance by \cnum{ch15inflateviowheels} brings the median NEES to
-        that of $\chi^2_3$; the better fix is to model the slip.
+        of the six drives (mean \cnum{ch15drwheelsmean}), but the difference
+        disappears when the wheels do not slip. Slip is a bias, which the factor
+        treats as white noise. Inflating the covariance by
+        \cnum{ch15inflateviowheels} brings the median NEES to that of
+        $\chi^2_3$; the better fix is to model the slip.
   \item The full stack is the most accurate (mean ANEES \cnum{ch15drfullmean}
         on the six drives). Of the \cnum{ch15nkf} positions of the receiver,
-        the gate rejects \cnum{ch15reject}, none of them fixed.
+        the gate rejects \cnum{ch15reject}, all of them float solutions or
+        multipath outliers, no good fix.
 \end{tight}
 \end{essex}
 
 \esssection{Health monitoring}
 
-\begin{essthm}[3]{The normalised innovation squared (NIS)}{prop:nis}
+\begin{essthm}[2]{The normalised innovation squared (NIS)}{prop:nis}
 Let a measurement $\z=h(\vect{x})+\vect{n}$, $\vect{n}\sim\Normal(0,
 \Sigma_z)$, arrive while the estimator holds $\hat{\vect{x}}$ with
-covariance $P$, and let $J_h$ be the Jacobian of $h$ at
-$\hat{\vect{x}}$. Suppose the estimator is consistent with a Gaussian
-error, $\hat{\vect{x}}-\vect{x}\sim\Normal(0,P)$, that the measurement
-model holds, and that $\vect{n}$ is independent of the estimation error.
-Then to first order the innovation $\vect{r}=h(\hat{\vect{x}})-\z$ is
-distributed as $\Normal(0,S)$ with $S=J_hPJ_h\T+\Sigma_z$, and the
-\emph{normalised innovation squared} $\nu=\vect{r}\T S^{-1}\vect{r}$
+covariance $P$, let $J_h$ be the Jacobian of $h$ at
+$\hat{\vect{x}}$, and let $S=J_hPJ_h\T+\Sigma_z$ be invertible. Suppose the
+estimator is consistent with a Gaussian error,
+$\hat{\vect{x}}-\vect{x}\sim\Normal(0,P)$, that the measurement model holds, and
+that $\vect{n}$ is independent of the estimation error. Then to first order the
+innovation $\vect{r}=h(\hat{\vect{x}})-\z$ is distributed as $\Normal(0,S)$, and
+the \emph{normalised innovation squared} $\nu=\vect{r}\T S^{-1}\vect{r}$
 follows $\chi^2_m$, $m=\dim\z$. Rejecting the measurements with
 $\nu>\chi^2_m(1-\alpha)$, the quantile of level $1-\alpha$, then rejects
 a good one with probability $\alpha$.
 \esswords{a measurement is judged against what the estimator expected,
 with the uncertainty of both: $S$ adds the covariance of the prediction
 to that of the measurement.}
+
+\emph{Example} (\bk{ex:gatehand}). The position of the antenna is known to 1\,cm
+in each coordinate, a fix reports $1.5$, $1.5$ and $3$\,cm:
+$S=\diag(3.25,3.25,10)$ \,cm$^2$. The innovation $(4,-3,5)$\,cm has $\nu=10.2$,
+below $\chi^2_3(0.999)=16.3$: accepted. A horizontal error is refused from
+$7.3$\,cm on.
 \end{essthm}
 
 \begin{essproof}[2]{The NIS is chi-squared}{prop:nis}
+The estimate $\hat{\vect{x}}$ has a Gaussian error of covariance $P$; the
+measurement $\z=h(\vect{x})+\vect{n}$ has an independent noise of covariance
+$\Sigma_z$; $J_h$ is the Jacobian of $h$, and $\vect{r}=h(\hat{\vect{x}})-\z$.
 To first order $\vect{r}\approx J_h(\hat{\vect{x}}-\vect{x})-\vect{n}$,
 a sum of two independent zero-mean Gaussian vectors of covariances
-$J_hPJ_h\T$ and $\Sigma_z$, hence Gaussian with covariance $S$. Then
-$\nu$ is $\chi^2_m$ by the argument of the NEES
-(Proposition~\bk{prop:nees}), with $\vect{r}$ and $S$ in the place of
-the error and its covariance.
+$J_hPJ_h\T$ and $\Sigma_z$, hence Gaussian with covariance
+$S=J_hPJ_h\T+\Sigma_z$. With $S=LL\T$, $L^{-1}\vect{r}$ has $m$ independent
+standard normal coordinates, and $\nu=\vect{r}\T S^{-1}\vect{r}$ is the sum of
+their squares; therefore $\nu$ follows $\chi^2_m$.
 \end{essproof}
 
 \begin{essmethod}[3]{The gate and the alarm}{sec:health}
+\emph{Input}: at each keyframe, the state and covariance $P$ given by the
+window, and the position $\z$ from the RTK receiver, fixed or float, with its
+covariance $\Sigma_z$. \emph{Output}: $\z$ used or refused; go on or stop.
 \begin{steps}
-  \item \emph{Gate.} For every RTK fix, compute the NIS with $h$ the
-        antenna position of the GNSS factor
-        (Proposition~\bk{prop:gnssfactor}), $P$ the VIO's covariance of
-        the new keyframe, $\Sigma_z$ the covariance reported by the
-        receiver, and $1-\alpha=0.999$.
-  \item A fix that passes becomes a GNSS factor, still with a robust
+  \item \emph{Gate.} Compare $\z$ with the antenna position predicted by the
+        state. The difference $\vect{r}$ has the covariance $S$, sum of
+        $\Sigma_z$ and of the covariance of the prediction. Accept $\z$ if
+        $\vect{r}\T S^{-1}\vect{r} \le\chi^2_3(0.999)=16.3$ (\bk{prop:nis}).
+  \item A position that passes becomes a GNSS factor, still with a robust
         kernel; one that fails is discarded and reported.
   \item \emph{Alarm.} Compare the reported horizontal $3\sigma$ (three
         times the largest standard deviation of the horizontal position)
         with a tolerance, 15\,cm in the course, that is $\sigma=5$\,cm. Above
-        it, the mower stops. At this level, no grass is left between two rows
-        with certainty if they overlap by $2\times15=30$\,cm and no error
-        exceeds 15\,cm (Proposition~\bk{prop:margins}); with
+        it, the mower stops. At this level, if no error exceeds 15\,cm, two rows
+        that overlap by $2\times15=30$\,cm leave no grass between them
+        (\bk{prop:margins}); with
         independent Gaussian errors, an overlap of 15\,cm leaves no gap at a
         given place with probability $98\,\%$.
   \item Latch the alarm for a few keyframes: just after the images
@@ -231,10 +253,15 @@ the error and its covariance.
 \end{steps}
 At 4\,Hz the gate rejects about 14 good fixes in an hour, scattered,
 which costs nothing (\exr{ex:15gate}). A long run of rejections means that the
-receiver or the estimator is wrong; the gate cannot say which.
+receiver or the estimator is wrong; the gate cannot say which, and the mower
+should stop.
 \end{essmethod}
 
-\begin{essex}[3]{Does the stack know when it is wrong?}{fig:failure}
+\Needspace{8cm}
+\begin{essex}[2]{Does the stack know when it is wrong?}{fig:failure}
+The camera is made blind in the simulation, and the true horizontal error
+compared with three times the standard deviation that the system reports
+($3\sigma$); above 15\,cm it raises an alarm.
 \begin{tight}
   \item The VIO, blind for 4\,s in the first turn, drifts to
         \cnum{ch13blindone}\,cm, but
@@ -267,17 +294,18 @@ Figure~\bk{fig:failure}).}
 
 \esssection{Mowing the lawn, and the way to the machine}
 
-\begin{essex}[2]{The map from the stack's poses}{fig:map15}
-Fused with the poses of the full stack, the mowing map of
-Chapter~\bk{ch:maps} finds \cnum{ch15lawn}\,\% of the lawn; a single 10\,cm
+\begin{essex}[1]{The map from the stack's poses}{fig:map15}
+Fused with the poses of the full stack (VIO, wheels, RTK), the mowing map
+(Chapter~\bk{ch:maps}) finds \cnum{ch15lawn}\,\% of the lawn; a single 10\,cm
 cell of obstacle is classified mowable, which is why the planner keeps margins
 around obstacles. The planner grid has \cnum{ch15cells} mowable cells of 1\,m
 (\cnum{ch11celltrue} in truth), and the spanning-tree coverage planner covers
 all of them in \cnum{ch15steps} moves, with \cnum{ch15revisits} revisits.
 \end{essex}
 
-\begin{essmethod}[2]{From the simulation to the mower}{ch:capstone}
-Each step is validated before the next.
+\begin{essmethod}[2]{From the simulation to the mower}{sec:tomower}
+\emph{Input}: a stack that works in simulation. \emph{Output}: a mower that
+drives planned rows under supervision. Each step is validated before the next.
 \begin{steps}
   \item \emph{Sensors.} A global-shutter stereo camera with a
         hardware-synchronised IMU, mounted rigidly together on dampers;
@@ -285,13 +313,13 @@ Each step is validated before the next.
         or NTRIP service; encoders on the two drives.
   \item \emph{Calibration.} Cameras with a target; camera--IMU
         extrinsics and time offset; the IMU noise by Allan analysis,
-        engine off and engine on; the antenna lever arm and the wheel
-        radii by measurement.
+        engine off and on; the antenna lever arm and the wheel radii measured.
   \item \emph{Data before autonomy.} Drive by remote control and record
         everything. Under open sky the RTK fixes are a ground truth to a
-        centimetre or two: evaluate every configuration offline as in
-        the table above, with the alignment the system deserves, and
-        calibrate the covariance inflation from the NEES over several drives. A
+        centimetre or two: evaluate every configuration offline (ATE,
+        RPE, NEES), with the alignment the system deserves. An average NEES of 6
+        instead of 3, over several drives, says that the covariance is too small
+        by a factor 2: inflate it, and look for the cause. A
         system that uses the fixes needs another reference.
   \item \emph{Mature estimators.} The Python code of the course is for
         understanding; on the mower, run a C++ estimator built from the
@@ -304,22 +332,19 @@ Each step is validated before the next.
 
 \begin{esspitfall}
 \begin{tight}
-  \item Quoting an ATE after an alignment that the system does not
-        deserve: a 4-DoF alignment hides the heading drift, and a system
-        with RTK-GNSS must be evaluated without any alignment.
+    \item Even a fair alignment hides something: after a 4-DoF one the ATE of the stereo
+        VO is \cnum{ch15voateal}\,cm, but on the lawn it is \cnum{ch13vorms}\,cm
+        off.
   \item Successive errors of an odometry are strongly correlated, so the
         ANEES interval for independent samples is much too narrow, and one
         drive decides little. Repeat the drive with independent noise; for a
         single drive, look at the plot of the NEES over time.
-  \item The gate is only as good as the covariance $P$: an overconfident
-        estimator rejects good fixes just when it most needs them, and a
-        conservative one lets outliers in. With 1\,cm reported by the window and
-        1.5\,cm by the receiver, a wrong fix passes up to 7\,cm, and after an
-        unreported drift of 10\,cm every good fix is rejected.
-  \item Inflating a covariance by $\lambda$ divides the NEES by
-        $\lambda$, but makes the gate accept larger innovations and the
-        alarm trigger earlier: it trades information for honesty.
-        Modelling the slip removes the cause.
+    \item The gate on the fixes is only as good as the covariance of the
+          estimate: an overconfident estimator rejects good fixes just when it
+        most needs them, and a conservative one lets outliers in. After a drift
+        of 10\,cm of which the window reports 1\,cm, every good fix has a NIS
+        near $31$ and is rejected: the drift goes on (\bk{ex:gatehand}).
+  
   \item Safety does not come from localisation: neither the gate nor the alarm
         is a safety function. The mower also needs
         obstacle detection on the live sensors at every frame, bumpers
@@ -331,18 +356,17 @@ Each step is validated before the next.
 
 \begin{essexercises}
 \begin{tight}
-  \item \exr{ex:15align}: say what the ATE measures without alignment
-        and with a 4-DoF alignment, and which is fair for a VIO and for
-        a system with RTK-GNSS (trains: Definition~\bk{def:atrpe}).
-  \item \exr{ex:15gate}: count the good fixes that a gate at
-        $1-\alpha=0.999$ rejects in an hour (trains:
-        Proposition~\bk{prop:nis}).
-  \item \exr{ex:15corr}: recompute the ANEES interval for 13 effective
-        samples, $[1.82,4.47]$: VIO + wheels (\cnum{ch15wheelsanees}) is
-        outside; and for 3, $[0.90,6.34]$: all three systems are inside, one
-        drive does not decide (trains: Proposition~\bk{prop:nees}).
-  \item \exr{ex:15inflate}: the effect of inflating the covariance on
-        the gate and on the alarm (trains: the link between consistency
-        and health monitoring).
+  \item \exr{ex:15align}: without alignment the ATE measures how far the mower
+        is from where it believes it is; a 4-DoF alignment hides the drift of
+        the heading (trains: fair alignment).
+  \item \exr{ex:15gate}: at 4\,Hz a gate at $1-\alpha=0.999$ rejects about $14$
+        good fixes in an hour, scattered, without harm (trains: NIS).
+  \item \exr{ex:15corr}: for 13 effective samples the ANEES interval is
+        $[1.82,4.47]$: VIO + wheels (\cnum{ch15wheelsanees}) is
+        outside; for 3, $[0.90,6.34]$: one drive does not decide (trains: NEES).
+  \item \exr{ex:15inflate}: inflating a covariance by $\lambda$ divides the NEES
+        by $\lambda$, but the gate then accepts larger errors and the alarm
+        comes earlier; modelling the slip removes the cause (trains: health
+        monitor).
 \end{tight}
 \end{essexercises}
