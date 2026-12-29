@@ -424,6 +424,7 @@ images, where some words (grass texture, the edge of the sky) occur everywhere,
 it can matter more.
 
 \section{Geometric verification}
+\label{sec:verification}
 
 The shortlist is checked by geometry: do the matched features of $I_i$
 and $I_j$ agree with \emph{one} rigid motion? And if they do, what is
@@ -602,7 +603,8 @@ to \cnum{ch10awmax}\,m, and least squares ends at \cnum{ch10als}\,cm of RMS
 error; the Cauchy kernel still reaches \cnum{ch10acauchy}\,cm.
 
 The surprise is that the wrong loops have \emph{no} wrong matches. With
-the fence matches removed by the ratio test, their inliers lie almost
+the fence matches removed by the ratio test, their inliers
+(\cnum{ch10pairsmin} to \cnum{ch10pairsmax} in each loop) lie almost
 all on one tree trunk (with part of the shed, for a few), a narrow
 object \cnum{ch10objmin} to \cnum{ch10objmax}\,m away. The
 next three propositions show why that is not enough. The first one says how the
@@ -1002,6 +1004,7 @@ scale observable too, provided that the acceleration varies
 (Chapter~\ref{ch:vio}).
 
 \section{Relocalisation}
+\label{sec:relocalisation}
 
 The same machinery answers a different question: \emph{where am I?}
 When tracking is lost (the camera was covered, the mower was lifted and
