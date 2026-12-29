@@ -14,20 +14,18 @@ A nonlinear factor graph has variables
 $\btheta=(\btheta_1,\dots,\btheta_N)$, each on a vector space or a Lie
 group, and factors $a\in\mathcal{F}$, each a function of a few
 variables $\btheta_a$ with a residual $\vect{e}_a(\btheta_a)$, an
-information matrix $\Omega_a$ and a kernel $\rho_a$ (the identity if the
-factor is not robust). Its estimate minimises
-$\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T\Omega_a\vect{e}_a\bigr)$, and is
-the MAP estimate for Gaussian noises and identity kernels.
+information matrix $\Omega_a$ (the inverse of the covariance of its noise) and a
+kernel $\rho_a$ (the identity if the factor is not robust). Its estimate
+minimises $\tfrac12\sum_a\rho_a\bigl(\vect{e}_a\T\Omega_a\vect{e}_a\bigr)$, and
+is the MAP estimate for Gaussian noises and identity kernels.
 \esswords{calibration, bundle adjustment and pose graphs all fit this
 mould; only the factor types and the shape of the graph differ. The
 method is Gauss--Newton or Levenberg--Marquardt, and in large problems its
 cost is the factorisation of the Gauss--Newton matrix $H$, whose sparsity
-is the graph (Proposition~\bk{prop:sparsity}). A Cholesky
-factorisation eliminates one variable at a time; each elimination is a
-marginalisation (Lemma~\bk{lem:schur}) and connects the neighbours of
-the eliminated variable (Proposition~\bk{prop:fillin}), so the order
-decides the fill-in (heuristics such as COLAMD choose it well; in
-bundle adjustment, ``points first'').}
+is the graph. A Cholesky factorisation eliminates one variable at a time; each
+elimination is a marginalisation and connects the neighbours of the eliminated
+variable. The order therefore decides the fill-in: for one pose that sees ten
+points, $45$ new links if the pose goes first, none if the points do.}
 \end{essdef}
 
 \esssection{Jacobians on $\SE3$}
@@ -35,7 +33,7 @@ bundle adjustment, ``points first'').}
 \begin{essthm}[2]{Right Jacobian of $\SE3$}{thm:jrse3}
 Let $\bxi=(\brho,\bphi)\in\R^6$ (translation part $\brho$, rotation
 part $\bphi$), $\hatop{\bxi}$ its $4\times4$ matrix in $\se3$ and
-$\Exp$ the exponential of $\SE3$ (Theorem~\bk{thm:se3exp}), and let
+$\Exp$ the exponential of $\SE3$, and let
 \[
   \ad(\bxi)=\begin{pmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
   \hatop{\bphi}\end{pmatrix}\in\R^{6\times6}.
@@ -55,9 +53,8 @@ $\norm{\bphi}<\pi$,
   \Log\bigl(\Exp(\bxi)\Exp(\vect\delta)\bigr)=\bxi+
   J_r(\bxi)^{-1}\vect\delta+O(\norm{\vect\delta}^2) .
 \]
-The rotation block of $J_r(\bxi)$ is the right Jacobian of $\SO3$
-(Theorem~\bk{thm:jr}). The proof rests on
-$\Ad_{\Exp(t\bxi)}=\exp(t\ad\bxi)$, which gives
+The rotation block of $J_r(\bxi)$ is the right Jacobian of $\SO3$. The proof
+rests on $\Ad_{\Exp(t\bxi)}=\exp(t\ad\bxi)$, which gives
 $J_r(\bxi)=\int_0^1\exp(-s\ad\bxi)\,ds$. The bound $2\pi$ cannot be
 improved, and
 $J_r(\bxi)$ is singular exactly when $\norm{\bphi}$ is a nonzero
@@ -69,60 +66,64 @@ graph near its optimum; the course's code sums about twenty terms.}
 \begin{essthm}[3]{Relative-pose factor}{prop:between}
 Let $T_i,T_j\in\SE3$ be two poses and $Z_{ij}\in\SE3$ a measurement of
 $T_i^{-1}T_j$. The residual of the factor is
-\[
-  \vect{e}_{ij}=\Log\bigl(Z_{ij}^{-1}\,T_i^{-1}T_j\bigr)\in\R^6
-\]
-(with a rotation of angle smaller than $\pi$). With the right perturbations
+$\vect{e}_{ij}=\Log\bigl(Z_{ij}^{-1}T_i^{-1}T_j\bigr)\in\R^6$ (if the angle of
+the rotation is smaller than $\pi$). With the right perturbations
 $T_i\Exp(\bxi_i)$ and $T_j\Exp(\bxi_j)$,
-and $J_r$ the right Jacobian of $\SE3$ (Theorem~\bk{thm:jrse3}),
+$J_r$ the right Jacobian and $\Ad$ the adjoint of $\SE3$,
 \[
   \frac{\partial\vect{e}_{ij}}{\partial\bxi_j}=J_r(\vect{e}_{ij})^{-1},
   \qquad
   \frac{\partial\vect{e}_{ij}}{\partial\bxi_i}=-J_r(\vect{e}_{ij})^{-1}
   \Ad_{T_j^{-1}T_i}.
 \]
-\esswords{the residual fits the noise model
-$Z_{ij}=T_i^{-1}T_j\Exp(\vect{n}_{ij})$: the information matrix of the
-factor is the inverse of a covariance expressed in the frame of pose $j$,
-translation first.}
+\esswords{for small residuals $J_r^{-1}\approx I$. The noise model is
+$Z_{ij}=T_i^{-1}T_j\Exp(\vect{n}_{ij})$: the information matrix is the inverse
+of a covariance expressed in the frame of pose $j$, translation first.}
+
+\emph{Example} (\bk{ex:relpose}), on level ground, in the coordinates (forward,
+left, heading): the odometry reports $2$\,m straight ahead, the estimate puts
+the second pose $2.1$\,m ahead and turned by $0.1$\,rad. The residual is
+$(0.100,-0.005,0.100)$. If the first pose turns to the left by a small $\delta$,
+the residual changes by $2.05\,\delta$ to the right: the adjoint carries the
+lever arm between the two poses.
 \end{essthm}
 
 \begin{essproof}[2]{Move the perturbation to the right}{prop:between}
-Let $T_e=Z_{ij}^{-1}T_i^{-1}T_j$. Perturbing $T_j$ gives
-$T_e\Exp(\bxi_j)$, and Theorem~\bk{thm:jrse3} gives the first Jacobian.
+Let $\vect{e}_{ij}=\Log(T_e)$, $T_e=Z_{ij}^{-1}T_i^{-1}T_j$, be the residual of
+a relative-pose factor. Perturbing $T_j$ gives $T_e\Exp(\bxi_j)$, and the first
+Jacobian follows from $\Log(T_e\Exp(\vect\delta))\approx
+\vect{e}_{ij}+J_r(\vect{e}_{ij})^{-1}\vect\delta$ (Theorem~\bk{thm:jrse3}).
 Perturbing $T_i$ gives $Z_{ij}^{-1}\Exp(-\bxi_i)T_i^{-1}T_j=
 T_e\,(T_j^{-1}T_i)\Exp(-\bxi_i)(T_j^{-1}T_i)^{-1}=
-T_e\Exp\bigl(-\Ad_{T_j^{-1}T_i}\bxi_i\bigr)$
-(Proposition~\bk{prop:adjoint}), and the same theorem gives the second.
+T_e\Exp\bigl(-\Ad_{T_j^{-1}T_i}\bxi_i\bigr)$, by $T\Exp(\bxi)T^{-1}=
+\Exp(\Ad_T\bxi)$; the same expansion gives the second one.
 \end{essproof}
 
 \esssection{Pose graphs and loop closures}
 
 \begin{essdef}[3]{Pose graph}{def:posegraph}
 A pose graph has one variable per keyframe pose $T_i\in\SE3$ and one
-relative-pose factor (Proposition~\bk{prop:between}) per measurement
-$Z_{ij}$, with an information matrix $\Omega_{ij}$: \emph{odometry}
+relative-pose factor per measurement $Z_{ij}$ of $T_i^{-1}T_j$, with the
+residual $\Log(Z_{ij}^{-1}T_i^{-1}T_j)$ and an information matrix $\Omega_{ij}$:
+\emph{odometry}
 factors between consecutive keyframes, from the VO, and
 \emph{loop-closure} factors between keyframes far apart in time that
 see the same place. One pose is held fixed (the gauge).
-\esswords{a pose graph is what remains of a bundle adjustment when the
-points are marginalised out and the joint information of each pair of
-keyframes is summarised by one relative-pose Gaussian. The summary
-throws information away (the true marginal couples many keyframes at
-once and is not Gaussian), so the result is often refined by a full
-BA afterwards. But a pose graph has a few hundred variables instead of
-tens of thousands, and is solved in a fraction of a second after each
-loop closure. A graph without loops fits every factor exactly
-(\exr{ex:9tree}): only loops create redundancy.}
+\esswords{a pose graph is what remains of a bundle adjustment when the points
+are marginalised out and each pair of keyframes is summarised by one
+relative-pose Gaussian. Information is lost (the true marginal couples many
+keyframes at once and is not Gaussian), but the few hundred variables are solved
+in a fraction of a second after each loop closure. Without loops every factor is
+fitted exactly (\exr{ex:9tree}): only loops create redundancy.}
 \end{essdef}
 
-\begin{essthm}[3]{How a loop shares its gap}{prop:loopgap}
+\begin{essthm}[2]{How a loop shares its gap}{prop:loopgap}
 On a line, $x_0=0$ is fixed, the odometry measures the steps $x_k-x_{k-1}$,
 $k=1,\dots,n$, as $u_k$ with the standard deviations $\sigma_k$, and a loop
 closure measures $x_n-x_0$ as $\ell$ with the standard deviation $\sigma_L$ (all
 positive, errors independent). Let $s_k=\sigma_1^2+\dots+\sigma_k^2$,
-$D=s_n+\sigma_L^2$ and $g=\ell-\sum_ku_k$, the \emph{gap}. The pose graph has
-exactly one minimum:
+$D=s_n+\sigma_L^2$ and $g=\ell-\sum_ku_k$, the \emph{gap}. The cost $F$ of this
+pose graph has exactly one minimum:
 \[
   \hat x_k-\hat x_{k-1}=u_k+\frac{\sigma_k^2}{D}\,g ,\qquad
   \ell-\hat x_n=\frac{\sigma_L^2}{D}\,g ,\qquad
@@ -131,13 +132,14 @@ exactly one minimum:
 and the variance of $\hat x_k$ falls from $s_k$ to $s_k-s_k^2/D$.
 \esswords{each measurement takes a part of the gap in proportion to its
 variance. Steps $2.1,\,2.3,\,-2.0,\,-2.0$ with $\sigma=0.1,\,0.2,\,0.1,\,0.1$
-and a loop back to the start with $\sigma_L=0.1$: $g=-0.4$, $D=0.08$, and the
-steps are corrected by $-0.05,\,-0.20,\,-0.05,\,-0.05$
+and a loop back to the start, $\ell=0$, $\sigma_L=0.1$: the gap $-0.4$ is shared
+as $-0.05,\,-0.20,\,-0.05,\,-0.05$, and $-0.05$ is left on the loop
 (Example~\bk{ex:loopgap}).}
 \end{essthm}
 
 \begin{essex}[2]{Round a square lawn}{ex:squareloop}
-Four sides of $4$\,m, each quarter turn measured as $93^\circ$: the odometry
+The mower drives round a square of side $4$\,m, and its odometry measures each
+side correctly but each quarter turn as $93^\circ$: the odometry
 ends $0.58$\,m from the start, turned by $12^\circ$. An exact loop closure asks
 for corrections of the headings that add up to $-12^\circ$; the cheapest ones
 are $-3^\circ$ at each corner. With them the four sides close exactly, and no
@@ -145,60 +147,68 @@ length is corrected. The gap in position was a consequence of the errors in
 heading.
 \end{essex}
 
-\begin{essex}[2]{A loop wound once too often}{ex:wound}
-The cost is not convex, because of the rotations. Take the headings of
-$n\ge3$ poses on a loop, with all relative measurements zero. The minimum
-is $0$, for equal headings; but $\theta_k=2\pi k/n$ is a local minimum of
-cost $\tfrac12n(2\pi/n)^2=2\pi^2/n$: the residuals are all $2\pi/n$, and
+\begin{essex}[1]{A loop wound once too often}{ex:wound}
+The cost of a pose graph is not convex, because of the rotations. Take the
+headings $\theta_1,\dots,\theta_n$ of $n\ge3$ poses on a loop, with all relative
+measurements zero. The cost is $\frac12\sum_kd_k^2$, where $d_k$ is
+$\theta_{k+1}-\theta_k$ brought back to $(-\pi,\pi]$ ($\theta_{n+1}=\theta_1$).
+The minimum is $0$, for equal headings; but $\theta_k=2\pi k/n$ is a local
+minimum of cost $\tfrac12n(2\pi/n)^2=2\pi^2/n$: the $d_k$ are all $2\pi/n$, and
 their sum cannot leave $2\pi$ by a continuous change. The odometry is a
 good starting value as long as its heading drift around the loop is well
 below $\pi$.
 \end{essex}
 
-\begin{essex}[3]{Closing the loops of the garden}{fig:pgo}
-The \cnum{ch09nkf} keyframes of the keyframe VO on the 60\,m mowing pattern have
-an RMS error of \cnum{ch09before}\,cm. Loop closures are added between
-keyframes at least twenty keyframes apart that see at least thirty common
-structure landmarks (at most one with an older keyframe for each new one), the
-relative pose measured with 2\,cm and $0.3^\circ$ of noise: \cnum{ch09nloops}
-loops, between rows driven in the same direction (every second row) and at the
-turns. With odometry factors of standard
-deviation 2\,cm and $0.23^\circ$, optimising the pose graph brings the RMS
-error to \cnum{ch09after}\,cm (course, Figure~\bk{fig:pgo}; the same garden is
-shown in Chapter~\bk{ch:loop} of this volume). For the \cnum{ch09bankf}
+\begin{essex}[2]{Closing the loops of the garden}{sec:gardenloops}
+In the simulated garden, the \cnum{ch09nkf} keyframes of the visual odometry
+without bundle adjustment, over 60\,m of mowing in rows, have an RMS error of
+\cnum{ch09before}\,cm. Loop closures are added between keyframes at least twenty
+keyframes apart that see at least thirty common structure landmarks (at most one
+with an older keyframe for each new one), the relative pose measured with 2\,cm
+and $0.3^\circ$ of noise: \cnum{ch09nloops} loops, between rows driven in the
+same direction (every second row) and at the turns. With odometry factors of
+standard deviation 2\,cm and $0.23^\circ$, optimising the pose graph brings the
+RMS error to \cnum{ch09after}\,cm (course, Figure~\bk{fig:pgo}; the same garden
+is shown in Chapter~\bk{ch:loop} of this volume). For the \cnum{ch09bankf}
 keyframes of the VO with local BA (odometry factors of 1\,cm and $0.11^\circ$),
 it goes from \cnum{ch09babefore} to \cnum{ch09baafter}\,cm with
 \cnum{ch09banloops} loops.
 \end{essex}
 
-\begin{essex}[2]{How much to trust the odometry}{fig:pgo}
-The keyframe-to-keyframe errors of the VO have an empirical spread of
-\cnum{ch09spreadt}\,cm and $\cnum{ch09spreadr}^\circ$. Using these as the
-standard deviations of the odometry factors gives a worse result
-(\cnum{ch09over}\,cm) than inflating them by three or four
-(\cnum{ch09after}\,cm). Successive odometry errors are not independent of zero
+\begin{essex}[2]{How much to trust the odometry}{sec:gardenloops}
+In the simulated garden, the errors of the visual odometry (VO) from one
+keyframe to the next have an empirical spread of
+\cnum{ch09spreadt}\,cm and $\cnum{ch09spreadr}^\circ$. With these numbers as
+standard deviations of the odometry factors, the pose graph with its loops ends
+at \cnum{ch09over}\,cm of RMS error; with numbers three to four times larger, at
+\cnum{ch09after}\,cm. Successive odometry errors are not independent of zero
 mean, because every step has the bias of the VO: over 20 steps the errors along
 the optical axis add up to \cnum{ch07sumreal}\,cm (RMS), and not to the
 \cnum{ch07sumindep}\,cm of independent errors with the same spread. The mean of
 these sums is \cnum{ch07summean}\,cm, and they spread by \cnum{ch07sumstd}\,cm
 around it: without their mean the errors still have the correlation
-\cnum{ch07corrone} between successive
-steps and \cnum{ch07corrthree} between steps three apart.
-The factor graph treats them as independent and so
+\cnum{ch07corrone} between successive steps and \cnum{ch07corrthree} between
+steps three apart. The factor graph treats them as independent and so
 believes the odometry too strongly. A sum of $n$ errors of mean zero, standard
 deviation $s$ and mutual correlation $c$ has the variance
-$ns^2(1+(n-1)c)$. Covariances taken from the BA
-(Proposition~\bk{prop:bacov}) can be optimistic too; inflating them is a
-common remedy.
+$ns^2(1+(n-1)c)$. Covariances taken from a bundle adjustment can be optimistic
+too; inflating them is a common remedy.
 \end{essex}
 
+\Needspace{8.5cm}
 \esssection{Robustness to wrong loops}
 
-\begin{essex}[3]{One wrong loop, and the Cauchy kernel}{sec:pgrobust}
-In the garden pose graph of the box above (\cnum{ch09nloops} correct loops,
-\cnum{ch09after}\,cm), a single wrong loop closure entered as a Gaussian factor
-bends the whole trajectory towards it: the RMS error jumps to
-\cnum{ch09lsone}\,m. With
+\begin{essex}[2]{One wrong loop, and the Cauchy kernel}{sec:pgrobust}
+\emph{By hand} (Example~\bk{ex:wrongloop}). A mower drives two steps out and two
+back on a line. With the right loop at the end, the turning point is at
+$4.15$\,m and the end at $0.05$\,m. Add a wrong loop, which takes the turning
+point for the start: least squares pulls the turning point to $1.44$ and the end
+to $-0.85$\,m. A Cauchy kernel on the loops ($k=2$) gives $4.13$ and $0.05$\,m,
+with the weights $0.95$ for the right loop and $0.002$ for the wrong one.
+
+\emph{In the garden} (\cnum{ch09nloops} correct loops, \cnum{ch09after}\,cm of
+RMS error), a single wrong loop closure entered as a Gaussian factor bends the
+whole trajectory: the error jumps to \cnum{ch09lsone}\,m. With
 a Cauchy kernel applied per factor (a loop factor is one block of six
 residuals), twenty wrong loops are absorbed; the price is a slightly
 larger error in the clean case, \cnum{ch09cauchyzero} instead of
@@ -217,21 +227,23 @@ random offsets of standard deviation 30\,cm and $3^\circ$ on each axis) to the
 draws. Least squares is ruined by the first one; the Cauchy kernel
 ignores them (course, Figure~\bk{fig:pgrobust}).}
 
-\begin{essex}[3]{A robust kernel needs an honest noise model}%
+\begin{essex}[2]{A robust kernel needs an honest noise model}%
 {sec:pgrobust}
 A robust kernel cannot tell a wrong loop from a correct loop that
-disagrees with badly drifted odometry. In the garden the correct loops
-start with whitened residuals of norm \cnum{ch09loopmin} to
+disagrees with badly drifted odometry. In the pose graph of the simulated garden
+the correct loops start with whitened residuals of norm \cnum{ch09loopmin} to
 \cnum{ch09loopmax} (median \cnum{ch09loopmed}, against about $\sqrt6$ at
 the true poses), hence with Cauchy weights near zero.
 With the honest odometry model (2\,cm, $0.23^\circ$) the first
 iterations still bend the trajectory towards them, their residuals
 shrink, their weights grow, and the optimisation ends at
-\cnum{ch09cauchyzero}\,cm. With the overconfident model (0.6\,cm, $0.06^\circ$)
+\cnum{ch09cauchyzero}\,cm. With the overconfident model (\cnum{ch09spreadt}\,cm,
+$\cnum{ch09spreadr}^\circ$)
 the trajectory does not bend, the weights stay near zero and the correct loops
 are discarded like wrong ones: the error stays at \cnum{ch09overcauchy}\,cm.
 \end{essex}
 
+\Needspace{10cm}
 \esssection{Marginalisation}
 
 \begin{essthm}[3]{Marginal prior}{prop:margprior}
@@ -252,33 +264,36 @@ information matrix and the gradient
 \]
 \esswords{dropping old variables throws their information away;
 marginalising them keeps it, as a prior on the variables they were
-connected to. When $H\succ0$ this is the Gaussian marginal of
-Lemma~\bk{lem:schur}. The new factor is in general dense on $\btheta_k$
-(Proposition~\bk{prop:fillin}), and it is \emph{frozen at its
-linearisation point} while the rest of the problem keeps being
-relinearised.}
+connected to. When $H\succ0$, $H'$ is the information matrix of the Gaussian
+marginal. The new factor is in general dense on $\btheta_k$, and it is
+\emph{frozen at its linearisation point} while the rest of the problem keeps
+being relinearised.}
 \end{essthm}
 
 \begin{essproof}[2]{Complete the square in the removed
 variables}{prop:margprior}
-Up to a constant, the linearised cost of the factors is
-$q(\vect\delta)=\tfrac12\vect\delta\T H\vect\delta+\vect{g}\T
-\vect\delta$ with $\vect\delta=(\vect\delta_k,\vect\delta_d)$. For a
-fixed $\vect\delta_k$, the terms containing $\vect\delta_d$ are
-$\tfrac12\vect\delta_d\T H_{dd}\vect\delta_d+\vect\delta_d\T\vect{c}$
+Up to a constant, the linearised cost of the factors that touch the removed
+variables is $q(\vect\delta)=\tfrac12\vect\delta\T H\vect\delta+\vect{g}\T
+\vect\delta$, where $\vect\delta=(\vect\delta_k,\vect\delta_d)$ are the
+increments of the kept and of the removed variables, and $H$, $\vect{g}$ have
+the blocks $H_{kk}$, $H_{kd}$, $H_{dk}$, $H_{dd}\succ0$, $\vect{g}_k$,
+$\vect{g}_d$. For a fixed $\vect\delta_k$, the terms containing $\vect\delta_d$
+are $\tfrac12\vect\delta_d\T H_{dd}\vect\delta_d+\vect\delta_d\T\vect{c}$
 with $\vect{c}=H_{dk}\vect\delta_k+\vect{g}_d$, minimal at
 $\vect\delta_d=-H_{dd}^{-1}\vect{c}$, where they equal
 $-\tfrac12\vect{c}\T H_{dd}^{-1}\vect{c}$. Expanding
 $\tfrac12\vect\delta_k\T H_{kk}\vect\delta_k+\vect{g}_k\T\vect\delta_k
 -\tfrac12\vect{c}\T H_{dd}^{-1}\vect{c}$ gives a quadratic in
-$\vect\delta_k$ with matrix $H'$ and gradient $\vect{g}'$.
+$\vect\delta_k$ with the matrix $H'=H_{kk}-H_{kd}H_{dd}^{-1}H_{dk}$ and the
+gradient $\vect{g}'=\vect{g}_k-H_{kd}H_{dd}^{-1}\vect{g}_d$.
 \end{essproof}
 
 \begin{essthm}[3]{Linearisation points and the gauge}{prop:fej}
 Suppose that the residual of every factor is invariant under a gauge
-group $G$ (Proposition~\bk{prop:gauge}), and let $N(\btheta)$ be the
-tangent space at $\btheta$ of the orbit $G\cdot\btheta$: the gauge
-directions at $\btheta$, in the coordinates of the increments. A factor
+group $G$ (for a pose graph, the rigid motions of the whole world), and let
+$N(\btheta)$ be the tangent space at $\btheta$ of the orbit $G\cdot\btheta$: the
+gauge directions at $\btheta$, in the coordinates of the increments (right
+perturbations for the poses). A factor
 linearised at $\btheta^a$ has a Jacobian $J$ with $J\vect{v}=0$ for every
 $\vect{v}\in N(\btheta^a)$. Now let one group of factors, with stacked Jacobian
 $J^a$, be linearised at $\btheta^a$ and the others, with stacked Jacobian $J^b$,
@@ -299,10 +314,29 @@ factors agree on the null space; the residuals keep the current
 estimates.}
 \end{essthm}
 
-\begin{essproof}[2]{A sum of positive semidefinite
+\Needspace{5.5cm}
+\begin{essex}[2]{A heading that nobody has measured}{ex:gaugetiny}
+On level ground, a pose between the poses 1 and 2 has been marginalised. It
+leaves a prior on the relative motion from pose~1 to pose~2, linearised when
+pose~2 was $2$\,m straight ahead of pose~1. Now pose~2 is estimated $3$\,m
+ahead, and another factor on the same relative motion is linearised there. Turn
+the whole world by a small angle $\phi$ about pose~1: pose~2 moves to its left
+by $2\phi$ according to the prior, by $3\phi$ according to the other factor. No
+increment satisfies both, and the turn has left the null space. With standard
+deviations of $0.1$\,m to the side, the best compromise $2.5\,\phi$ costs
+$25\,\phi^2=\frac12(\phi/0.14)^2$: the estimator behaves as if the heading of
+the world had been measured to within $0.14$\,rad ($8^\circ$). Linearise both
+factors at $2$\,m, and the heading is free again.
+\end{essex}
+
+\begin{essproof}[1]{A sum of positive semidefinite
 matrices}{prop:fej}
-$\vect{v}\T H\vect{v}=\norm{J^a\vect{v}}^2+\norm{J^b\vect{v}}^2$
-vanishes exactly when both terms do. A vector of $N(\btheta^b)$ is in
+Let two groups of factors, linearised at $\btheta^a$ and at $\btheta^b$, have
+the Jacobians $J^a$ and $J^b$, and $H=J^{a\mathsf T}J^a+J^{b\mathsf T}J^b$. Then
+$\vect{v}\T H\vect{v}=\norm{\smash{J^a}\vect{v}}^2+
+\norm{\smash{J^b}\vect{v}}^2$
+vanishes exactly when both terms do. A gauge direction at $\btheta^b$, a vector
+of $N(\btheta^b)$, is in
 $\ker J^b$, but $\ker J^a$ contains $N(\btheta^a)$, not $N(\btheta^b)$,
 and these subspaces differ when the tangent space of the orbit varies
 with $\btheta$, as it does for $\SE3$ acting on poses: the common motion
@@ -310,38 +344,34 @@ $\Exp(\vect\zeta)T_i=T_i\Exp(\Ad_{T_i}^{-1}\vect\zeta)$ is the increment
 $\Ad_{T_i}^{-1}\vect\zeta$ of pose $i$, which depends on $T_i$.
 \end{essproof}
 
-\begin{essthm}[2]{What is left of the gauge}{prop:gaugeleft}
+\begin{essthm}[1]{What is left of the gauge}{prop:gaugeleft}
 In a pose graph without a fixed pose, marginalise some poses with their
 factors linearised at $(T_i^a)$, and linearise the other factors at
 $(T_i^b)$. Let $\mathcal{K}$ be the set of the remaining poses that shared a
-factor with a removed one, and $D_i=T_i^b(T_i^a)^{-1}$. Suppose that the removed
-factors form a connected graph and that the others connect all the
+factor with a removed one, and $D_i=T_i^b(T_i^a)^{-1}$ the displacement of the
+pose~$i$ between the two estimates, seen in the world frame. Suppose that the
+removed factors form a connected graph and that the others connect all the
 remaining poses. Then the null space of the information matrix has the
 dimension of $\{\vect\zeta\in\R^6:\Ad_{D_i}\vect\zeta=\Ad_{D_k}\vect\zeta
 \text{ for all }i,k\in\mathcal{K}\}$. It is 6 if and only if all the $D_i$ are
 equal. If $\mathcal{K}$ has two poses with $D_1\neq D_2$ and
 $D_1^{-1}D_2=(R,\vect{t})$, it is 2 if $R\neq I$ and 4 if $R=I$.
-\esswords{in an 8-node pose graph (course, Figure~\bk{fig:fej}, repeated
-below), node~0 has two neighbours. The 6-dimensional gauge survives a
-marginalisation done at the current estimate, and shrinks to 2 when the
-prior was computed at another estimate. With three neighbours displaced
-differently, nothing is left in general. By hand, on level ground
-(Example~\bk{ex:gaugetiny}): a small turn $\phi$ of the world about pose~1 moves
-a pose~2 that is $L$ metres ahead by $L\phi$ to its left. A prior linearised
-when $L$ was $2$ and a factor linearised at $L=3$ do not agree on this turn, and
-the heading of the world, which nobody has measured, seems to be observed.}
+\esswords{after the removal of a node with two neighbours, the 6-dimensional
+gauge survives if the prior was computed at the current estimate, and shrinks to
+2 in general otherwise. With three neighbours displaced differently, nothing is
+left.}
 \end{essthm}
 
 \essfig[\linewidth]{figures/ch09_fej.pdf}{Smallest eigenvalues of
-the information matrix of an 8-node pose graph with no fixed node (6
-zero eigenvalues: the gauge), and after marginalising node~0 with its
-factors linearised either at the current estimate (the gauge survives)
-or at an estimate perturbed by about 5\,cm and $3^\circ$ on each axis (four
-spurious eigenvalues appear) (course, Figure~\bk{fig:fej}).}
+the information matrix of an 8-node pose graph with no fixed node (grey; 6 of
+them are zero: the gauge), and after marginalising node~0 with its
+factors linearised either at the current estimate (green: the gauge survives)
+or at an estimate perturbed by about 5\,cm and $3^\circ$ on each axis (orange:
+four spurious eigenvalues appear) (course, Figure~\bk{fig:fej}).}
 
 \esssection{Incremental smoothing}
 
-\begin{essdef}[1]{iSAM2 and the Bayes tree}{ch:posegraph}
+\begin{essdef}[1]{iSAM2 and the Bayes tree}{sec:isam}
 Re-solving a full factor graph with tens of thousands of variables
 after each frame is too expensive. iSAM2 (Kaess et al.; described,
 not implemented in the course) keeps the factorisation of the
@@ -355,41 +385,45 @@ the robot explores, while a loop closure re-solves the loop.
 
 \begin{esspitfall}
 \begin{tight}
-  \item The Jacobian with respect to $T_i$ carries the adjoint
+    \item The Jacobian of a relative-pose factor with respect to $T_i$ carries
+          the adjoint
         $\Ad_{T_j^{-1}T_i}$ and a minus sign; with the residual
         $\Log(Z_{ij}^{-1}T_i^{-1}T_j)$ both Jacobians carry
         $J_r^{-1}$, which is close to the identity only for small
         residuals.
-  \item Odometry factors with the empirical per-step spread are
-        overconfident: successive errors are correlated.
-  \item A covariance given in the frame of pose $i$ is not that of the
-        factor: transport it to the frame of pose $j$ first.
+    \item Odometry factors with the empirical spread of one step are
+        overconfident: successive errors have a common bias and are correlated.
+    \item A covariance given in the frame of pose $i$ is not that of the factor
+        between $i$ and $j$: transport it to the frame of pose $j$ first, with
+        the adjoint of $T_j^{-1}T_i$.
   \item A robust kernel with an overconfident odometry model discards
         the correct loops too. A robust kernel needs an honest noise
         model, a good starting value, or a schedule that starts
         permissive, and it is no substitute for checking loop candidates
         geometrically before they enter the graph (Chapter~\bk{ch:loop}).
   \item A marginal prior is dense, and linearised once: mixing it with
-        factors relinearised elsewhere destroys the gauge
-        (Proposition~\bk{prop:fej}). The effect is nonlinear only: with
-        affine residuals the linearisation point does not matter
-        (\exr{ex:9linear}).
+                factors relinearised elsewhere destroys the gauge. The effect is
+        nonlinear only: with affine residuals the linearisation point does not
+        matter (\exr{ex:9linear}).
 \end{tight}
 \end{esspitfall}
 
 \begin{essexercises}
 \begin{tight}
   \item \exr{ex:9tree}: a pose graph that is a tree fits every factor
-        exactly, so odometry alone is never corrected by optimisation
-        (trains: Definition~\bk{def:posegraph}).
+                exactly, so odometry alone is never corrected by optimisation
+        (trains: pose graph, redundancy).
   \item \exr{ex:9linear}: with affine residuals the linearisation point
-        of a marginal prior does not matter (trains:
-        Propositions~\bk{prop:margprior} and \bk{prop:fej}).
-  \item \exr{ex:9loss}: list what is lost when a bundle adjustment is
-        replaced by a pose graph (trains: the meaning of a pose graph).
-  \item \exr{ex:9ad}: the eigenvalues of $\ad\bxi$ are $0$ and
-        $\pm i\norm{\bphi}$, each twice; why the Bernoulli series
-        diverges for $\norm{\bphi}\ge2\pi$ and where $J_r$ is singular
-        (trains: Theorem~\bk{thm:jrse3}).
+                of a marginal prior does not matter (trains: marginal prior,
+        consistency of the gauge).
+  \item \exr{ex:9loss}: a pose graph in place of a bundle adjustment loses the
+        points, the links between all the keyframes that see a common point, and
+        the possibility to linearise the measurements again (trains: the meaning
+        of a pose graph).
+  \item \exr{ex:9ad}: the eigenvalues of $\ad\bxi$, $\bxi=(\brho,\bphi)$, are
+        $0$ and $\pm i\norm{\bphi}$, each twice; hence the series of
+        $J_r(\bxi)^{-1}$ diverges for $\norm{\bphi}\ge2\pi$, and $J_r(\bxi)$ is
+        singular when $\norm{\bphi}$ is a nonzero multiple of $2\pi$ (trains:
+        right Jacobian).
 \end{tight}
 \end{essexercises}
