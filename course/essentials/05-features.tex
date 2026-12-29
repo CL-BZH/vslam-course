@@ -83,15 +83,18 @@ $\lambda_{\min}\approx0$. At the corner every shift changes the content:
 both eigenvalues of the structure tensor are large.}
 
 \begin{essex}[2]{Three windows by hand}{ex:windows}
-Windows of $3\times3$ pixels, $g=1$, intensities between $10$ and $50$,
-gradients by central differences,
-$I_u(u,v)\approx\frac12\bigl(I(u+1,v)-I(u-1,v)\bigr)$
-(course, Figure~\bk{fig:windows}):
+The structure tensor $M=\sum\nabla I\nabla I\T$ of three windows of $3\times3$
+pixels, with intensities $I$ between $10$ and $50$ (course,
+Figure~\bk{fig:windows}) and gradients $\nabla I=(I_u,I_v)\T$ by central
+differences, $I_u(u,v)\approx\frac12\bigl(I(u+1,v)-I(u-1,v)\bigr)$; its
+eigenvalues $\lambda_{\min}\le\lambda_{\max}$; the Harris response
+$\det M-0.04(\tr M)^2$; the shifts $\vect\Delta$ of the window that change its
+content little:
 \begin{center}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 window & $M$ & $\lambda_{\min}$ & $\lambda_{\max}$ & Harris &
-  shifts with $\vect\Delta\T M\vect\Delta<100$\\
+  $\vect\Delta\T M\vect\Delta<100$\\
 \midrule
 flat & $0$ & $0$ & $0$ & $0$ & all\\[1mm]
 edge & $\bigl(\begin{smallmatrix}1800&0\\0&0\end{smallmatrix}\bigr)$
@@ -104,8 +107,9 @@ corner & $\bigl(\begin{smallmatrix}750&400\\400&750\end{smallmatrix}\bigr)$
 \end{essex}
 
 \begin{essdef}[2]{Corner detectors}{def:corners}
-With the structure tensor $M$ of Proposition~\bk{prop:stensor} computed
-with a Gaussian window at every pixel:
+At every pixel $\vect{u}$ of an image $I$, compute the structure tensor
+$M=\sum g\,\nabla I\nabla I\T$ over a Gaussian window $g$, with its eigenvalues
+$\lambda_{\min}\le\lambda_{\max}$:
 \begin{tight}
   \item \emph{Shi--Tomasi}: response $\lambda_{\min}(M)$;
   \item \emph{Harris}: response $\det M-k(\tr M)^2=\lambda_{\min}
@@ -124,16 +128,21 @@ threshold, kept at a minimum distance from each other (non-maximum
 suppression).
 \end{essdef}
 
-\begin{essthm}[2]{What changes the corner response}{prop:corninv}
+\begin{essthm}[1]{What changes the corner response}{prop:corninv}
+Let $M$ be the structure tensor of an image $I$ for a fixed window,
+$\lambda_{\min}$ its smaller eigenvalue (Shi--Tomasi response) and $\det M-k(\tr
+M)^2$ the Harris response.
 \begin{tight}
-  \item \emph{Rotation of the image}: nothing changes (window that depends
-        on the distance only, sums replaced by integrals).
+  \item \emph{Rotation of the image} by $R_\alpha$: $M$ becomes
+        $R_\alpha MR_\alpha\T$ and the responses do not change (for a window
+        that depends on the distance only, the sums being replaced by
+        integrals).
   \item \emph{Brightness} $I\mapsto aI+b$: $M$ becomes $a^2M$. The offset
         $b$ has no effect; the Shi--Tomasi response is multiplied by $a^2$,
         the Harris response by $a^4$. The maxima stay in place, but a fixed
         threshold does not select the same ones.
-  \item \emph{Scale}: the responses change; one detects in a pyramid of
-        reduced copies of the image.
+  \item \emph{Scale}: the responses do change. The remedy is to detect in a
+        pyramid of reduced copies of the image.
 \end{tight}
 \end{essthm}
 
@@ -157,8 +166,9 @@ mapped onto itself by a rotation.
 Let $I_s$ be the image smoothed by a Gaussian, and
 $(\vect{a}_i,\vect{b}_i)$, $i=1,\dots,256$, a fixed pattern of point
 pairs drawn once and for all from an isotropic Gaussian inside a
-$31\times31$ patch. The \emph{descriptor} of a keypoint $\p$ with the
-orientation $\theta$ (Proposition~\bk{prop:centroid}) is the bit string
+$31\times31$ patch. Let $\theta$ be the orientation of a keypoint $\p$: the
+polar angle of $(m_{10},m_{01})=\sum\vect{u}\,I$ over a disc around $\p$, which
+points to the bright side. The \emph{descriptor} of $\p$ is the bit string
 $\vect\beta=(\beta_1,\dots,\beta_{256})$,
 \[
   \beta_i=\bigl[\,I_s(\p+R_\theta\vect{a}_i)<I_s(\p+R_\theta\vect{b}_i)
@@ -169,15 +179,18 @@ and $R_\theta$ is the planar rotation of angle $\theta$. Descriptors
 are compared by the \emph{Hamming distance} (the number of differing
 bits), computed with an exclusive-or and a population count.
 
-It is cheap (256 comparisons, 32 bytes), and unchanged
-(Proposition~\bk{prop:briefinv}) by any affine change
-of brightness $I\mapsto aI+b$ with $a>0$ and, through the steering by
-$\theta$, by a rotation of the image about the keypoint. A change of scale is
-not covered. ORB follows this construction, with a scale pyramid and
-a pattern chosen to decorrelate the bits.
+The descriptor is cheap (256 comparisons, 32 bytes). When
+$(m_{10},m_{01})\neq\vect0$, it is unchanged by any affine change of brightness
+$I\mapsto aI+b$ with $a>0$ and, through the steering by $\theta$, by a rotation
+of the image about the keypoint (up to the interpolation between the pixels;
+Proposition~\bk{prop:briefinv}). A change of scale is not covered. ORB follows
+this construction, with a scale pyramid and a pattern chosen so that the bits
+are little correlated.
 \end{essdef}
 
-\begin{essmethod}[3]{Matching with the ratio test}{def:matching}
+\begin{essmethod}[2]{Matching with the ratio test}{def:matching}
+\emph{Input}: the binary descriptors of the keypoints of two images.
+\emph{Output}: pairs of keypoints, some of them wrong.
 \begin{steps}
   \item For each descriptor $\vect\beta$ of image~0, find its nearest
         and second-nearest neighbours $\vect\beta_1'$, $\vect\beta_2'$
@@ -197,9 +210,10 @@ correct nearest neighbours and $\cnum{ch05ratiowrong}\,\%$ of the wrong ones;
 geometry (RANSAC) must find the errors that survive.
 \end{essmethod}
 
-\begin{essex}[3]{Grass matches well, until it moves}{fig:matching}
-On a rigid plane the synthetic lawn matches \emph{better} than the
-synthetic garden: random blades make every patch unique, whereas
+\begin{essex}[2]{Grass matches well, until it moves}{fig:matching}
+In the course's simulation, $500$ corners of one image are matched to another
+view by binary descriptors. On a rigid plane the lawn matches \emph{better} than
+the garden: random blades make every patch different, whereas
 straight edges and uniform shapes produce look-alike corners. But a
 random rotation of each blade about its root by three degrees (a light
 breeze, or the passage of the mower) divides the number of correct
@@ -208,21 +222,20 @@ $12^\circ$ only $\cnum{ch05gust}$ are left, and nearly half of what the matcher
 returns is wrong.
 \end{essex}
 
-\essfig[\linewidth]{figures/ch05_matching.pdf}{Precision of
-oriented-BRIEF matching: fraction of the matches whose transfer error
-is below 3\,px (500 Shi--Tomasi corners per image, ratio test and
-mutual check, mean of 4 seeds; course, Figure~\bk{fig:matching}). Left:
-rigid planar textures viewed from an increasingly oblique angle, with (dashed)
-and without (solid) a change of lighting. Right: the lawn at a fixed
-$10^\circ$ change of view, while wind rotates each blade about its root
-by a random angle; green: number of correct matches, orange: precision.}
+\essfig[\linewidth]{figures/ch05_matching.pdf}{Precision of BRIEF matching:
+fraction of the matches whose transfer error is below 3\,px (course,
+Figure~\bk{fig:matching}). Left: rigid planar textures viewed from an
+increasingly oblique angle, with (dashed) and without (solid) a change of
+lighting. Right: the lawn at a fixed $10^\circ$ change of view, while wind
+rotates each blade about its root by a random angle; green: number of correct
+matches, orange: precision.}
 
 \esssection{Tracking a point: Lucas--Kanade}
 
 \begin{essthm}[3]{Lucas--Kanade is Gauss--Newton}{prop:lk}
-Let $I_0$, $I_1$ be two differentiable images, $W$ a window around a point
-of $I_0$, and seek the displacement $\vect{d}$ minimising
-$E(\vect{d})=\sum_{\vect{u}\in W}\bigl(I_1(\vect{u}+\vect{d})-
+Let $I_0$, $I_1$ be two continuously differentiable images, $W$ a finite window
+of pixels around a point of $I_0$, and seek the displacement $\vect{d}$
+minimising $E(\vect{d})=\sum_{\vect{u}\in W}\bigl(I_1(\vect{u}+\vect{d})-
 I_0(\vect{u})\bigr)^2$ (\emph{brightness constancy}: the window moves as a
 block and keeps its intensities). One Gauss--Newton step
 from $\vect{d}$, with $\nabla I_1(\vect{u}+\vect{d})$ replaced by
@@ -232,45 +245,49 @@ $\nabla I_0(\vect{u})$, solves
   \vect{u}+\vect{d})-I_0(\vect{u})\bigr),\qquad
   M=\sum_{\vect{u}\in W}\nabla I_0\nabla I_0\T,
 \]
-the structure tensor of the window (with a box window). The step is
+the structure tensor of $I_0$ on $W$ (all the weights equal to $1$). The step is
 uniquely defined if and only if the gradients in $W$ are not all
 parallel to one direction; if they are, and are not all zero, only the
 component of the motion along this direction is determined (the
-\emph{aperture problem}). If brightness constancy holds exactly around
-$W$, $M$ is invertible and the images are $C^2$, the iteration converges
-quadratically to the true displacement from every start close enough.
+\emph{aperture problem}). If $I_1(\vect{u}+\vect{d}^\star)=I_0(\vect{u})$
+exactly for all $\vect{u}$ in a neighbourhood of $W$, $M$ is invertible and the
+images are $C^2$, the iteration $\vect{d}\leftarrow\vect{d}+\vect\delta$
+converges quadratically to $\vect{d}^\star$ from every start close enough.
 \esswords{the same matrix decides whether a point is a good corner and
 whether it can be tracked: ``good features to track''.}
 \end{essthm}
 
 \begin{essmethod}[2]{Pyramidal Lucas--Kanade}{fig:lk}
-Like any Gauss--Newton method, Lucas--Kanade converges only from close
-enough. To extend its range:
+\emph{Input}: two images $I_0$, $I_1$ and a keypoint of $I_0$. \emph{Output}:
+the displacement $\vect{d}$ of its window from $I_0$ to $I_1$. One level
+converges only from close enough; to extend its range:
 \begin{steps}
-  \item Build a Gaussian pyramid of half-resolution images; at the
-        level $\ell$ a displacement $\vect{d}$ becomes
-        $\vect{d}/2^\ell$.
-  \item Solve at the coarsest level by iterating the step of
-        Proposition~\bk{prop:lk}.
+  \item Build a Gaussian pyramid of half-resolution images; at the level
+        $\ell$, $\vect{d}$ becomes $\vect{d}/2^\ell$.
+  \item Solve at the coarsest level, from $\vect{d}=\vect0$: iterate
+        $M\vect\delta=-\sum\nabla I_0(\vect{u})\bigl(I_1(\vect{u}+\vect{d})
+        -I_0(\vect{u})\bigr)$, $\vect{d}\leftarrow\vect{d}+\vect\delta$, with
+        $M=\sum\nabla I_0\nabla I_0\T$ over the window.
   \item Double the displacement and refine it on the next finer level;
         repeat down to the full resolution.
 \end{steps}
-In the course's experiment ($15\times15$ window, pure translation of
-the garden texture) a single level degrades beyond 8\,px and fails
-between 12 and 16\,px; three levels reach 32\,px with an
-error of $\cnum{ch05lkfar3}$\,px; two levels do not.
+In the course's experiment ($15\times15$ window, translation of the garden) one
+level fails between 12 and 16\,px; three levels reach 32\,px, with an error of
+$\cnum{ch05lkfar3}$\,px.
 
-\emph{Why close enough?} On stripes of period $P$, one step changes the error
-$e$ into $e-\sin(\omega e)/\omega$, $\omega=2\pi/P$ (Example~\bk{ex:stripes}):
-the iteration goes the right way only for $|e|<P/2$, and otherwise stops on a
-neighbouring stripe. The size of the details sets the range.
+\emph{How close?} On stripes of period $P$, one step changes the error $e$ of
+the displacement into $e-\sin(\omega e)/\omega$, $\omega=2\pi/P$
+(Example~\bk{ex:stripes}): the iteration goes the right way only for $|e|<P/2$,
+and otherwise stops on a neighbouring stripe. The size of the details sets the
+range.
 \end{essmethod}
 
 \esssection{Removing wrong correspondences: RANSAC}
 
 \begin{essmethod}[3]{RANSAC}{def:ransac}
-Given $n$ data, a solver that computes a model from a minimal sample of
-$s$ data, and an inlier threshold $t$:
+\emph{Input}: $n$ data (matches), some of them wrong; a solver that computes a
+model from a minimal sample of $s$ data; an inlier threshold $t$. \emph{Output}:
+the model and its inliers.
 \begin{steps}
   \item Repeat $N$ times: draw $s$ data at random, fit the model, and
         count the data whose residual is below $t$ (its \emph{consensus
@@ -278,43 +295,63 @@ $s$ data, and an inlier threshold $t$:
   \item Keep the model with the largest consensus set.
   \item Refit it on all its inliers.
 \end{steps}
-The threshold comes from the noise (Proposition~\bk{prop:threshold}). For
-the true model and independent Gaussian pixel noise of standard deviation
-$\sigma$, $95\,\%$ of the inliers have an error below $1.96\,\sigma$ for one
-equation (Sampson distance to an epipolar constraint, $\chi^2$ law with 1
-degree of freedom), below $2.45\,\sigma$ for the transfer error of a homography
-(2 degrees of freedom) when only the second image is noisy, and below
-$2.45\sqrt2\,\sigma=3.46\,\sigma$ when both are, for two views at the same
-scale. One takes somewhat more, because the model of a minimal sample is not the
-true one.
+The threshold comes from the noise of the pixels ($\chi^2$ law), the number $N$
+from the fraction of inliers. As this fraction is unknown, $N$ is updated during
+the search with the fraction of the best consensus set found so far
+(\emph{adaptive termination}).
 \end{essmethod}
 
+\begin{essthm}[2]{The threshold and the noise}{prop:threshold}
+Let the error $\vect{e}\in\R^\nu$ of an inlier be Gaussian with mean $\vect0$
+and covariance $\Sigma\succ0$. Then $\vect{e}\T\Sigma^{-1}\vect{e}$ has the
+$\chi^2$ law with $\nu$ degrees of freedom. For independent pixel noise of
+standard deviation $\sigma$ on every coordinate, $95\,\%$ of the inliers of the
+true model satisfy
+\begin{tight}
+  \item $|e|<1.96\,\sigma$ for a scalar error of standard deviation $\sigma$
+        (one equation, such as an epipolar constraint);
+  \item $\norm{\vect{e}}<2.45\,\sigma$ for the transfer error
+        $\vect{e}=\vect{u}_2-H(\vect{u}_1)$ of a homography $H$, if only the
+        points $\vect{u}_2$ of the second image are noisy;
+  \item $\norm{\vect{e}}<2.45\sqrt2\,\sigma=3.46\,\sigma$ for the same error to
+        first order, if both images are noisy and are at the same scale (the
+        Jacobian of $H$ at $\vect{u}_1$ is a rotation).
+\end{tight}
+In practice one takes a larger threshold, because the model computed from a
+noisy minimal sample is not the true one.
+\end{essthm}
+
 \begin{essthm}[3]{How many samples?}{prop:ransacN}
-In RANSAC with minimal samples of $s$ data, if a fraction $w$ of the
-data are inliers and the samples are drawn independently, a sample is
-outlier-free with probability $w^s$ (for a large number $n$ of data; less
-if the $s$ data are different and $n$ is small),
-and $N$ samples contain at least one outlier-free sample with
-probability at least $p$ if and only if
+RANSAC draws $N$ samples of $s$ data, independently of each other, among $n$
+data of which a fraction $w$ are inliers. A sample is free of outliers with
+probability $w^s$ if its data are drawn with replacement; if they are $s$
+different data, the probability is at most $w^s$ and tends to $w^s$ for large
+$n$. With the value $w^s$, the $N$ samples contain at least one outlier-free
+sample with probability at least $p$ if and only if
 \[
   N\ \ge\ \frac{\log(1-p)}{\log(1-w^s)}\qquad(0<w<1,\ 0<p<1).
 \]
-Here $p$ is not the probability that the result is right: an outlier-free
-sample can be nearly degenerate, and the largest consensus set can belong to
-another model.
+For $w=0.5$, $s=5$ and $p=0.99$ this is $N\ge146$; with only $n=20$ data and
+different data in each sample, $282$ samples are needed. Moreover $p$ is not the
+probability that the result is right: an outlier-free sample can be nearly
+degenerate, and the largest consensus set can belong to another model.
 \end{essthm}
 
-\begin{essproof}[3]{All samples contaminated: $(1-w^s)^N$}{prop:ransacN}
-Drawn with replacement, each of the $s$ data of a sample is an inlier with
-probability $w$, independently, so the sample is clean with probability $w^s$.
+\begin{essproof}[2]{All samples contaminated: $(1-w^s)^N$}{prop:ransacN}
+Let $w$ be the fraction of inliers, and draw $N$ independent samples of $s$ data
+with replacement. Each of the $s$ data of a sample is an inlier with probability
+$w$, independently, so the sample is clean with probability $w^s$.
 The $N$ samples are independent, so all are contaminated with probability
-$(1-w^s)^N$. Requiring $(1-w^s)^N\le1-p$ and dividing
+$(1-w^s)^N$. A clean sample is wanted with probability at least $p$. Requiring
+$(1-w^s)^N\le1-p$ and dividing
 $N\log(1-w^s)\le\log(1-p)$ by $\log(1-w^s)<0$, which reverses the
 inequality, gives the bound.
 \end{essproof}
 
-\begin{essex}[3]{The cost is exponential in the sample size}{prop:ransacN}
-For $p=0.99$, the smallest $N$ of Proposition~\bk{prop:ransacN}:
+\begin{essex}[2]{The cost is exponential in the sample size}{prop:ransacN}
+The smallest number of RANSAC samples, $N\ge\log(1-p)/\log(1-w^s)$, that contain
+one without outlier with probability $p=0.99$, for samples of $s$ matches and a
+fraction $w$ of inliers:
 \begin{center}
 \begin{tabular}{@{}lccc@{}}
 \toprule
@@ -328,16 +365,12 @@ Fundamental matrix, eight-point & 8 & 1177 & 70\,188\\
 \bottomrule
 \end{tabular}
 \end{center}
-At $w=0.4$ (\exr{ex:5ransac}), $N=448$ for $s=5$ and $7025$ for $s=8$:
-at 30 hypotheses per millisecond, about 15\,ms against 230\,ms, so
-only the smaller sample fits in a 33\,ms frame. This is the main
-reason for minimal solvers. In practice $w$ is unknown, and $N$
-is updated from the best consensus set found so
-far (adaptive termination).
+The growth of $N$ with $s$ is the main reason for minimal solvers.
 \end{essex}
 
 \essfig[\linewidth]{figures/ch05_ransac.pdf}{Left: the number of
-samples of Proposition~\bk{prop:ransacN} for $p=0.99$. Right:
+samples $N$ that RANSAC needs for $p=0.99$, against the fraction $w$ of inliers.
+Right:
 homography RANSAC on matches between two views of the lawn with
 $6^\circ$ of wind (each segment goes from the first position of the point to the
 second one, the dot); green: the consensus set, all of whose matches are
@@ -350,18 +383,20 @@ red: the rejected matches (course, Figure~\bk{fig:ransac}).}
         $\lambda_{\min}\approx0$ says that the point is on the edge,
         not where; the tracker then recovers only the motion across
         the edge (aperture problem).
-  \item The orientation is covariant on a \emph{disc}; on pixels the
-        property holds up to the interpolation error.
   \item BRIEF is not invariant to a nonlinear change of
         brightness (a gamma curve): smoothing does not commute with
         it, and some bits flip (\exr{ex:5affine}).
-  \item The distance between unrelated descriptors is not
-        $\mathrm{Binomial}(256,\frac12)$: the bits are neither fair nor
-        independent (Example~\bk{ex:unrelated}).
-  \item The ratio test rejects features on repetitive structures even
-        when one candidate is right: that is intended.
-  \item Lucas--Kanade without a pyramid fails for displacements of
-        more than about 12\,px with a $15\times15$ window.
+  \item The Hamming distance between two unrelated BRIEF descriptors does not
+        have the law $\mathrm{Binomial}(256,\frac12)$, of mean $128$ and
+        standard deviation $8$: the bits are neither fair nor independent.
+        Between two gardens of the course, the mean is \cnum{ch05hamgardenmean}
+        and the standard deviation \cnum{ch05hamgardenstd}
+        (Example~\bk{ex:unrelated}).
+  \item The ratio test rejects features on repetitive structures (the pickets of
+        a fence) even when one candidate is right: that is intended. It accepts
+        a wrong match when the right one is hidden and the others are far.
+  \item RANSAC keeps the largest consensus, not the truth: if most matches lie
+        on a fence and are shifted by one picket, they agree on a wrong motion.
   \item On grass, track, do not re-match: under the wind that divides the
         correct descriptor matches by three, Lucas--Kanade still follows
         about $\cnum{ch05tracked}\,\%$ of the corners, and about
@@ -377,18 +412,19 @@ red: the rejected matches (course, Figure~\bk{fig:ransac}).}
 
 \begin{essexercises}
 \begin{tight}
-  \item \exr{ex:5harris}: the Harris response is positive exactly when
-        $q=\lambda_{\min}/\lambda_{\max}$ exceeds a threshold depending
-        only on $k$ ($0.0436$ for $k=0.04$) (trains:
-        Definition~\bk{def:corners}).
+  \item \exr{ex:5harris}: for $0<k<\frac14$ the Harris response
+        $\det M-k(\tr M)^2$ is positive exactly when the ratio
+        $\lambda_{\min}/\lambda_{\max}$ of the eigenvalues of the structure
+        tensor $M$ exceeds a threshold depending only on $k$, $0.0436$ for
+        $k=0.04$ (trains: corner detectors).
   \item \exr{ex:5affine}: the BRIEF bits are unchanged by
         $I\mapsto aI+b$, $a>0$, but not all by a gamma
-        change (trains: Definition~\bk{def:brief}).
-  \item \exr{ex:5aperture}: vertical stripes, where Lucas--Kanade
-        recovers only the motion across the stripes (trains:
-        Proposition~\bk{prop:lk}).
-  \item \exr{ex:5ransac}: the number of RANSAC samples for $w=0.4$,
-        $s=5$ and $s=8$, against the time budget of a frame (trains:
-        Proposition~\bk{prop:ransacN}).
+        change $I\mapsto I^\gamma$ (trains: binary descriptors).
+  \item \exr{ex:5aperture}: on vertical stripes Lucas--Kanade recovers only the
+        motion across the stripes (trains: aperture problem).
+  \item \exr{ex:5ransac}: with $40\,\%$ of inliers and $p=0.99$, RANSAC needs
+        $448$ samples of five matches and $7025$ samples of eight: about $15$
+        and $230$\,ms at $30$ hypotheses per millisecond, for a frame of
+        $33$\,ms (trains: number of samples).
 \end{tight}
 \end{essexercises}
