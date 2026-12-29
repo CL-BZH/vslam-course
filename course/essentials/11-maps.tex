@@ -10,40 +10,43 @@ the poses it is fused with.}
 
 \esssection{Two maps}
 
-\begin{essdef}[3]{Mowing map and planner grid}{def:mowmap}
+\begin{essdef}[2]{Mowing map and planner grid}{def:mowmap}
 A \emph{mowing map} is a grid of square cells of side $c$ on the ground
 plane, each with a class: \emph{mowable} (lawn that can be driven on),
 \emph{obstacle} (cannot be entered), \emph{not lawn} (can be driven on
-but not mowed, such as a path or a patio), or \emph{unknown} (not seen
-yet). A \emph{planner grid} is a coarser grid whose cells are the size
-of the blade's footprint, each either mowable or blocked.
+but not mowed, such as a path or a patio), or \emph{unknown} (not seen, or
+not decided yet). A \emph{planner grid} is a coarser grid whose cells are the
+size of the blade's footprint, each either mowable or blocked.
 \esswords{the localisation map is sparse, precise and optimised; the
 mowing map is dense, coarse and only \emph{fused} from observations.}
 \end{essdef}
 
-\begin{essmethod}[3]{From stereo images to a planner grid}{ch:maps}
+\begin{essmethod}[3]{From stereo images to a planner grid}{sec:twomaps}
+\emph{Input}: stereo images at the keyframes, and the keyframe poses, which the
+back-end may still correct. \emph{Output}: a grid of blade-sized cells, mowable
+or blocked.
 \begin{steps}
   \item At each keyframe, compute a dense stereo depth image, fit the
         ground plane of that keyframe to its own points, and classify
         each point (ground, with the answer of a grass classifier, or
         obstacle). Store the classified points with the keyframe, in its
         camera frame.
-  \item \emph{Fuse}: place the points of every keyframe in the grid with
+  \item \emph{Fuse}: place the points of every keyframe in a fine grid with
         the current keyframe poses, one vote per keyframe and per cell,
         added in log-odds; classify the cells.
   \item When a loop closure (or a GNSS correction) moves the keyframes,
         fuse again from the same stored observations at the new poses.
         Nothing is observed again, and a wrong loop that is later
         rejected leaves no trace.
-  \item Coarsen the grid into the planner grid and export it.
+  \item Coarsen the fine grid into the planner grid and export it.
 \end{steps}
 \end{essmethod}
 
 \esssection{Dense stereo and its errors}
 
-\begin{essthm}[3]{Covariance of a stereo point}{prop:stereocov}
+\begin{essthm}[2]{Covariance of a stereo point}{prop:stereocov}
 A stereo rig has focal length $f_x$ (in pixels) and baseline $b$. Let
-the pixel $(u,v)$ have normalised coordinates $\vect{r}=(x,y,1)$ and
+a pixel have the normalised coordinates $\vect{r}=(x,y,1)$ and the
 disparity $\delta$, so that its point in the camera frame is
 $\vect{q}=Z\vect{r}$ with depth $Z=f_xb/\delta$. If only the disparity
 is noisy, with standard deviation $\sigma_\delta$, the first-order
@@ -54,26 +57,30 @@ covariance of $\vect{q}$ is
 \]
 a matrix of rank one.
 \esswords{the uncertainty of a stereo point lies along its ray, and
-grows like the square of the depth.}
+grows like the square of the depth. For $\vect{q}=(2,0.8,4)$\,m,
+$f_xb=55$\,px\,m and $\sigma_\delta=0.3$\,px, $\vect{r}=(0.5,0.2,1)$ and
+$\sigma_Z=8.7$\,cm: a depth $8.7$\,cm too large puts the point at the same time
+$4.4$\,cm too far to the right and $1.7$\,cm too low (\bk{ex:stereocov}).}
 \end{essthm}
 
 \begin{essthm}[3]{Errors of a ground point}{prop:grounderr}
-With the notation of the previous box, let the ground be the plane
-$\vect{n}\T\vect{q}=d$ in the camera frame, with $\norm{\vect{n}}=1$ and
-the camera at the height $h_c=-d>0$ above it. To first order, a ground
-point at depth $Z$ has a height error and a horizontal error with
-standard deviations
+A stereo rig of focal length $f_x$ and baseline $b$ measures the disparities
+with the standard deviation $\sigma_\delta$. The camera is at the height $h_c>0$
+above a flat ground. To first order, a point of the ground at the depth $Z$, of
+normalised coordinates $\vect{r}=(x,y,1)$, is found with a height error and a
+horizontal error of standard deviations
 \[
   \sigma_h=\frac{h_c\,Z}{f_xb}\,\sigma_\delta,\qquad
   \sigma_\parallel=\frac{Z^2}{f_xb}\,\sigma_\delta\,
   \sqrt{\norm{\vect{r}}^2-h_c^2/Z^2}.
 \]
-Requiring $\sigma_\parallel\le c$, one grid cell, and taking
-$\norm{\vect{r}}\approx1$ gives the maximum useful range
+Requiring $\sigma_\parallel\le c$, one cell of the map, and taking the square
+root as $1$ gives the maximum useful range
 \[
   Z_{\max}\approx\sqrt{\frac{c\,f_xb}{\sigma_\delta}} .
 \]
-(One standard deviation, not a bound.)
+This is one standard deviation, not a bound: at $Z_{\max}$ one point in three
+lands more than a cell away from its place (Gaussian noise).
 \esswords{seen from a low camera the ground is at a grazing angle: a
 depth error moves the point mostly horizontally. The height error grows
 like $Z$ and stays small; the horizontal error grows like $Z^2$ and is
@@ -81,10 +88,12 @@ what limits the map.}
 \end{essthm}
 
 \begin{essproof}[2]{Errors of a ground point}{prop:grounderr}
-The error of the point is $\vect{r}\,\Delta Z$, with $\Delta Z$ of
-standard deviation $\sigma_Z$. Its component along the normal is
-$(\vect{n}\T\vect{r})\Delta Z$, and for a point of the ground
-$\vect{n}\T\vect{r}=\vect{n}\T\vect{q}/Z=d/Z$: so
+In the camera frame, let $\vect{n}\T\vect{q}=d$ be the ground, $\norm{\vect{n}}
+=1$, $\vect{n}$ pointing up, so that the height of the camera is $h_c=-d$. The
+error of a stereo point $\vect{q}=Z\vect{r}$ is $\vect{r}\,\Delta Z$, with
+$\Delta Z$ of standard deviation $\sigma_Z=Z^2\sigma_\delta/(f_xb)$. Its
+component along the normal is $(\vect{n}\T\vect{r})\Delta Z$, and for a point of
+the ground $\vect{n}\T\vect{r}=\vect{n}\T\vect{q}/Z=d/Z$: therefore
 $\sigma_h=\sigma_Zh_c/Z$. The horizontal component is
 $(I-\vect{n}\vect{n}\T)\vect{r}\,\Delta Z$, of norm
 $\sqrt{\norm{\vect{r}}^2-(\vect{n}\T\vect{r})^2}\,|\Delta Z|$.
@@ -127,24 +136,23 @@ $\sqrt{\norm{\vect{r}}^2-(\vect{n}\T\vect{r})^2}\,|\Delta Z|$.
     \draw[densely dotted] (4.32,0) -- (4.32,10);
   \end{scope}
 \end{tikzpicture}}{Left (not to scale): a depth error $\Delta Z$ moves a
-ground point along its ray (red): mostly horizontally (blue), little in
-height (amber). Right: the two standard deviations of the box
-above for the course's rig ($f_xb=55$\,px\,m, $\sigma_\delta=0.3$\,px,
-$h_c=0.8$\,m, $\norm{\vect{r}}=1$); the horizontal one reaches the cell
-size $c=10$\,cm (dashed) near 4.3\,m (dotted).}
+ground point along its ray (red): mostly horizontally (blue), little in height
+(amber). Right: the standard deviations $\sigma_\parallel$ and $\sigma_h$ of
+these two errors for the course's rig ($f_xb=55$\,px\,m,
+$\sigma_\delta=0.3$\,px, $h_c=0.8$\,m, $\norm{\vect{r}}=1$); the horizontal one
+reaches the cell size $c=10$\,cm (dashed) near 4.3\,m (dotted).}
 
 \begin{essex}[2]{The course's rig}{eq:maxrange}
-With $c=10$\,cm, $f_xb=55$\,px\,m and $\sigma_\delta=0.3$\,px,
-$Z_{\max}=\sqrt{0.1\times55/0.3}=4.3$\,m; the mapping code uses 4\,m.
-At 4\,m the ray descends only $h_c/Z=0.2$ per metre and the height
-error is 1.7\,cm. The simulation agrees (course,
-Figure~\bk{fig:range11}): with the true poses, \cnum{ch11lawn2m}\,\% of the
-lawn is found with a range of 2\,m and \cnum{ch11lawn4m}\,\% with 4\,m; beyond,
-no more lawn is found, while the cells wrongly marked as obstacles go from
-\cnum{ch11false4m} at 4\,m to \cnum{ch11false12m} at 12\,m. With
-$\sigma_\delta=0.5$\,px the range falls to 3.3\,m; with a baseline of 30\,cm
-($f_xb=138$\,px\,m) it grows to 6.8\,m, like $\sqrt b$, at the price of the near
-field: very close objects are then seen by one camera only (\exr{ex:11range}).
+The horizontal error of a ground point reaches one cell $c$ of the map at the
+range $Z_{\max}=\sqrt{cf_xb/\sigma_\delta}$ ($f_x$ focal length, $b$ baseline,
+$\sigma_\delta$ noise of the disparity). With $c=10$\,cm, $f_xb=55$\,px\,m and
+$\sigma_\delta=0.3$\,px, $Z_{\max}=\sqrt{0.1\times55/0.3}=4.3$\,m; the mapping
+code uses 4\,m. There, seen from $h_c=0.8$\,m, the ray descends only
+$h_c/Z=0.2$ per metre and the height error is 1.7\,cm. The simulation agrees
+(course, Figure~\bk{fig:range11}): with the true poses, \cnum{ch11lawn2m}\,\% of
+the lawn is found with a range of 2\,m and \cnum{ch11lawn4m}\,\% with 4\,m;
+beyond, no more lawn is found, while the cells wrongly marked as obstacles go
+from \cnum{ch11false4m} at 4\,m to \cnum{ch11false12m} at 12\,m. 
 \end{essex}
 
 \esssection{The ground and the height of things}
@@ -163,23 +171,28 @@ $\lambda_{\min}$. The plane is unique if and only if this eigenvalue is
 simple (it is not when the points are on one line).
 \esswords{this plane passes through the centroid, and its normal is
 the direction in which the points are spread the least. It is the most
-likely plane if the errors are independent, of the same size and the same in
-all directions. Those of stereo points lie along the rays and grow with the
-depth; the fit that suits them is linear in the disparity,
-$\delta=\vect{a}\T\vect{r}$ with $\vect{a}=f_xb\,\vect{n}/d$
-(\exr{ex:11disp}).}
+likely plane if the errors are Gaussian, independent, of the same size and the
+same in all directions. Those of stereo points lie along the rays and grow with
+the depth; the fit that suits them is linear in the disparity (\exr{ex:11disp}).
+In the plane, for a line: the points $(-7,-1)$, $(-1,-3)$, $(3,-1)$, $(5,5)$
+have $M=\bigl(\begin{smallmatrix}84&32\\32&36\end{smallmatrix}\bigr)$, of
+eigenvalues $20$ and $100$; the line has the slope $0.50$, where ordinary least
+squares, which takes the abscissas as exact, gives $32/84=0.38$
+(\bk{ex:tlsline}).}
 \end{essthm}
 
 \begin{essmethod}[2]{Ground plane and kinds of points of a
-keyframe}{fig:frame11}
+keyframe}{sec:heights}
+\emph{Input}: the stereo points of one keyframe, in its camera frame; the ground
+plane that the camera mount predicts. \emph{Output}: the plane
+$\vect{n}\T\vect{q}=d$ ($\norm{\vect{n}}=1$, $\vect{n}$ pointing up) and a kind
+for each point.
 \begin{steps}
   \item Run RANSAC on planes through three points; keep only planes
-        within $10^\circ$ and 30\,cm of the plane predicted by the
-        camera mount; count as inliers the points within 5\,cm of the
-        plane (and within 6\,m of the camera).
-  \item Refit the plane $(\vect{n},d)$ on the inliers by total least
-        squares.
-  \item Give each point $\vect{q}$ within the maximum range the height
+        within $10^\circ$ and 30\,cm of the predicted one; count as inliers the
+        points within 5\,cm of the plane and 6\,m of the camera.
+  \item Refit the plane on the inliers by total least squares.
+  \item Give each point $\vect{q}$ within the maximum range (4\,m) the height
         $h=\vect{n}\T\vect{q}-d$: \emph{ground} if $|h|<15$\,cm (grass
         blades reach 8\,cm); \emph{obstacle} if $15\,\text{cm}\le h\le
         1.5$\,m; ignored above 1.5\,m (the mower passes under it) and
@@ -188,29 +201,33 @@ keyframe}{fig:frame11}
 \end{steps}
 The plane is fitted per keyframe because the world's $z=0$ is not the
 ground of a real, sloping lawn. Its normal is hardly more accurate than the
-gravity direction of the odometry (off by $\cnum{ch11plane}^\circ$ on average in
-the run, tilted by the gravel, the paving and the foot of the fence;
-$\cnum{ch11planepure}^\circ$ where at least 98\,\% of the inliers are on the
-lawn), but it is the ground under the
-mower.
+direction of gravity given by the visual odometry (off by
+$\cnum{ch11plane}^\circ$ against $\cnum{ch11tilt}^\circ$ on average in the run,
+because gravel, paving and the foot of the fence tilt the plane).
 \end{essmethod}
 
 \esssection{Occupancy grids}
 
-\begin{essdef}[3]{Log-odds and inverse sensor model}{def:logodds}
+\begin{essdef}[2]{Log-odds and inverse sensor model}{def:logodds}
 For a cell with binary state $m\in\{0,1\}$ and observations
-$\z_1,\dots,\z_t$, the \emph{log-odds} of $P(m=1\mid\z_{1:t})$ is
+$\z_1,\dots,\z_t$ (written $\z_{1:t}$), the \emph{log-odds} is
 \[
   l_t=\log\frac{P(m=1\mid\z_{1:t})}{1-P(m=1\mid\z_{1:t})},
-  \qquad\text{and}\qquad P(m=1\mid\z_{1:t})=\frac1{1+e^{-l_t}} .
+  \qquad\text{so that}\qquad P(m=1\mid\z_{1:t})=\frac1{1+e^{-l_t}} .
 \]
 The prior log-odds is $l_0=\log\frac{P(m=1)}{1-P(m=1)}$, with
 $0<P(m=1)<1$. An \emph{inverse sensor model} $P(m=1\mid\z_t)\in(0,1)$ gives
 the probability of the state from the prior and one observation alone.
+\esswords{$l=0$ for $P=\frac12$, $\pm0.85$ for $0.7$ and $0.3$, $\pm1.39$ for
+$0.8$ and $0.2$, $\pm2.20$ for $0.9$ and $0.1$.}
 \end{essdef}
 
+\Needspace{8.5cm}
 \begin{essthm}[3]{The log-odds update}{prop:logoddsupdate}
-With the notation of the previous box, if the cell does not change and
+Let $m\in\{0,1\}$ be the state of a cell of the map, of prior $P(m=1)\in(0,1)$,
+$\z_1,\dots,\z_t$ observations with inverse sensor models $P(m=1\mid\z_t)$ in
+$(0,1)$, $l_t$ the log-odds $\log\frac P{1-P}$ of $P=P(m=1\mid\z_{1:t})$ and
+$l_0$ the one of the prior. If the cell does not change and
 the observations are conditionally independent given $m$, then
 \[
   l_t=l_{t-1}+\log\frac{P(m=1\mid\z_t)}{1-P(m=1\mid\z_t)}-l_0 .
@@ -224,7 +241,8 @@ were independent, and the poses are taken as exact.}
 \end{essthm}
 
 \begin{essex}[2]{The prior must be counted once}{ex:priortwice}
-$P(m=1)=0.1$, so $l_0=-2.20$; a sensor says ``hit'' with probability $0.64$
+Obstacles are rare: a cell is one ($m=1$) with probability $0.1$, of log-odds
+$l_0=\log\frac{0.1}{0.9}=-2.20$. A sensor says ``hit'' with probability $0.64$
 on an obstacle, $0.16$ on a free cell. After one hit $P(m=1)=0.31$, of
 log-odds $-0.81$: the hit has added $-0.81+2.20=1.39=\log4$. After three hits
 $l=-2.20+3\cdot1.39=1.96$, $P=0.88$. Without the term $-l_0$ one finds
@@ -233,7 +251,8 @@ free.
 \end{essex}
 
 \begin{essproof}[2]{The log-odds update}{prop:logoddsupdate}
-Bayes' rule and conditional independence give $P(m\mid\z_{1:t})\propto
+The state $m\in\{0,1\}$ of a cell has the observations $\z_1,\dots,\z_t$. Bayes'
+rule and conditional independence give $P(m\mid\z_{1:t})\propto
 p(\z_t\mid m)\,P(m\mid\z_{1:t-1})$; Bayes' rule again gives
 $p(\z_t\mid m)=P(m\mid\z_t)\,p(\z_t)/P(m)$. Write the result for $m=1$
 and for $m=0$ and divide: the factors that do not depend on $m$ cancel,
@@ -242,9 +261,11 @@ $P(m\mid\z_t)$, of the inverse of the prior odds, and of the odds of
 $P(m\mid\z_{1:t-1})$. Take logarithms.
 \end{essproof}
 
-\begin{essmethod}[3]{One vote per keyframe}{prop:logoddsupdate}
-Two layers are kept per cell: occupancy ($m=1$: obstacle) and lawn
-($m=1$: grass).
+\begin{essmethod}[2]{One vote per keyframe}{sec:occupancy}
+\emph{Input}: the classified points of the keyframes (ground, grass or not;
+obstacle) and the poses. \emph{Output}: a class for each cell of the map.
+Two layers of log-odds are kept per cell, from $l_0=0$: occupancy
+($m_{\mathrm{occ}}=1$: obstacle) and lawn ($m_{\mathrm{lawn}}=1$: grass).
 \begin{steps}
   \item A keyframe gives each cell that receives its points a single
         vote per layer, not one per point. Occupancy: ``obstacle''
@@ -252,7 +273,8 @@ Two layers are kept per cell: occupancy ($m=1$: obstacle) and lawn
         the cell are obstacles, ``free'' ($P=0.3$, adding $-0.85$)
         otherwise. Lawn: ``grass'' or ``not grass'' ($P=0.75$) by
         majority over the ground points.
-  \item Clamp the log-odds to $\pm6$, so that the map can still change.
+  \item After each vote, clamp the log-odds to $\pm6$, so that the map can still
+        change.
   \item Classify the cell: \emph{obstacle} if $P(m_{\mathrm{occ}}=1)>
         0.7$; \emph{mowable} if $P(m_{\mathrm{occ}}=1)<0.2$ and
         $P(m_{\mathrm{lawn}}=1)>0.8$; \emph{not lawn} if
@@ -263,40 +285,29 @@ The votes are asymmetric so that obstacles are believed faster than free
 space, the cautious choice. A garden chair that is moved away: from the clamp
 $+6$, its cells become mowable again ($P<0.2$, log-odds below $-1.39$)
 after $(6+1.39)/0.85\approx9$ free votes (\exr{ex:11chair}).
-\end{essmethod}
 
-\begin{essthm}[1]{How fast votes settle a cell}{prop:votes}
-Let the votes on a cell be independent, each correct with probability
-$1-\epsilon>\frac12$, and let a vote add $\pm a$ to the log-odds ($+a$
-if it says $m=1$), starting from $l_0=0$. If the true state is $m=0$,
-then after $n$ votes
-\[
-  P(l_n\ge0)\le\exp\bigl(-n(1-2\epsilon)^2/2\bigr).
-\]
-This follows from Hoeffding's inequality, which the course quotes
-without proof. (With the clamp the probability does not tend to $0$ but
-levels off, near $2\cdot10^{-6}$ for the lawn votes.)
-\esswords{the probability of a wrong label decreases exponentially with
-the number of keyframes that saw the cell. With one point per vote and the
-grass classifier of
-the simulation, correct 90\,\% of the time ($\epsilon=0.1$), ten
-keyframes make a wrong lawn label less likely than
-$\exp(-3.2)\approx4\,\%$, and twenty less than $0.2\,\%$.}
-\end{essthm}
+\emph{How many keyframes?} If the votes are independent, each wrong with
+probability $\epsilon<\frac12$, and all of the same size, then after $n$ votes
+from $l_0=0$, without the clamp, the log-odds have the wrong sign or are $0$
+with a probability of at most $\exp(-n(1-2\epsilon)^2/2)$ (\bk{prop:votes}). For
+the simulated grass classifier, wrong for one point in ten, with one point per
+vote: at most $4.1\,\%$ after ten keyframes, $0.2\,\%$ after twenty.
+\end{essmethod}
 
 \esssection{The pose matters}
 
-\begin{essex}[3]{Three sets of poses, one set of
+\begin{essex}[2]{Three sets of poses, one set of
 observations}{fig:maps11}
-The same observations of the \cnum{ch11nkf} keyframes are fused with three sets
+The same observations of the \cnum{ch11nkf} keyframes of a simulated run round a
+garden are fused with three sets
 of poses. With the true poses, \cnum{ch11gtlawn}\,\% of the lawn is found
 mowable and no cell is wrongly mowable (a cell inside the fence that is an
 obstacle or not lawn in truth, but classified mowable). With the poses of the
 visual odometry, whose error is \cnum{ch09before}\,cm RMS, the observations of
-successive rows no longer agree: \cnum{ch11vonotlawn} cells of not-lawn and
-\cnum{ch11voobst} cells of obstacle become mowable. With the poses of the pose
-graph (\cnum{ch11pgrms}\,cm RMS), \cnum{ch11pglawn}\,\% of the lawn is found and
-again no cell is wrongly mowable.
+successive rows no longer agree: \cnum{ch11vonotlawn} cells of patio or gravel
+and \cnum{ch11voobst} cells of obstacle become mowable. With the poses of the
+pose graph (\cnum{ch11pgrms}\,cm RMS), \cnum{ch11pglawn}\,\% of the lawn is
+found and again no cell is wrongly mowable.
 \end{essex}
 
 \essfig[\linewidth]{figures/ch11_maps}{Mowing maps (cells of
@@ -311,16 +322,16 @@ graph corrected by the loops (course, Figure~\bk{fig:maps11}).}
 The estimated position $\hat{\p}$ of the robot is at most $e$ away from the
 true one.
 \begin{tight}
-  \item A robot that covers a closed disc of radius $r$ touches no point of
-        the closed set $O$ of the obstacles if
-        $\operatorname{dist}(\hat{\p},O)>r+e$. (With an exact position it
-        touches $O$ if and only if its centre is in the Minkowski sum of $O$
-        and the disc.)
-  \item Two parallel rows of width $w$ are planned at the distance $s<w$ and
-        driven with the sideways errors $e_1,e_2$ (at most $\frac s2$ in
-        size, positive from the first row towards the second). No grass is
-        left between them if and only if $e_2-e_1\le w-s$: an overlap
-        $w-s\ge2e$ is always enough.
+    \item A robot that covers a closed disc of radius $r$ round its position
+        touches no point of the closed set $O\neq\varnothing$ of the obstacles
+        if $\operatorname{dist}(\hat{\p},O)>r+e$. (It touches $O$ if and only if
+        its true position is in $\{\vect{o}+\vect{b}:\vect{o}\in O,\
+        \norm{\vect{b}}\le r\}$, the Minkowski sum of $O$ and the disc.)
+  \item A mower cuts a strip of width $w$ centred on its path. Two parallel rows
+        are planned at the distance $s<w$ and driven with the sideways errors
+        $e_1,e_2$ (at most $\frac s2$ in size, positive from the first row
+        towards the second). No grass is left between them if and only if
+        $e_2-e_1\le w-s$: an overlap $w-s\ge2e$ is always enough.
 \end{tight}
 \esswords{with independent Gaussian sideways errors of standard deviation
 $\sigma$, an overlap of $1.64\sqrt2\,\sigma$ leaves no gap at a given place
@@ -329,21 +340,22 @@ with probability 95\,\%: \cnum{ch11pgoverlap}\,cm for the
 odometry.}
 \end{essthm}
 
-\begin{essmethod}[2]{Coarsening for the planner}{fig:plan11}
+\begin{essmethod}[1]{Coarsening for the planner}{sec:toplanner}
+\emph{Input}: the mowing map, in cells of 10\,cm. \emph{Output}: the grid of the
+coverage planner.
 \begin{steps}
   \item Group $10\times10$ fine cells into one cell of 1\,m, close to
         the cutting width of a ride-on deck.
   \item A coarse cell is mowable only if at least 90\,\% of its fine
         cells are mowable and none is an obstacle; unknown cells count
         against it.
-  \item Write the text grid of the Lawnmower planners, north at the top,
-        one character per cell: \code{L} lawn, \code{S} the start,
-        \code{+} blocked.
+  \item Write the text grid of the Lawnmower planners, one character per cell:
+        \code{L} lawn, \code{S} start, \code{+} blocked.
 \end{steps}
-From the map of the pose graph, \cnum{ch11cells} cells are mowable against
-\cnum{ch11celltrue} in truth, none wrongly; the \cnum{ch11celllost} cells lost
-lie along the edges of the lawn
-and miss the 90\,\% rule. The spanning-tree coverage planner covers the
+In the course's garden, mapped with the poses of the pose graph,
+\cnum{ch11cells} cells are mowable against \cnum{ch11celltrue} in truth, none
+wrongly; the \cnum{ch11celllost} cells lost lie along the edges of the lawn and
+miss the 90\,\% rule. The spanning-tree coverage planner covers the
 \cnum{ch11cells} cells in \cnum{ch11steps} moves, with \cnum{ch11revisits}
 revisits. The edge left uncut is the job of
 a second, finer pass along the boundary.
@@ -351,38 +363,40 @@ a second, finer pass along the boundary.
 
 \begin{esspitfall}
 \begin{tight}
-  \item One log-odds update per \emph{point} counts the same image, pose
-        and plane fit many times: with 20 agreeing points, one keyframe
-        would bring a cell to $l=27.7$, a certainty that a single image
-        cannot give (\exr{ex:11pervote}).
-  \item Mapping far beyond $Z_{\max}$ does not find more lawn; it smears
-        obstacles over several cells.
+    \item One log-odds update per \emph{point} counts one image, one pose, one
+          plane many times.
+    \item Mapping beyond the maximum useful range (4.3\,m for the course's rig)
+        does not find more lawn; it smears obstacles over several cells
+        (Figure~\bk{fig:range11}).
+  \item Cells are not independent. If all one knows is ``an obstacle in $A$ or
+        in $B$'', each is occupied with probability $\frac23$, and the two
+        numbers together give $\frac13\cdot\frac13=\frac19$ to ``both free'',
+        which is impossible.
   \item A correct map is not a safe path: the planner must grow every
         obstacle by the footprint of the robot and by the uncertainty of
-        its position.
+        its position (\bk{prop:margins}).
   \item The map is made for planning, not for safety: people, pets and a
-        forgotten hose are not in yesterday's map. The live depth image
-        must be checked at every frame, with a bumper and an emergency
-        stop below that.
+        forgotten hose are not in yesterday's map. Check the live depth image at
+        every frame, with a bumper and an emergency stop below that.
 \end{tight}
 \end{esspitfall}
 
 \begin{essexercises}
 \begin{tight}
-  \item \exr{ex:11range}: evaluate the maximum range for another
-        disparity noise and another baseline, and say what a longer
-        baseline costs (trains: Proposition~\bk{prop:grounderr}).
-  \item \exr{ex:11thr}: propose an inlier threshold of the ground plane
-        that depends on the depth, $\tau_0+k\,\sigma_h(Z)$ (trains:
-        the height error of Proposition~\bk{prop:grounderr}).
-  \item \exr{ex:11chair}: count the votes that turn a saturated cell
-        over, in both directions (trains: the log-odds update and its
-        clamp).
-  \item \exr{ex:11pervote}: see why one update per point is wrong
-        (trains: the independence hypothesis of
-        Proposition~\bk{prop:logoddsupdate}).
-  \item \exr{ex:11disp}: show that a plane is seen as a disparity linear in
-        $\vect{r}$, and fit it (trains: Propositions~\bk{prop:stereocov} and
-        \bk{prop:tlsplane}).
+  \item \exr{ex:11range}: the useful range, 4.3\,m, is 3.3\,m for a disparity
+        noise of 0.5\,px and 6.8\,m for a baseline of 30\,cm, which hides near
+        objects from one camera (trains: errors of a ground point).
+  \item \exr{ex:11thr}: an inlier threshold for the ground plane that follows
+        the noise of the heights, of which three standard deviations are 1.3\,cm
+        at 1\,m and 7.9\,cm at 6\,m (trains: height error).
+  \item \exr{ex:11chair}: nine free votes turn a saturated obstacle into a
+        mowable cell, five hits a saturated free cell into an obstacle
+        (trains: log-odds update and its clamp).
+    \item \exr{ex:11pervote}: twenty updates by the twenty points of one
+          keyframe would claim $P=1-10^{-12}$, which one image cannot give
+        (trains: conditional independence).
+  \item \exr{ex:11disp}: the disparity of a plane is linear in
+        $\vect{r}=(x,y,1)$; linear least squares on the disparities, which carry
+        the noise, give the most likely plane (trains: total least squares).
 \end{tight}
 \end{essexercises}

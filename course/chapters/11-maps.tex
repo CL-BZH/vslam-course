@@ -15,6 +15,7 @@ of the open-source Lawnmower project
 (\url{https://github.com/CL-BZH/Lawnmower}).
 
 \section{Two maps}
+\label{sec:twomaps}
 
 \begin{definition}{Mowing map}{mowmap}
 A mowing map is a grid of square cells of side $c$ on the ground plane,
@@ -173,8 +174,9 @@ one reaches the cell size $c=10$\,cm (dashed) near $4.3$\,m (dotted).}
 \label{fig:grounderr}
 \end{figure}
 
-Requiring $\sigma_\parallel\le c$, one grid cell, and taking
-$\norm{\vect{r}}\approx1$ gives a maximum useful range
+Requiring $\sigma_\parallel\le c$, one grid cell, and taking the square root in
+\eqref{eq:grounderr} as $1$ (the point is near the axis of the camera and
+$h_c$ is small against $Z$) gives a maximum useful range
 \begin{equation}\label{eq:maxrange}
 Z_{\max}\approx\sqrt{\frac{c\,f_xb}{\sigma_\delta}} .
 \end{equation}
@@ -184,6 +186,7 @@ point in three lands more than a cell away from its place. Points further
 away still carry information, but they smear obstacles over several cells.
 
 \section{The ground and the height of things}
+\label{sec:heights}
 
 To classify a point as ground or obstacle we need its height above the
 ground. The world frame offers one ($z$), but only through the pose:
@@ -333,6 +336,7 @@ points past 4\,m are the fence, seen obliquely.}
 \end{figure}
 
 \section{Occupancy grids}
+\label{sec:occupancy}
 
 A cell is seen by many keyframes, which do not always agree. How sure can we be
 of its class? The answer is a Bayes filter for a state with two values, which a
@@ -687,6 +691,7 @@ swell, as $\sigma_\parallel$ grows like $Z^2$. The mapping code uses
 4\,m, close to the 4.3\,m of \eqref{eq:maxrange}.
 
 \section{From the map to the planner}
+\label{sec:toplanner}
 
 The Lawnmower planners take a text grid in which one character is one
 cell of the size the blade cuts: \code{L} lawn, \code{S} the start,
