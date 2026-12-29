@@ -1,5 +1,5 @@
 # On every push: run the tests of the Python package, compile the course and
-# the Essentials, and keep the two PDFs as an artifact of the run.
+# the Essentials, and publish the two PDFs in the release "latest".
 name: Build
 
 on:
@@ -37,6 +37,8 @@ jobs:
 
   pdf:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write     # needed to publish the PDFs
     steps:
       - uses: actions/checkout@v5
 
@@ -58,10 +60,32 @@ jobs:
           if grep -E "undefined references|multiply-defined labels|Reference .* undefined" \
                course/main.log course/essentials.log; then exit 1; fi
 
-      - name: Keep the PDFs
+      - name: Rename the PDFs
+        run: |
+          mkdir -p out
+          cp course/main.pdf out/Visual_SLAM_Course.pdf
+          cp course/essentials.pdf out/Visual_SLAM_Essentials.pdf
+
+      - name: Keep the PDFs with the run
         uses: actions/upload-artifact@v6
         with:
           name: vslam-course
-          path: |
-            course/main.pdf
-            course/essentials.pdf
+          path: out/*.pdf
+
+      # Rolling release: the tag "latest" follows main, and its PDFs are
+      # replaced on every push. The README links to them.
+      - name: Publish the PDFs of the latest push
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest
+          git push -f origin latest
+          if ! gh release view latest > /dev/null 2>&1; then
+            gh release create latest --prerelease \
+              --title "Latest build" \
+              --notes "PDFs built from the most recent push to main."
+          fi
+          gh release edit latest \
+            --notes "PDFs built from commit ${GITHUB_SHA::7} on main."
+          gh release upload latest out/*.pdf --clobber
