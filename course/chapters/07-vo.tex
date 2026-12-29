@@ -116,7 +116,7 @@ rotation, and \cref{lem:nearestrot} projects it.
 entries
 $p_{13},p_{23},p_{33}$ multiply $Z_i=0$ in every equation, so the three
 corresponding unit vectors are in the null space, in addition to the
-true solution, whose first column $\vect{r}_1$ is not zero. These four vectors
+true solution, in which $\vect{r}_1$ is not zero. These four vectors
 are independent, and the null space has at least dimension four.
 \end{proof}
 
@@ -124,8 +124,8 @@ The flower of \cref{ex:flowerpix} gives two of these equations. It grows at
 $\tilde{\vect{X}}=(3,3,0,1)$ and has the image $(x,y)=(0,\frac23)$; the matrix
 of the camera is
 \[
-P=\begin{pmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{pmatrix},\qquad
-P\tilde{\vect{X}}=\begin{pmatrix}0\\1\\1.5\end{pmatrix},
+P=\begin{bmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{bmatrix},\qquad
+P\tilde{\vect{X}}=(0,1,1.5),
 \]
 and indeed $0-0\times1.5=0$ and $1-\frac23\times1.5=0$. Here $P$ is known and
 we verify the equations. In PnP the point and its image are known, and the
@@ -140,7 +140,7 @@ their Result~22.5). A lawn is exactly the planar case, and it would be
 with any world frame, since the degeneracy is a property of the point
 set. The planar
 problem is a homography problem instead: for points on the plane $Z=0$,
-$\tilde{\vect{x}}\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)\T$, which
+$\tilde{\vect{x}}\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)$, which
 is the extrinsic step of Zhang's calibration (Exercise~\ref{ex:7plane}).
 The minimal solver that comes next does not suffer from it: three points
 always lie in a plane.
@@ -449,12 +449,12 @@ comes nearer by $\rho_1$; when it goes to the left the post goes to the right;
 when it turns to the left by a small angle $\phi$ the post $(q_x,q_y)$ turns to
 the right, by $-\phi\,(-q_y,q_x)$. This is $[\,-I\ \ \hatop{\vect{q}}\,]\,\bxi$
 in the plane. The residuals $\z_j-\vect{q}_j$ have the opposite derivative:
-\[
-  \vect{r}=\begin{pmatrix}-0.10\\-0.09\\-0.30\\-0.08\end{pmatrix},\quad
-  J=\begin{pmatrix}1&0&-1\\0&1&2\\1&0&1\\0&1&2\end{pmatrix},\quad
-  H=J\T J=\begin{pmatrix}2&0&0\\0&2&4\\0&4&10\end{pmatrix},\quad
-  \vect{g}=J\T\vect{r}=\begin{pmatrix}-0.40\\-0.17\\-0.54\end{pmatrix}.
-\]
+\begin{gather*}
+  \vect{r}=(-0.10,\,-0.09,\,-0.30,\,-0.08),\qquad
+  J=\begin{bmatrix}1&0&-1\\0&1&2\\1&0&1\\0&1&2\end{bmatrix},\\
+  H=J\T J=\begin{bmatrix}2&0&0\\0&2&4\\0&4&10\end{bmatrix},\qquad
+  \vect{g}=J\T\vect{r}=(-0.40,\,-0.17,\,-0.54).
+\end{gather*}
 (The common factor $1/\sigma^2$ of $H$ and $\vect{g}$ does not change the step.)
 
 \smallskip
@@ -1135,7 +1135,7 @@ evaluation.
 
 \begin{enumerate}[label=\textbf{7.\arabic*},ref=7.\arabic*]
 \item\label{ex:7plane} \emph{PnP on the lawn.} For points on the ground
-  plane $Z=0$, show that $\tilde{\vect{x}}\sim H(X,Y,1)\T$ with
+  plane $Z=0$, show that $\tilde{\vect{x}}\sim H(X,Y,1)$ with
   $H\sim[\vect{r}_1\ \vect{r}_2\ \vect{t}]$, and explain how to recover
   the pose from four or more such points, four of them being such that no
   three are on a line.
@@ -1154,7 +1154,7 @@ evaluation.
 \subsection*{Solutions}
 
 \textbf{7.1.} With $Z=0$, $R\vect{X}+\vect{t}=X\vect{r}_1+Y\vect{r}_2+
-\vect{t}=[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)\T$. Estimate $H$ from
+\vect{t}=[\vect{r}_1\ \vect{r}_2\ \vect{t}](X,Y,1)$. Estimate $H$ from
 four or more points by the DLT (in normalised coordinates, so $K=I$),
 then proceed as in \code{calib.zhang\_extrinsics}: $\lambda=1/\norm{
 \vect{h}_1}$, $\vect{r}_i=\lambda\vect{h}_i$, $\vect{t}=\lambda\vect{h}_3

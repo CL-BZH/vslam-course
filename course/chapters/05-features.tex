@@ -63,7 +63,7 @@ shifted copies is what we measure now.
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
 coordinates $\vect{u}=(u,v)$ of Chapter~\ref{ch:cameras}, interpolated
 between the pixels), with partial
-derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)\T$. The derivative $I_u$
+derivatives $I_u,I_v$ and gradient $\nabla I=(I_u,I_v)$. The derivative $I_u$
 is the change of intensity per pixel to the right, $I_v$ the change per pixel
 downwards. On the grid of pixels they are computed by differences, for instance
 \begin{equation}\label{eq:centraldiff}
@@ -88,8 +88,8 @@ satisfies $E(\vect\Delta)=\vect\Delta\T M\vect\Delta+o(\norm{\vect\Delta}
 ^2)$, where
 \[
 M=\sum_{\vect{u}}g(\vect{u})\,\nabla I(\vect{u})\nabla I(\vect{u})\T
-=\begin{pmatrix}\sum gI_u^2&\sum gI_uI_v\\\sum gI_uI_v&\sum gI_v^2
-\end{pmatrix}
+=\begin{bmatrix}\sum gI_u^2&\sum gI_uI_v\\\sum gI_uI_v&\sum gI_v^2
+\end{bmatrix}
 \]
 is the \emph{structure tensor}. It is symmetric positive semidefinite,
 with eigenvalues
@@ -140,7 +140,7 @@ serve for the differences \eqref{eq:centraldiff}.
 $\frac12(50-10)=20$, then $\frac12(50-30)=10$; and $I_v=0$ everywhere. Hence
 $M_{11}=3\,(10^2+20^2+10^2)=1800$ and
 \[
-  M=\begin{pmatrix}1800&0\\0&0\end{pmatrix},\qquad
+  M=\begin{bmatrix}1800&0\\0&0\end{bmatrix},\qquad
   \lambda_{\min}=0,\quad\lambda_{\max}=1800 .
 \]
 
@@ -151,7 +151,7 @@ values of $I_v$. Hence $M_{11}=M_{22}=5^2+10^2+5^2+10^2+20^2+10^2=750$. In
 $M_{12}=\sum I_uI_v$ only four pixels have two nonzero factors:
 $10\cdot10+5\cdot20+20\cdot5+10\cdot10=400$. Thus
 \[
-  M=\begin{pmatrix}750&400\\400&750\end{pmatrix},\qquad
+  M=\begin{bmatrix}750&400\\400&750\end{bmatrix},\qquad
   \lambda_{\min}=750-400=350,\quad\lambda_{\max}=750+400=1150,
 \]
 with the eigenvectors $(1,-1)$ and $(1,1)$. The window changes least when it is
@@ -1270,8 +1270,8 @@ one point is below every intensity around the other, because $h$ is increasing.
 The orientation $\theta$ can change too, since the centroid is not that of $I$.
 
 \textbf{5.3.} Let $f'$ be nonzero somewhere in the window. $\nabla
-I_0=(f'(u),0)$, so $M=\begin{pmatrix}\sum f'^2&0
-\\0&0\end{pmatrix}$, singular with null direction $(0,1)$. The
+I_0=(f'(u),0)$, so $M=\begin{bmatrix}\sum f'^2&0
+\\0&0\end{bmatrix}$, singular with null direction $(0,1)$. The
 right-hand side of \eqref{eq:lk} has a zero second component, so any
 $\vect\delta$ with $\delta_u=-\sum f'(I_1-I_0)/\sum f'^2$ solves the
 equations. The iteration recovers $d_u$ (motion across the stripes), if it

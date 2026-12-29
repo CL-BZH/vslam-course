@@ -60,8 +60,8 @@ Order the unknowns as $(\bxi_1,\dots,\bxi_m,\vect{X}_1,\dots,\vect{X}_n)$.
 The Gauss--Newton matrix $H=J\T J$ and gradient $\vect{g}=J\T\vect{r}$
 have the block form
 \[
-H=\begin{pmatrix}U&W\\W\T&V\end{pmatrix},\qquad
-\vect{g}=\begin{pmatrix}\vect{g}_c\\\vect{g}_p\end{pmatrix},
+H=\begin{bmatrix}U&W\\W\T&V\end{bmatrix},\qquad
+\vect{g}=(\vect{g}_c,\vect{g}_p),
 \]
 where $U=\diag(U_1,\dots,U_m)$ and $V=\diag(V_1,\dots,V_n)$ are block
 diagonal with
@@ -100,9 +100,9 @@ of two of them is $\pm100$. Hence $U_i$ is $100$ times the number of posts seen
 from the place $i$, $V_j$ is $100$ times the number of places that see the post
 $j$, and $W_{ij}=-100$ for each measurement:
 \[
-  U=100\begin{pmatrix}2&&\\&2&\\&&1\end{pmatrix},\qquad
-  V=100\begin{pmatrix}2&\\&3\end{pmatrix},\qquad
-  W=-100\begin{pmatrix}1&1\\1&1\\0&1\end{pmatrix}.
+  U=100\begin{bmatrix}2&&\\&2&\\&&1\end{bmatrix},\qquad
+  V=100\begin{bmatrix}2&\\&3\end{bmatrix},\qquad
+  W=-100\begin{bmatrix}1&1\\1&1\\0&1\end{bmatrix}.
 \]
 The zero of $W$ is the missing view (\cref{fig:tinyba}, right).
 \end{example}
@@ -198,8 +198,8 @@ both block structures.
 Exercise~\ref{ex:8pd} shows that $H\succ0$ implies both. Conversely, completing
 the square gives
 \[
-\begin{pmatrix}\vect{x}\\\vect{y}\end{pmatrix}\T H
-\begin{pmatrix}\vect{x}\\\vect{y}\end{pmatrix}
+\begin{bmatrix}\vect{x}\T&\vect{y}\T\end{bmatrix}H
+\begin{bmatrix}\vect{x}\\\vect{y}\end{bmatrix}
 =\vect{x}\T S\vect{x}+(\vect{y}+V^{-1}W\T\vect{x})\T V
 (\vect{y}+V^{-1}W\T\vect{x}),
 \]
@@ -230,21 +230,19 @@ $\vect{g}_p=-10\,(r_{11}+r_{21},\ r_{12}+r_{22}+r_{32})=(20,-20)$: the map can
 be improved.
 
 \smallskip
-\emph{Elimination.} Without its row for $c_1$, $W=-100\bigl(
-\begin{smallmatrix}1&1\\0&1\end{smallmatrix}\bigr)$. With
+\emph{Elimination.} Without its row for $c_1$, $W=-100\begin{bsmallmatrix}1&1\\0&1\end{bsmallmatrix}$. With
 $V^{-1}=\frac1{100}\diag(\frac12,\frac13)$,
 \[
-  WV^{-1}W\T=100\begin{pmatrix}\frac12+\frac13&\frac13\\[1mm]
-  \frac13&\frac13\end{pmatrix},\qquad
-  S=100\begin{pmatrix}2-\frac56&-\frac13\\[1mm]-\frac13&1-\frac13\end{pmatrix}
-  =\frac{100}6\begin{pmatrix}7&-2\\-2&4\end{pmatrix}.
+  WV^{-1}W\T=100\begin{bmatrix}\frac12+\frac13&\frac13\\[1mm]
+  \frac13&\frac13\end{bmatrix},\qquad
+  S=100\begin{bmatrix}2-\frac56&-\frac13\\[1mm]-\frac13&1-\frac13\end{bmatrix}
+  =\frac{100}6\begin{bmatrix}7&-2\\-2&4\end{bmatrix}.
 \]
 
 \emph{Cameras.} The right-hand side of \eqref{eq:rcs} is
 \[
-  WV^{-1}\vect{g}_p=-100\begin{pmatrix}1&1\\0&1\end{pmatrix}
-  \begin{pmatrix}0.1\\-0.0667\end{pmatrix}
-  =\begin{pmatrix}-3.33\\6.67\end{pmatrix},
+  WV^{-1}\vect{g}_p=-100\begin{bmatrix}1&1\\0&1\end{bmatrix}\,(0.1,\,-0.0667)
+  =(-3.33,\,6.67),
 \]
 and $S\vect\delta_c=(-3.33,\,6.67)$, that is, $7\delta_2-2\delta_3=-0.2$ and
 $-2\delta_2+4\delta_3=0.4$, gives $\vect\delta_c=(0,\,0.1)$.
@@ -294,7 +292,7 @@ $6m+3n$.
 With its three cameras free, \cref{ex:tinyba} has $k_1=2$ and $k_2=3$, that is,
 $2^2+3^2=13$ products, and
 \begin{equation}\label{eq:tinyS}
-S=\frac{100}6\begin{pmatrix}7&-5&-2\\-5&7&-2\\-2&-2&4\end{pmatrix}.
+S=\frac{100}6\begin{bmatrix}7&-5&-2\\-5&7&-2\\-2&-2&4\end{bmatrix}.
 \end{equation}
 The entry $S_{12}=-100(\frac12+\frac13)$ has one term for each of the two posts
 seen from both places, and $S_{13}=-100\cdot\frac13$ one term for the only post
@@ -329,7 +327,7 @@ $\vect\delta_p=-V^{-1}W\T\vect\delta_c$, so $\vect\delta_c\neq\vect0$
 (otherwise $\vect\delta_p=\vect0$ too), and the first block row gives
 $U\vect\delta_c-WV^{-1}W\T\vect\delta_c=S\vect\delta_c=\vect0$. In
 \cref{ex:tinyba} the common motion is a translation of the line: each row of $H$
-sums to zero (\cref{fig:tinyba}), $H(1,1,1,1,1)\T=\vect0$, and so does each row
+sums to zero (\cref{fig:tinyba}), $H(1,1,1,1,1)=\vect0$, and so does each row
 of $S$ in \eqref{eq:tinyS}.
 
 Three remedies are in use:
@@ -378,9 +376,9 @@ have if the points were known exactly.
 The covariance is $H^{-1}$. With the gauge fixed $H\succ0$, hence
 $V\succ0$ and $S\succ0$ (Exercise~\ref{ex:8pd}), and
 \begin{equation}\label{eq:blockinv}
-\begin{pmatrix}U&W\\W\T&V\end{pmatrix}^{-1}=
-\begin{pmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+V^{-1}W\T
-S^{-1}WV^{-1}\end{pmatrix}.
+\begin{bmatrix}U&W\\W\T&V\end{bmatrix}^{-1}=
+\begin{bmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+V^{-1}W\T
+S^{-1}WV^{-1}\end{bmatrix}.
 \end{equation}
 To check it, multiply $H$ by the right-hand side, block by block, using
 $U-WV^{-1}W\T=S$. First row of $H$:
@@ -410,9 +408,9 @@ Multiplying by $U^{-1/2}$ on both sides gives $S^{-1}\succeq U^{-1}$.
 \begin{example}{The small problem: how accurate is it?}{tinycov}
 In \cref{ex:tinyschur}, with the first camera fixed,
 \[
-  S^{-1}=\frac6{100}\cdot\frac1{24}\begin{pmatrix}4&2\\2&7\end{pmatrix}
-  =0.01\begin{pmatrix}1&0.5\\0.5&1.75\end{pmatrix},\qquad
-  U^{-1}=0.01\begin{pmatrix}0.5&0\\0&1\end{pmatrix}.
+  S^{-1}=\frac6{100}\cdot\frac1{24}\begin{bmatrix}4&2\\2&7\end{bmatrix}
+  =0.01\begin{bmatrix}1&0.5\\0.5&1.75\end{bmatrix},\qquad
+  U^{-1}=0.01\begin{bmatrix}0.5&0\\0&1\end{bmatrix}.
 \]
 
 \emph{Cameras.} The standard deviations of $c_2$ and $c_3$ are $0.10$ and
@@ -423,7 +421,7 @@ the bundle adjustment.
 
 \smallskip
 \emph{Points.} For the second post $V_2^{-1}=0.0033$ and
-$W_{\cdot2}V_2^{-1}=-\frac13(1,1)\T$, so
+$W_{\cdot2}V_2^{-1}=-\frac13\begin{bsmallmatrix}1\\1\end{bsmallmatrix}$, so
 \[
   \Sigma_{X_2}=0.0033+\tfrac19\times0.01\,(1+0.5+0.5+1.75)
   =0.0033+0.0042=0.0075 .
@@ -635,8 +633,9 @@ local BA over the covisibility graph. In C++: Ceres Solver
 
 \subsection*{Solutions}
 
-\textbf{8.1.} For any $\vect{x}$, the function $\vect{y}\mapsto(\vect{x},
-\vect{y})\T H(\vect{x},\vect{y})=\vect{x}\T U\vect{x}+2\vect{x}\T W
+\textbf{8.1.} For any $\vect{x}$, the function $\vect{y}\mapsto
+\begin{bsmallmatrix}\vect{x}\T&\vect{y}\T\end{bsmallmatrix}H
+\begin{bsmallmatrix}\vect{x}\\\vect{y}\end{bsmallmatrix}=\vect{x}\T U\vect{x}+2\vect{x}\T W
 \vect{y}+\vect{y}\T V\vect{y}$ is minimised at $\vect{y}=-V^{-1}W\T
 \vect{x}$ ($V\succ0$ as a principal block of $H$), where its value is
 $\vect{x}\T(U-WV^{-1}W\T)\vect{x}=\vect{x}\T S\vect{x}$. For

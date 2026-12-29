@@ -60,8 +60,8 @@ Jacobian requires the derivative of $\Log$ on $\SE3$, generalising
 \cref{thm:jr}.
 
 \begin{theorem}{Right Jacobian of $\SE3$}{jrse3}
-Let $\ad(\bxi)=\bigl(\begin{smallmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
-\hatop{\bphi}\end{smallmatrix}\bigr)$ for $\bxi=(\brho,\bphi)$. Then, for
+Let $\ad(\bxi)=\begin{bsmallmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
+\hatop{\bphi}\end{bsmallmatrix}$ for $\bxi=(\brho,\bphi)$. Then, for
 a continuously differentiable curve $\bxi(t)$,
 $\frac{d}{dt}\Exp(\bxi(t))=\Exp(\bxi)\,\hatop{(J_r(\bxi)\dot\bxi)}$ with
 \begin{equation}\label{eq:jrse3}
@@ -101,12 +101,12 @@ inverts the function $(e^z-1)/z$; Step~4 passes to the logarithm.
 The commutator is computed from the definition of the hat on $\se3$:
 \[
 \hatop{\bxi}\hatop{\vect{y}}-\hatop{\vect{y}}\hatop{\bxi}
-=\begin{pmatrix}\hatop{\bphi}\hatop{\vect{b}}&\hatop{\bphi}\vect{a}\\
-\vect0\T&0\end{pmatrix}
--\begin{pmatrix}\hatop{\vect{b}}\hatop{\bphi}&\hatop{\vect{b}}\brho\\
-\vect0\T&0\end{pmatrix}
-=\begin{pmatrix}\hatop{(\bphi\times\vect{b})}&\hatop{\bphi}\vect{a}
-+\hatop{\brho}\vect{b}\\\vect0\T&0\end{pmatrix},
+=\begin{bmatrix}\hatop{\bphi}\hatop{\vect{b}}&\hatop{\bphi}\vect{a}\\
+\vect0\T&0\end{bmatrix}
+-\begin{bmatrix}\hatop{\vect{b}}\hatop{\bphi}&\hatop{\vect{b}}\brho\\
+\vect0\T&0\end{bmatrix}
+=\begin{bmatrix}\hatop{(\bphi\times\vect{b})}&\hatop{\bphi}\vect{a}
++\hatop{\brho}\vect{b}\\\vect0\T&0\end{bmatrix},
 \]
 using \cref{lem:hatid}(vi) and $-\hatop{\vect{b}}\brho=-\vect{b}\times
 \brho=\hatop{\brho}\vect{b}$. This is the hat of the vector $(\hatop{
@@ -136,8 +136,8 @@ contains $\brho$, which may be large. A change of units for the translation
 makes the part of $\brho$ as small as we like: for
 $\varepsilon>0$ put $D_\varepsilon=\diag(I_3,\varepsilon I_3)$. Then
 \[
-A_\varepsilon=D_\varepsilon^{-1}AD_\varepsilon=-\begin{pmatrix}
-\hatop{\bphi}&\varepsilon\hatop{\brho}\\0&\hatop{\bphi}\end{pmatrix},
+A_\varepsilon=D_\varepsilon^{-1}AD_\varepsilon=-\begin{bmatrix}
+\hatop{\bphi}&\varepsilon\hatop{\brho}\\0&\hatop{\bphi}\end{bmatrix},
 \qquad\norm{A_\varepsilon}\le\norm{\hatop{\bphi}}+\varepsilon\norm{
 \hatop{\brho}}=\norm{\bphi}+\varepsilon\norm{\brho}
 \]
@@ -229,9 +229,9 @@ factor costs $\frac12(1.0^2+0.25^2+1.0^2)=1.03$.
 \emph{Jacobians.} In these three coordinates
 \[
   \frac{\partial\vect{e}_{12}}{\partial\bxi_2}=
-  \begin{pmatrix}1.00&-0.05&0.00\\0.05&1.00&-0.05\\0&0&1\end{pmatrix},\qquad
+  \begin{bmatrix}1.00&-0.05&0.00\\0.05&1.00&-0.05\\0&0&1\end{bmatrix},\qquad
   \frac{\partial\vect{e}_{12}}{\partial\bxi_1}=
-  \begin{pmatrix}-1.00&-0.05&-0.10\\0.05&-1.00&-2.05\\0&0&-1\end{pmatrix}.
+  \begin{bmatrix}-1.00&-0.05&-0.10\\0.05&-1.00&-2.05\\0&0&-1\end{bmatrix}.
 \]
 The first one is close to the identity: a small motion of the second pose is
 added to the residual, almost without change. The second one is minus the
@@ -673,8 +673,8 @@ the variables they were connected to.
 
 \begin{proposition}{Marginal prior}{margprior}
 Linearise the factors that involve a set of variables $\btheta_d$ to be
-removed, at the current estimate, and let $H=\begin{psmallmatrix}H_{kk}&
-H_{kd}\\H_{dk}&H_{dd}\end{psmallmatrix}$, $\vect{g}=(\vect{g}_k,
+removed, at the current estimate, and let $H=\begin{bsmallmatrix}H_{kk}&
+H_{kd}\\H_{dk}&H_{dd}\end{bsmallmatrix}$, $\vect{g}=(\vect{g}_k,
 \vect{g}_d)$ be their normal equations, where $\btheta_k$ are the
 remaining variables they involve. Assume $H_{dd}\succ0$. Minimising the
 linearised cost of these factors over the increment of $\btheta_d$

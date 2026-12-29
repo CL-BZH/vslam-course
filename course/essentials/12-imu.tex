@@ -339,13 +339,13 @@ $\tilde{\vect{f}}=\tilde{\vect{a}}_j-\vect{b}_a$, $\Delta
 \tilde R_{j,j+1}=\Exp((\tilde\bomega_j-\vect{b}_g)\Delta t)$ and
 $J_r^j=J_r((\tilde\bomega_j-\vect{b}_g)\Delta t)$,
 \[
-  A_j=\begin{pmatrix}\Delta\tilde R_{j,j+1}\T&0&0\\
+  A_j=\begin{bmatrix}\Delta\tilde R_{j,j+1}\T&0&0\\
   -\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t&I&0\\
   -\frac12\Delta\tilde R_{ij}\hatop{\tilde{\vect{f}}}\Delta t^2&
   I\Delta t&I
-  \end{pmatrix},\quad
-  B_j=\begin{pmatrix}J_r^j\Delta t&0\\0&\Delta\tilde R_{ij}\Delta t\\
-  0&\frac12\Delta\tilde R_{ij}\Delta t^2\end{pmatrix}.
+  \end{bmatrix},\quad
+  B_j=\begin{bmatrix}J_r^j\Delta t&0\\0&\Delta\tilde R_{ij}\Delta t\\
+  0&\frac12\Delta\tilde R_{ij}\Delta t^2\end{bmatrix}.
 \]
 Hence the covariance of $\vect{e}_{ij}$ obeys $\Sigma_{ii}=0$ and
 $\Sigma_{i,j+1}=A_j\Sigma_{ij}A_j\T+B_jQB_j\T$, with
@@ -398,13 +398,13 @@ $\Delta\p_{ij}(\vect{b}_i)$ be the measurements preintegrated between them, of
 covariance $\Sigma_{ij}$, corrected to first order for the biases $\vect{b}_i$
 of keyframe $i$. The \emph{IMU factor} has the residual
 \[
-  \vect{r}_{ij}=\begin{pmatrix}
-  \Log\bigl(\Delta R_{ij}(\vect{b}_i)\T R_i\T R_j\bigr)\\
-  R_i\T(\vect{v}_j-\vect{v}_i-\vect{g}\Delta t_{ij})-\Delta\vect{v}_{ij}(
-  \vect{b}_i)\\
-  R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t_{ij}-\frac12\vect{g}\Delta
-  t_{ij}^2\bigr)-\Delta\p_{ij}(\vect{b}_i)
-  \end{pmatrix}
+  \begin{aligned}
+  \vect{r}_{ij}=\Bigl(&\Log\bigl(\Delta R_{ij}(\vect{b}_i)\T R_i\T R_j\bigr),\\
+  &R_i\T(\vect{v}_j-\vect{v}_i-\vect{g}\Delta t_{ij})-\Delta\vect{v}_{ij}(
+  \vect{b}_i),\\
+  &R_i\T\bigl(\p_j-\p_i-\vect{v}_i\Delta t_{ij}-\tfrac12\vect{g}\Delta
+  t_{ij}^2\bigr)-\Delta\p_{ij}(\vect{b}_i)\Bigr)
+  \end{aligned}
 \]
 with information $\Sigma_{ij}^{-1}$. A \emph{bias factor}
 $\vect{b}_j-\vect{b}_i$ with covariance

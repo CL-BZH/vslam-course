@@ -13,8 +13,7 @@ Jacobians, and the rule that compounds covariances.}
 $\SO3=\{R\in\R^{3\times3}:R\T R=I,\ \det R=1\}$; its elements are the
 \emph{rotations}. A \emph{frame} is an origin with three orthonormal
 axes forming a right-handed basis. For two frames $a$ and $b$, $R_{ab}$
-is the matrix whose columns are the axes of $b$ written in the
-coordinates of $a$; it maps the coordinates of a vector in frame $b$ to
+is the matrix whose columns contain the coordinates in $a$ of the axes of $b$; it maps the coordinates of a vector in frame $b$ to
 its coordinates in frame $a$: $\vect{v}_a=R_{ab}\vect{v}_b$.
 \end{essdef}
 
@@ -31,10 +30,10 @@ Hence the \emph{local} parametrisations of the course.
 \end{essthm}
 
 \begin{essdef}[2]{Hat and vee operators}{def:hat}
-For $\vect{a}=(a_1,a_2,a_3)\T\in\R^3$,
+For $\vect{a}=(a_1,a_2,a_3)\in\R^3$,
 \[
-  \hatop{\vect{a}}=\begin{pmatrix}0&-a_3&a_2\\a_3&0&-a_1\\-a_2&a_1&0
-  \end{pmatrix},
+  \hatop{\vect{a}}=\begin{bmatrix}0&-a_3&a_2\\a_3&0&-a_1\\-a_2&a_1&0
+  \end{bmatrix},
 \]
 the matrix of $\vect{b}\mapsto\vect{a}\times\vect{b}$, and $\veeop{(\cdot)}$ is
 the inverse of $\hatop{(\cdot)}$ on the skew-symmetric matrices.
@@ -117,8 +116,9 @@ $n\in\mathbb{Z}$, give the same rotation: $\Log$ chooses the shortest one.
 The mower ($x_b$ forward, $y_b$ left, $z_b$ up) faces along the axis $x_w$ of
 the lawn ($z_w$ up), then turns to the left by $90^\circ$: the rotation vector
 is $\bphi=(0,0,\frac\pi2)$. Rodrigues' formula gives
-$R_{wb}=\Exp(\bphi)=\bigl(\begin{smallmatrix}0&-1&0\\1&0&0\\0&0&1
-\end{smallmatrix}\bigr)$, whose columns are the axes of the mower in the world.
+$R_{wb}=\Exp(\bphi)=\begin{bsmallmatrix}0&-1&0\\1&0&0\\0&0&1
+\end{bsmallmatrix}$, whose columns contain the coordinates of the axes of
+the mower in the world.
 The vector from the mower to a post $2$\,m ahead is $\vect{v}_b=(2,0,0)$ in the
 axes of the mower and $\vect{v}_w=R_{wb}\vect{v}_b=(0,2,0)$ in those of the
 lawn.
@@ -141,7 +141,7 @@ lawn.
 
 \begin{essdef}[3]{Special Euclidean group}{def:se3}
 \[
-  \SE3=\Bigl\{T=\begin{pmatrix}R&\vect{t}\\\vect0\T&1\end{pmatrix}:
+  \SE3=\Bigl\{T=\begin{bmatrix}R&\vect{t}\\\vect0\T&1\end{bmatrix}:
   R\in\SO3,\ \vect{t}\in\R^3\Bigr\},\qquad\text{also written }
   T=(R,\vect{t}).
 \]
@@ -157,8 +157,8 @@ matrix multiplication $\SE3$ is a group (Lemma~\bk{lem:se3group}):
   \qquad T^{-1}=(R\T,\ -R\T\vect{t}).
 \]
 Its Lie algebra (the tangent space at $I$) is
-$\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}
-\hatop{\bphi}&\brho\\\vect0\T&0\end{smallmatrix}\bigr):
+$\se3=\bigl\{\hatop{\bxi}=\begin{bsmallmatrix}
+\hatop{\bphi}&\brho\\\vect0\T&0\end{bsmallmatrix}:
 \bxi=(\brho,\bphi)\in\R^6\bigr\}$, with the translational part $\brho$
 \emph{first}; $\bxi$ is called a \emph{twist}.
 \end{essdef}
@@ -168,7 +168,7 @@ For a twist $\bxi=(\brho,\bphi)\in\R^6$ (translation first) and
 $\theta=\norm{\bphi}$,
 \[
   \Exp(\bxi)\coloneqq\exp(\hatop{\bxi})=
-  \begin{pmatrix}\Exp(\bphi)&J_l(\bphi)\brho\\\vect0\T&1\end{pmatrix},
+  \begin{bmatrix}\Exp(\bphi)&J_l(\bphi)\brho\\\vect0\T&1\end{bmatrix},
 \]
 where
 \[
@@ -223,7 +223,7 @@ $\bxi=(\brho,\bphi)$ with $\norm{\bphi}<\pi$ and $\Exp(\bxi)=T$:
 For $T=(R,\vect{t})\in\SE3$ and $\bxi\in\R^6$ (translation first),
 \[
   T\,\hatop{\bxi}\,T^{-1}=\hatop{(\Ad_T\bxi)},\qquad
-  \Ad_T=\begin{pmatrix}R&\hatop{\vect{t}}R\\0&R\end{pmatrix},
+  \Ad_T=\begin{bmatrix}R&\hatop{\vect{t}}R\\0&R\end{bmatrix},
 \]
 and consequently $T\Exp(\bxi)T^{-1}=\Exp(\Ad_T\bxi)$,
 $\Ad_{T_1T_2}=\Ad_{T_1}\Ad_{T_2}$ and $\Ad_{T^{-1}}=\Ad_T^{-1}$.
@@ -235,9 +235,9 @@ Jacobian of the course is derived.}
 
 \begin{essproof}[2]{Multiply out, then use the series}{prop:adjoint}
 Let $T=(R,\vect{t})$ and $\bxi=(\brho,\bphi)$. The block product gives
-$T\hatop{\bxi}T^{-1}=\bigl(\begin{smallmatrix}
+$T\hatop{\bxi}T^{-1}=\begin{bsmallmatrix}
 R\hatop{\bphi}R\T&R\brho-R\hatop{\bphi}R\T\vect{t}\\\vect0\T&0
-\end{smallmatrix}\bigr)$. Since a rotation preserves cross products,
+\end{bsmallmatrix}$. Since a rotation preserves cross products,
 $R\hatop{\bphi}R\T=\hatop{(R\bphi)}$ (Lemma~\bk{lem:hatid}(v)), and
 $-\hatop{(R\bphi)}\vect{t}=\vect{t}\times R\bphi=\hatop{\vect{t}}R\bphi$:
 the twist read off is $(R\brho+\hatop{\vect{t}}R\bphi,\ R\bphi)=
@@ -442,9 +442,9 @@ is, $2$\,m further, an error $2\phi_3$ to the side: the adjoint
 $\Ad_{\bar T_2^{-1}}$, restricted to these coordinates, is the matrix $A$, and
 the covariance of the final pose is $\Sigma$:
 \[
-  A=\begin{pmatrix}1&0&0\\0&1&2\\0&0&1\end{pmatrix},\qquad
+  A=\begin{bmatrix}1&0&0\\0&1&2\\0&0&1\end{bmatrix},\qquad
   \Sigma=A\Sigma_1A\T+\Sigma_2
-  =\begin{pmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{pmatrix}.
+  =\begin{bmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{bmatrix}.
 \]
 The side was the best known direction ($0.02$\,m); through the heading error of
 the first step it is now the worst ($0.20$\,m).

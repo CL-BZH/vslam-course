@@ -127,11 +127,11 @@ independent white errors of densities $\sigma_v$ and $\sigma_\omega$, the pose
 covariance propagates to first order as $P\leftarrow FPF\T+GQG\T$ with
 $Q=\diag(\sigma_v^2,\sigma_\omega^2)/\Delta t$ and
 \begin{equation}\label{eq:odocov}
-F=\begin{pmatrix}1&0&-v\Delta t\sin\bar\psi\\0&1&v\Delta t\cos\bar\psi\\
-0&0&1\end{pmatrix},\qquad
-G=\begin{pmatrix}\Delta t\cos\bar\psi&-\frac12v\Delta t^2\sin\bar\psi\\
+F=\begin{bmatrix}1&0&-v\Delta t\sin\bar\psi\\0&1&v\Delta t\cos\bar\psi\\
+0&0&1\end{bmatrix},\qquad
+G=\begin{bmatrix}\Delta t\cos\bar\psi&-\frac12v\Delta t^2\sin\bar\psi\\
 \Delta t\sin\bar\psi&\frac12v\Delta t^2\cos\bar\psi\\0&\Delta t
-\end{pmatrix}.
+\end{bmatrix}.
 \end{equation}
 \end{proposition}
 
@@ -162,12 +162,12 @@ the end would be $(0.5,\,0)$, $20$\,cm off (\cref{fig:odostep}, left).
 0.02$\,m$/\sqrt{\text{s}}$ and $\sigma_\omega=0.02$\,rad$/\sqrt{\text{s}}$.
 Then $Q=4\times10^{-4}I$ and
 \[
-F=\begin{pmatrix}1&0&0\\0&1&1\\0&0&1\end{pmatrix},\qquad
-G=\begin{pmatrix}1&0\\0&\frac12\\0&1\end{pmatrix},
+F=\begin{bmatrix}1&0&0\\0&1&1\\0&0&1\end{bmatrix},\qquad
+G=\begin{bmatrix}1&0\\0&\frac12\\0&1\end{bmatrix},
 \]
 \[
-P_1=GQG\T=10^{-4}\begin{pmatrix}4&0&0\\0&1&2\\0&2&4\end{pmatrix},\qquad
-P_2=FP_1F\T+P_1=10^{-4}\begin{pmatrix}8&0&0\\0&10&8\\0&8&8\end{pmatrix}.
+P_1=GQG\T=10^{-4}\begin{bmatrix}4&0&0\\0&1&2\\0&2&4\end{bmatrix},\qquad
+P_2=FP_1F\T+P_1=10^{-4}\begin{bmatrix}8&0&0\\0&10&8\\0&8&8\end{bmatrix}.
 \]
 Along the row the standard deviation goes from $2$ to $2.8$\,cm: two independent
 errors add up. Across the row it goes from $1$ to $3.2$\,cm
@@ -272,10 +272,10 @@ forward, $y$ to the left and $z$ up, as in all of Part~\ref{part:fusion}). The
 \emph{wheel factor} of a keyframe state $(R,\vect{v},\p)$, with $\vect{v}$ the
 velocity of the body origin in the world, is
 \begin{equation}\label{eq:wheelres}
-\vect{r}=\Sigma_w^{-1/2}\bigl(R\T\vect{v}-(s,0,0)\T\bigr),\qquad
+\vect{r}=\Sigma_w^{-1/2}\bigl(R\T\vect{v}-(s,0,0)\bigr),\qquad
 \Sigma_w=\diag(\sigma_s^2,\sigma_{\mathrm{lat}}^2,\sigma_{\mathrm{vert}}^2).
 \end{equation}
-Its second and third rows are the \emph{non-holonomic constraint}: the
+Its second and third components are the \emph{non-holonomic constraint}: the
 axle centre does not move sideways or vertically in the body frame. Its
 Jacobians are
 \[
@@ -325,10 +325,10 @@ The slip counts as three standard deviations. The Huber kernel gives the factor
 the weight $k/\norm{\vect{r}}=2/3.13=0.64$: it reduces the influence of the slip
 but does not remove it.
 
-What does the heading do? The third column of $\hatop{(R\T\vect{v})}$ is
+What does the heading do? The third column of $\hatop{(R\T\vect{v})}$ is that of
 $(1.00,-0.04,0.02)\times(0,0,1)=(-0.04,\,-1.00,\,0)$. A state turned by
 $1^\circ=0.0175$\,rad more to the left thus moves sideways by another
-$-1.7$\,cm/s, $0.35$ standard deviations of the second row: driving
+$-1.7$\,cm/s, $0.35$ standard deviations of the second component: driving
 forward reveals an error of the angle between the heading and the velocity.
 \end{example}
 
@@ -598,22 +598,25 @@ ellipse.}
 A point of latitude $\varphi$, longitude $\lambda$ and ellipsoidal height
 $h$ has Earth-centred, Earth-fixed (ECEF) coordinates
 \begin{equation}\label{eq:ecef}
-\vect{x}=\begin{pmatrix}(N+h)\cos\varphi\cos\lambda\\(N+h)\cos\varphi
-\sin\lambda\\\bigl(N(1-e^2)+h\bigr)\sin\varphi\end{pmatrix},\qquad
+\begin{gathered}
+\vect{x}=\bigl((N+h)\cos\varphi\cos\lambda,\;(N+h)\cos\varphi\sin\lambda,\;
+(N(1-e^2)+h)\sin\varphi\bigr),\\
 N=\frac{a}{\sqrt{1-e^2\sin^2\varphi}},
+\end{gathered}
 \end{equation}
 with $a$ and $e^2$ the semi-major axis and squared eccentricity of the
 ellipsoid. At a reference point $(\varphi_0,\lambda_0,h_0)$, not a pole, with
 ECEF position $\vect{x}_0$, the ENU coordinates are $R_{\mathrm{enu}}(\vect{x}-
-\vect{x}_0)$, where the rows of $R_{\mathrm{enu}}$ are the unit vectors
-pointing east, north and up at the reference point,
+\vect{x}_0)$, where the rows of $R_{\mathrm{enu}}$ are $\vect{e}_E\T$,
+$\vect{e}_N\T$, $\vect{e}_U\T$, with the unit vectors pointing east, north and up at the reference point,
 \begin{equation}\label{eq:renu}
-\vect{e}_E=\begin{pmatrix}-\sin\lambda_0\\\cos\lambda_0\\0\end{pmatrix},
-\quad
-\vect{e}_N=\begin{pmatrix}-\sin\varphi_0\cos\lambda_0\\-\sin\varphi_0
-\sin\lambda_0\\\cos\varphi_0\end{pmatrix},\quad
-\vect{e}_U=\begin{pmatrix}\cos\varphi_0\cos\lambda_0\\\cos\varphi_0
-\sin\lambda_0\\\sin\varphi_0\end{pmatrix},
+\begin{aligned}
+\vect{e}_E&=(-\sin\lambda_0,\;\cos\lambda_0,\;0),\\
+\vect{e}_N&=(-\sin\varphi_0\cos\lambda_0,\;-\sin\varphi_0\sin\lambda_0,\;
+\cos\varphi_0),\\
+\vect{e}_U&=(\cos\varphi_0\cos\lambda_0,\;\cos\varphi_0\sin\lambda_0,\;
+\sin\varphi_0),
+\end{aligned}
 \end{equation}
 written in ECEF coordinates.
 \end{proposition}
@@ -656,10 +659,11 @@ The ellipsoid WGS84 has $a=6\,378\,137$\,m and $e^2=0.00669438$, so
 $N=6\,388\,838.3$\,m at the latitude $45^\circ$. Formula \eqref{eq:ecef} gives,
 in metres,
 \[
-\vect{x}_0=\begin{pmatrix}4\,517\,661.5895\\0\\4\,487\,419.1195\end{pmatrix},
-\quad\vect{x}=\begin{pmatrix}4\,517\,660.3714\\2.3654\\4\,487\,421.0448
-\end{pmatrix},\quad\vect{x}-\vect{x}_0=\begin{pmatrix}-1.218\\2.365\\1.925
-\end{pmatrix}.
+\begin{aligned}
+\vect{x}_0&=(4\,517\,661.5895,\;0,\;4\,487\,419.1195),\\
+\vect{x}&=(4\,517\,660.3714,\;2.3654,\;4\,487\,421.0448),\\
+\vect{x}-\vect{x}_0&=(-1.218,\;2.365,\;1.925).
+\end{aligned}
 \]
 With $\lambda_0=0$ and $\sin\varphi_0=\cos\varphi_0=0.7071$ the unit vectors are
 $\vect{e}_E=(0,1,0)$, $\vect{e}_N=(-0.7071,0,0.7071)$ and $\vect{e}_U=(0.7071,0,
@@ -1065,7 +1069,7 @@ wrong heading, and only many fixes together turn the window.
 What must be added to the prior? An error $\vect{\eta}$ of the alignment, a
 small translation and a small turn about the centroid $\bar{\vect{a}}^\ast$ of
 the fixes, moves all the states together: to first order by $U\vect{\eta}$,
-where the four columns of $U$ are the directions \eqref{eq:vionull} for the
+where the four columns of $U$ are those of the directions \eqref{eq:vionull} for the
 states of the prior, with $\p_k-\bar{\vect{a}}^\ast$ in the place of $\p_k$. By
 \cref{prop:aligncov} the covariance of $\vect{\eta}$ is
 \[
@@ -1123,19 +1127,18 @@ $0.005$\,rad; its error changes $\delta\psi$ by as much, and $\delta y$ by
 $4$\,m times as much. In radians and metres, with
 $\Sigma_a=0.005^2=2.5\times10^{-5}$,
 \[
-P=\begin{pmatrix}10^{-6}&0\\0&10^{-4}\end{pmatrix},\qquad
-U=\begin{pmatrix}1\\4\end{pmatrix},\qquad
-P+U\Sigma_aU\T=\begin{pmatrix}2.6\times10^{-5}&10^{-4}\\
-10^{-4}&5\times10^{-4}\end{pmatrix}.
+P=\begin{bmatrix}10^{-6}&0\\0&10^{-4}\end{bmatrix},\qquad
+U=\begin{bmatrix}1\\4\end{bmatrix},\qquad
+P+U\Sigma_aU\T=\begin{bmatrix}2.6\times10^{-5}&10^{-4}\\
+10^{-4}&5\times10^{-4}\end{bmatrix}.
 \]
-\emph{The same in information form.} $H=\diag(10^6,10^4)$, $HU=(10^6,\,4\times
-10^4)\T$, $U\T HU=1.16\times10^6$ and $W=4\times10^4+1.16\times10^6=1.2\times
+\emph{The same in information form.} $H=\diag(10^6,10^4)$, $HU=\begin{bsmallmatrix}10^6\\4\times10^4\end{bsmallmatrix}$, $U\T HU=1.16\times10^6$ and $W=4\times10^4+1.16\times10^6=1.2\times
 10^6$; so
 \[
-M=I-\frac{HUU\T}W=I-\frac1{120}\begin{pmatrix}100&400\\4&16
-\end{pmatrix}=\begin{pmatrix}\frac16&-\frac{10}3\\[2pt]
--\frac1{30}&\frac{13}{15}\end{pmatrix},\;
-H'=MH=\frac{10^4}3\begin{pmatrix}50&-10\\-10&2.6\end{pmatrix},
+M=I-\frac{HUU\T}W=I-\frac1{120}\begin{bmatrix}100&400\\4&16
+\end{bmatrix}=\begin{bmatrix}\frac16&-\frac{10}3\\[2pt]
+-\frac1{30}&\frac{13}{15}\end{bmatrix},\;
+H'=MH=\frac{10^4}3\begin{bmatrix}50&-10\\-10&2.6\end{bmatrix},
 \]
 whose inverse is the matrix $P+U\Sigma_aU\T$ above.
 
@@ -1319,9 +1322,9 @@ of wheels, IMU and GNSS, and GTSAM's \code{GPSFactor}.
 the heading is meaningless after a few hundred metres.
 
 \textbf{14.2.} In body coordinates the origin moves with $\vect{v}_o=
-\vect{v}_{\mathrm{axle}}+\bomega\times(d,0,0)\T$, whose sideways component is
+\vect{v}_{\mathrm{axle}}+\bomega\times(d,0,0)$, whose sideways component is
 $\omega d$, with $\omega$ the yaw rate. The
-constraint applies to the axle, which is at $\vect{t}_w=(-d,0,0)\T$ in the body
+constraint applies to the axle, which is at $\vect{t}_w=(-d,0,0)$ in the body
 frame: in \eqref{eq:wheelres}, $R\T\vect{v}$ is replaced by the velocity of the
 axle centre, $R\T\vect{v}+\bomega\times\vect{t}_w$, with
 $\bomega=\tilde{\bomega}-\vect{b}_g$ the gyroscope rate without its bias. The
@@ -1352,7 +1355,7 @@ both rows: the fixes ask for a displacement during the turn that differs by
 0.8\,m from the one that the camera and the IMU measure. The residuals of the
 turns reveal the missing lever arm, and make it observable if it is estimated.
 
-\emph{Vertical part.} $R\,(0,0,1.4)\T$ is a constant shift of the height by
+\emph{Vertical part.} $R\,(0,0,1.4)$ is a constant shift of the height by
 1.4\,m, as long as the mower does not tilt: nothing reveals it (as for the
 camera, \cref{prop:leverarm}). A tilt adds a horizontal displacement
 $1.4\sin(\text{tilt})$, which changes with the pitch and the roll.

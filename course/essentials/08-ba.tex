@@ -45,8 +45,8 @@ $(\bxi_1,\dots,\bxi_m,\vect{X}_1,\dots,\vect{X}_n)$, and let $J$ be the Jacobian
 of the stacked residuals $\vect{r}$. The Gauss--Newton matrix $H=J\T J$ and the
 gradient $\vect{g}=J\T\vect{r}$ have the block form
 \[
-  H=\begin{pmatrix}U&W\\W\T&V\end{pmatrix},\qquad
-  \vect{g}=\begin{pmatrix}\vect{g}_c\\\vect{g}_p\end{pmatrix},
+  H=\begin{bmatrix}U&W\\W\T&V\end{bmatrix},\qquad
+  \vect{g}=(\vect{g}_c,\vect{g}_p),
 \]
 where $U=\diag(U_1,\dots,U_m)$ ($6\times6$ blocks) and
 $V=\diag(V_1,\dots,V_n)$ ($3\times3$ blocks) are block diagonal, with
@@ -67,7 +67,7 @@ of $H$ links two cameras or two points directly.}
 \begin{essthm}[3]{Eliminating the points}{thm:schurba}
 Write the normal equations $H\vect\delta=-\vect{g}$ of a bundle adjustment with
 the cameras first and the points second:
-$H=\bigl(\begin{smallmatrix}U&W\\W\T&V\end{smallmatrix}\bigr)$,
+$H=\begin{bsmallmatrix}U&W\\W\T&V\end{bsmallmatrix}$,
 $\vect{g}=(\vect{g}_c,\vect{g}_p)$, $\vect\delta=(\vect\delta_c,\vect\delta_p)$.
 The matrix $V$ is block diagonal, with one $3\times3$ block per point. Assume
 $V\succ0$ and $S=U-WV^{-1}W\T\succ0$ (both hold if and only if $H\succ0$). Then
@@ -90,7 +90,7 @@ more points than cameras, so the points go first.}
 \end{essthm}
 
 \begin{essproof}[2]{Block elimination}{thm:schurba}
-Let $H=\bigl(\begin{smallmatrix}U&W\\W\T&V\end{smallmatrix}\bigr)$, cameras
+Let $H=\begin{bsmallmatrix}U&W\\W\T&V\end{bsmallmatrix}$, cameras
 first, $\vect\delta=(\vect\delta_c,\vect\delta_p)$ and
 $\vect{g}=(\vect{g}_c,\vect{g}_p)$. The second block row of
 $H\vect\delta=-\vect{g}$ reads $W\T\vect\delta_c+V\vect\delta_p=-\vect{g}_p$:
@@ -111,10 +111,10 @@ $(X_1,X_2)$ second, each measurement adds $1/\sigma^2=100$ to the entry of its
 post in $V$ and, if its place is free, to that of the place in $U$, and makes an
 entry $-100$ of $W$:
 \[
-  U=100\begin{pmatrix}2&0\\0&1\end{pmatrix},\quad
-  V=100\begin{pmatrix}2&0\\0&3\end{pmatrix},\quad
-  W=-100\begin{pmatrix}1&1\\0&1\end{pmatrix},\quad
-    S=\frac{100}6\begin{pmatrix}7&-2\\-2&4\end{pmatrix},
+  U=100\begin{bmatrix}2&0\\0&1\end{bmatrix},\quad
+  V=100\begin{bmatrix}2&0\\0&3\end{bmatrix},\quad
+  W=-100\begin{bmatrix}1&1\\0&1\end{bmatrix},\quad
+    S=\frac{100}6\begin{bmatrix}7&-2\\-2&4\end{bmatrix},
 \]
 where $S=U-WV^{-1}W\T$ is the matrix of the reduced system.
 \begin{tight}
@@ -206,7 +206,7 @@ uncertainty of every other camera \emph{relative to the first one}.
 \esssection{Uncertainty}
 
 \begin{essthm}[2]{Covariance from the reduced system}{prop:bacov}
-Let $H=\bigl(\begin{smallmatrix}U&W\\W\T&V\end{smallmatrix}\bigr)$ be the
+Let $H=\begin{bsmallmatrix}U&W\\W\T&V\end{bsmallmatrix}$ be the
 Gauss--Newton matrix of a bundle adjustment at its optimum, cameras first and
 points second ($V_j$ is the block of the point $j$ in $V$), with the gauge
 fixed, so that $H\succ0$, and let $S=U-WV^{-1}W\T$. In the Laplace approximation
@@ -240,9 +240,9 @@ points seen by one stereo pair of $12$\,cm (\cnum{ch08ptonemin} to
 In a bundle adjustment the covariance is the inverse of the Gauss--Newton matrix
 $H$ (cameras first, points second), and with $S=U-WV^{-1}W\T$
 \[
-  \begin{pmatrix}U&W\\W\T&V\end{pmatrix}^{-1}=
-  \begin{pmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+
-  V^{-1}W\T S^{-1}WV^{-1}\end{pmatrix},
+  \begin{bmatrix}U&W\\W\T&V\end{bmatrix}^{-1}=
+  \begin{bmatrix}S^{-1}&-S^{-1}WV^{-1}\\-V^{-1}W\T S^{-1}&V^{-1}+
+  V^{-1}W\T S^{-1}WV^{-1}\end{bmatrix},
 \]
 which is checked by multiplying $H$ by the right-hand side block by
 block. The top-left block gives the cameras; the $j$-th diagonal block

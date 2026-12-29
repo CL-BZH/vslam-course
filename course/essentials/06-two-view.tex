@@ -112,9 +112,9 @@ first one and $1$\,m farther forward, turned to the right by a quarter turn. The
 relative pose, $\vect{q}_2=R\vect{q}_1+\vect{t}$, and the matrix $E$ of the
 epipolar constraint $\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=0$ are
 \[
-  R=\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix},\qquad
-  \vect{t}=\begin{pmatrix}1\\0\\2\end{pmatrix},\qquad
-  E=\hatop{\vect{t}}R=\begin{pmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{pmatrix}.
+  R=\begin{bmatrix}0&0&-1\\0&1&0\\1&0&0\end{bmatrix},\qquad
+  \vect{t}=(1,0,2),\qquad
+  E=\hatop{\vect{t}}R=\begin{bmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{bmatrix}.
 \]
 A flower at $\vect{q}_1=(0,1,1.5)$, that is $\vect{q}_2=(-0.5,1,2)$, has the
 pixels $(320,440)$ and $(245,390)$.
@@ -155,17 +155,17 @@ $EE\T=\hatop{\vect{t}}RR\T(\hatop{\vect{t}})\T=
 orthogonal to $\vect{t}$) and $0$ (on $\vect{t}$). ($\Leftarrow$) If $E$ has the
 singular values $(s,s,0)$, write $E=U\diag(s,s,0)V\T$ with $U,V\in\SO3$ (change
 the sign of a third column if needed), and let
-$W=\bigl(\begin{smallmatrix}0&-1&0\\1&0&0\\0&0&1\end{smallmatrix}\bigr)$,
-$S=\bigl(\begin{smallmatrix}0&1&0\\-1&0&0\\0&0&0\end{smallmatrix}\bigr)$, so
+$W=\begin{bsmallmatrix}0&-1&0\\1&0&0\\0&0&1\end{bsmallmatrix}$,
+$S=\begin{bsmallmatrix}0&1&0\\-1&0&0\\0&0&0\end{bsmallmatrix}$, so
 that $SW=\diag(1,1,0)$. Then $E=s\,(USU\T)(UWV\T)$: a skew-symmetric matrix,
-$s\,USU\T=\hatop{(-s\vect{u}_3)}$ with $\vect{u}_3$ the third column of
-$U$, times the rotation $UWV\T$.
+$s\,USU\T=\hatop{(-s\vect{u}_3)}$ with $\vect{u}_3$ the vector of the
+third column of $U$, times the rotation $UWV\T$.
 \end{essproof}
 
 \begin{essthm}[3]{The four decompositions}{prop:decompose}
-Let $E=U\diag(1,1,0)V\T$ with $U,V\in\SO3$, let $\vect{u}_3$ be the third
-column of $U$ and $W=\bigl(\begin{smallmatrix}0&-1&0\\1&0&0\\0&0&1
-\end{smallmatrix}\bigr)$, the rotation by $90^\circ$ about the third axis. The
+Let $E=U\diag(1,1,0)V\T$ with $U,V\in\SO3$, let $\vect{u}_3$ be the vector of
+the third column of $U$ and $W=\begin{bsmallmatrix}0&-1&0\\1&0&0\\0&0&1
+\end{bsmallmatrix}$, the rotation by $90^\circ$ about the third axis. The
 pairs $(R,\vect{t})$ with
 $\norm{\vect{t}}=1$ and $\hatop{\vect{t}}R=\pm E$ are exactly
 \[
@@ -230,7 +230,7 @@ normalised coordinates, $\tilde{\vect{x}}=(\vect{x},1)$. \emph{Output}: an
 essential matrix $E$, up to a factor. The epipolar constraint
 $\tilde{\vect{x}}_2\T E\tilde{\vect{x}}_1=0$ is linear in the entries of $E$: it
 is $(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{\eta}=0$, with
-$\vect{\eta}\in\R^9$ the rows of $E$ stacked and $\otimes$ the list of the nine
+$\vect{\eta}\in\R^9$ the entries of $E$, row after row, and $\otimes$ the list of the nine
 products of coordinates, in the same order.
 \begin{steps}
     \item In each image, translate the centroid of the points to the origin and

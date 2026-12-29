@@ -369,16 +369,16 @@ $F=\tfrac12(2^2+2^2)=4$. It pays to share the disagreement.
 \emph{The matrices.} The residuals are affine: $\vect{r}(\btheta)=A\btheta-
 \vect{b}$, one row for each factor,
 \[
-  A=\frac1{0.1}\begin{pmatrix}1&0&0&0\\-1&1&0&0\\0&-1&1&0\\
-  -1&0&0&1\\0&0&-1&1\end{pmatrix},\qquad
-  \vect{b}=\frac1{0.1}\begin{pmatrix}0\\2\\2\\5\\1.4\end{pmatrix}.
+  A=\frac1{0.1}\begin{bmatrix}1&0&0&0\\-1&1&0&0\\0&-1&1&0\\
+  -1&0&0&1\\0&0&-1&1\end{bmatrix},\qquad
+  \vect{b}=\frac1{0.1}\,(0,\,2,\,2,\,5,\,1.4).
 \]
 The gradient of $F=\tfrac12\norm{A\btheta-\vect{b}}^2$ is
 $A\T(A\btheta-\vect{b})$. It vanishes when $H\btheta=\vect\eta$, with
 \begin{equation}\label{eq:threeH}
-  H=A\T A=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
-  \end{pmatrix},\qquad
-  \vect\eta=A\T\vect{b}=100\begin{pmatrix}-7\\0\\0.6\\6.4\end{pmatrix}.
+  H=A\T A=100\begin{bmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{bmatrix},\qquad
+  \vect\eta=A\T\vect{b}=100\,(-7,\,0,\,0.6,\,6.4).
 \end{equation}
 
 \smallskip
@@ -648,10 +648,10 @@ the sum.
 The matrix \eqref{eq:threeH} and its inverse are, in the order
 $(x_0,x_1,x_2,m)$,
 \[
-  H=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
-  \end{pmatrix},\qquad
-  \Sigma=H^{-1}=0.01\begin{pmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
-  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{pmatrix}
+  H=100\begin{bmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{bmatrix},\qquad
+  \Sigma=H^{-1}=0.01\begin{bmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
+  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{bmatrix}
 \]
 (to check it, multiply: the first row of $H$ and the second column of $\Sigma$
 give $3-1.75-1.25=0$). Look at the pair $(x_0,x_2)$.
@@ -693,9 +693,9 @@ marginalisation does to the graph.
 Let $\x=(\x_a,\x_b)$ have density proportional to
 $\exp\bigl(-\tfrac12\x\T\Lambda\x+\vect{\eta}\T\x\bigr)$ with
 \[
-  \Lambda=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\
-    \Lambda_{ba}&\Lambda_{bb}\end{pmatrix}\succ0,\qquad
-  \vect{\eta}=\begin{pmatrix}\vect{\eta}_a\\\vect{\eta}_b\end{pmatrix}.
+  \Lambda=\begin{bmatrix}\Lambda_{aa}&\Lambda_{ab}\\
+    \Lambda_{ba}&\Lambda_{bb}\end{bmatrix}\succ0,\qquad
+  \vect{\eta}=(\vect{\eta}_a,\vect{\eta}_b).
 \]
 Then the marginal of $\x_a$ is proportional to
 $\exp\bigl(-\tfrac12\x_a\T\Lambda'\x_a+\vect{\eta}'^{\mathsf T}\x_a\bigr)$
@@ -784,12 +784,12 @@ the matrix \eqref{eq:threeH}.
 
 \smallskip
 \emph{Forget $x_0$.} Its neighbours are $x_1$ (odometry) and $m$ (first view).
-In \eqref{eq:schur}, $\Lambda_{bb}=300$ and $\Lambda_{ab}=100\,(-1,0,-1)\T$, in
+In \eqref{eq:schur}, $\Lambda_{bb}=300$ and $\Lambda_{ab}=100\begin{bsmallmatrix}-1\\0\\-1\end{bsmallmatrix}$, in
 the order $(x_1,x_2,m)$; hence
 \[
-  \Lambda'=100\begin{pmatrix}2&-1&0\\-1&2&-1\\0&-1&2\end{pmatrix}
-  -\frac{100}3\begin{pmatrix}1&0&1\\0&0&0\\1&0&1\end{pmatrix}
-  =\frac{100}3\begin{pmatrix}5&-3&-1\\-3&6&-3\\-1&-3&5\end{pmatrix}.
+  \Lambda'=100\begin{bmatrix}2&-1&0\\-1&2&-1\\0&-1&2\end{bmatrix}
+  -\frac{100}3\begin{bmatrix}1&0&1\\0&0&0\\1&0&1\end{bmatrix}
+  =\frac{100}3\begin{bmatrix}5&-3&-1\\-3&6&-3\\-1&-3&5\end{bmatrix}.
 \]
 The entry $(x_1,m)$ was $0$ and is now $-100/3$: the robot never saw the post
 from $x_1$, but both positions were measured from $x_0$. Without $x_0$ they are
@@ -797,14 +797,14 @@ linked directly (\cref{fig:threemarg}).
 
 \smallskip
 \emph{Forget $x_1$.} Now $\Lambda_{bb}=500/3$ and
-$\Lambda_{ab}=-100\,(1,\tfrac13)\T$, in the order $(x_2,m)$; hence
+$\Lambda_{ab}=-100\begin{bsmallmatrix}1\\1/3\end{bsmallmatrix}$, in the order $(x_2,m)$; hence
 \[
-  \Lambda''=100\begin{pmatrix}2&-1\\-1&\tfrac53\end{pmatrix}
-  -100\cdot\frac35\begin{pmatrix}1&\tfrac13\\\tfrac13&\tfrac19\end{pmatrix}
-  =100\begin{pmatrix}1.4&-1.2\\-1.2&1.6\end{pmatrix}.
+  \Lambda''=100\begin{bmatrix}2&-1\\-1&\tfrac53\end{bmatrix}
+  -100\cdot\frac35\begin{bmatrix}1&\tfrac13\\\tfrac13&\tfrac19\end{bmatrix}
+  =100\begin{bmatrix}1.4&-1.2\\-1.2&1.6\end{bmatrix}.
 \]
-Its inverse is $0.01\bigl(\begin{smallmatrix}2&1.5\\1.5&1.75
-\end{smallmatrix}\bigr)$, the block of $(x_2,m)$ in the matrix $\Sigma$ of
+Its inverse is $0.01\begin{bsmallmatrix}2&1.5\\1.5&1.75
+\end{bsmallmatrix}$, the block of $(x_2,m)$ in the matrix $\Sigma$ of
 \cref{ex:threecov}.
 
 \smallskip
@@ -954,7 +954,7 @@ the chain rule ($\vect{r}$ is differentiable and $g(0)\cdot\btheta=
 Remove the prior from \cref{ex:three}. The four remaining residuals contain only
 the differences $x_1-x_0$, $x_2-x_1$, $m-x_0$ and $m-x_2$: they are invariant
 under the group of the translations of the line, $g_c\cdot\btheta=\btheta+c\,
-(1,1,1,1)\T$ with $c\in\R$. The gauge group has dimension $1$.
+(1,1,1,1)$ with $c\in\R$. The gauge group has dimension $1$.
 
 \smallskip
 \emph{The minimisers.} All the points $(0,\,1.9,\,3.8,\,5.1)+c\,(1,1,1,1)$ have
@@ -963,11 +963,11 @@ its place on the line.
 
 \smallskip
 \emph{The null vector.} With $g(t)=g_t$, the vector $\vect{v}$ of the
-proposition is $(1,1,1,1)\T$. Without the prior the first diagonal entry of $H$
+proposition is $(1,1,1,1)$. Without the prior the first diagonal entry of $H$
 is $200$ instead of $300$, and
 \[
-  H\vect{v}=100\begin{pmatrix}2&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
-  \end{pmatrix}\begin{pmatrix}1\\1\\1\\1\end{pmatrix}=\vect0 :
+  H\vect{v}=100\begin{bmatrix}2&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{bmatrix}\,(1,1,1,1)=\vect0 :
 \]
 each row sums to zero.
 
@@ -1146,7 +1146,7 @@ and loop closure with programs in C++.
   equivalent to running a Kalman filter forwards and a
   Rauch--Tung--Striebel smoother backwards.
 \item\label{ex:1gauge} Remove the prior on $x_0$ in \cref{ex:oned}. Show
-  that $\vect{1}=(1,\dots,1)\T$ spans the null space of $H$, provided the
+  that $\vect{1}=(1,\dots,1)$ spans the null space of $H$, provided the
   factor graph is connected. Interpret.
 \item\label{ex:1marg} In \cref{ex:oned}, marginalise $x_k$ only, for one
   $k$ with $0<k<K$. Write the new factors explicitly, and check with
@@ -1228,7 +1228,7 @@ For a block-tridiagonal system the same two sweeps apply, with matrices
 in place of the scalars.
 
 \textbf{1.2.} Every remaining row of $A$ has the form
-$(\dots,-1,\dots,+1,\dots)/\sigma$, with entries summing to zero, so
+$\frac1\sigma[\,\cdots\ \,{-1}\ \,\cdots\ \,{+1}\ \,\cdots\,]$, with entries summing to zero, so
 $A\vect{1}=\vect{0}$ and $H\vect{1}=\vect{0}$. Conversely, if
 $H\btheta=0$ then $\btheta\T H\btheta=\norm{A\btheta}^2=0$, so every
 factor forces equal values on its two variables; on a connected graph any two

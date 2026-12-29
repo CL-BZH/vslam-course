@@ -37,10 +37,8 @@ $z$ is the axis $x$ of camera~1, its axis $x$ is the opposite of the axis $z$ of
 camera~1, and the axes $y$ are parallel. A point $\vect{q}_1=(X,Y,Z)$ has
 therefore in camera~2 the coordinates
 \[
-  \vect{q}_2=\begin{pmatrix}-(Z-1)\\Y\\X+2\end{pmatrix}
-  =\underbrace{\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}}_{R}
-  \begin{pmatrix}X\\Y\\Z\end{pmatrix}
-  +\underbrace{\begin{pmatrix}1\\0\\2\end{pmatrix}}_{\vect{t}} .
+  \vect{q}_2=\bigl(-(Z-1),\,Y,\,X+2\bigr)
+  =\underbrace{\begin{bmatrix}0&0&-1\\0&1&0\\1&0&0\end{bmatrix}}_{R}\,(X,Y,Z)+\underbrace{(1,0,2)}_{\vect{t}} .
 \]
 The vector $\vect{t}$ is the image of $\vect{q}_1=\vect0$: camera~2 has the
 first centre one metre to its right and two metres ahead.
@@ -183,9 +181,9 @@ constraint says that the second ray is perpendicular to it as well.
 For \cref{ex:secondview},
 \[
   E=\hatop{\vect{t}}R=
-  \begin{pmatrix}0&-2&0\\2&0&-1\\0&1&0\end{pmatrix}
-  \begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}
-  =\begin{pmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{pmatrix} .
+  \begin{bmatrix}0&-2&0\\2&0&-1\\0&1&0\end{bmatrix}
+  \begin{bmatrix}0&0&-1\\0&1&0\\1&0&0\end{bmatrix}
+  =\begin{bmatrix}0&-2&0\\-1&0&-2\\0&1&0\end{bmatrix} .
 \]
 
 \smallskip
@@ -349,15 +347,16 @@ are $\norm{\vect{t}},\norm{\vect{t}},0$.
 singular value is zero, we may change the sign of the third column of
 $U$ or of $V$ without changing $E$, and so assume $U,V\in\SO3$. With
 \[
-W=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\qquad
-S=\begin{pmatrix}0&1&0\\-1&0&0\\0&0&0\end{pmatrix},
+W=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix},\qquad
+S=\begin{bmatrix}0&1&0\\-1&0&0\\0&0&0\end{bmatrix},
 \]
-the product is $SW=\diag(1,1,0)$ (first row $(0,1,0)W=(1,0,0)$, second
-row $(-1,0,0)W=(0,1,0)$, third row zero), so $E=s\,(USU\T)(UWV\T)$. Here
+the product is $SW=\diag(1,1,0)$ (first row
+$\begin{bsmallmatrix}0&1&0\end{bsmallmatrix}W=\begin{bsmallmatrix}1&0&0\end{bsmallmatrix}$, second row
+$\begin{bsmallmatrix}-1&0&0\end{bsmallmatrix}W=\begin{bsmallmatrix}0&1&0\end{bsmallmatrix}$, third row zero), so $E=s\,(USU\T)(UWV\T)$. Here
 $UWV\T\in\SO3$, and $USU\T$ is skew-symmetric since $S$ is; precisely,
-$S=-\hatop{\hat{\vect{z}}}$ with $\hat{\vect{z}}=(0,0,1)\T$, and
+$S=-\hatop{\hat{\vect{z}}}$ with $\hat{\vect{z}}=(0,0,1)$, and
 \cref{lem:hatid}(v) gives $s\,USU\T=\hatop{(-s\vect{u}_3)}$, where
-$\vect{u}_3=U\hat{\vect{z}}$ is the third column of $U$. Hence
+$\vect{u}_3=U\hat{\vect{z}}$ is the vector of the third column of $U$. Hence
 $E=\hatop{\vect{t}}R$ with $\vect{t}=-s\vect{u}_3$ and $R=UWV\T$.
 \end{proof}
 
@@ -398,12 +397,12 @@ spanned by $\vect{u}_3$: $\vect{t}=\pm\vect{u}_3$. Take $\vect{t}=
 -\vect{u}_3$, so $\hatop{\vect{t}}=USU\T$ (proof of \cref{thm:essential}),
 and write the unknown rotation as $R=UXV\T$ with $X\in\SO3$. The
 equation $\hatop{\vect{t}}R=E$ becomes $SX=SW$, i.e.\ $S(X-W)=0$: every
-column of $X-W$ lies in the null space of $S$, which is spanned by
-$\hat{\vect{z}}$. So $X$ and $W$ share their first two rows, $(0,-1,0)$ and
-$(1,0,0)$, and the third row of $X$, a unit vector orthogonal to both,
-is $(0,0,\pm1)$; $\det X=1$ forces $X=W$. The equation
+column of $X-W$ is that of a vector of the null space of $S$, which is spanned by
+$\hat{\vect{z}}$. So $X$ and $W$ share their first two rows, those of the vectors
+$(0,-1,0)$ and $(1,0,0)$, and the third row of $X$, that of a unit vector
+orthogonal to both, is the one of $(0,0,\pm1)$; $\det X=1$ forces $X=W$. The equation
 $\hatop{\vect{t}}R=-E$ gives in the same way $S(X+W)=0$, so the first
-two rows of $X$ are $(0,1,0)$ and $(-1,0,0)$, the third is $(0,0,\pm1)$
+two rows of $X$ are those of $(0,1,0)$ and $(-1,0,0)$, the third that of $(0,0,\pm1)$
 and $\det X=1$ forces $X=W\T$.
 Changing the sign of $\vect{t}$ exchanges $E$ and $-E$, which yields the
 four pairs.
@@ -517,13 +516,13 @@ the true length $\sqrt5$, instead of the length $1$ of \cref{prop:decompose}.
 \smallskip
 \emph{Rotations.} $E=\sqrt5\,U\diag(1,1,0)V\T$ with
 \[
-  U=\frac1{\sqrt5}\begin{pmatrix}0&-2&1\\\sqrt5&0&0\\0&1&2\end{pmatrix},\qquad
-  V=\frac1{\sqrt5}\begin{pmatrix}-1&0&2\\0&\sqrt5&0\\-2&0&-1\end{pmatrix},
+  U=\frac1{\sqrt5}\begin{bmatrix}0&-2&1\\\sqrt5&0&0\\0&1&2\end{bmatrix},\qquad
+  V=\frac1{\sqrt5}\begin{bmatrix}-1&0&2\\0&\sqrt5&0\\-2&0&-1\end{bmatrix},
 \]
 both in $\SO3$, and the two rotations are
 \[
-  UW\T V\T=\begin{pmatrix}0&0&-1\\0&1&0\\1&0&0\end{pmatrix}=R,\qquad
-  UWV\T=\begin{pmatrix}0.8&0&0.6\\0&-1&0\\0.6&0&-0.8\end{pmatrix}=R' .
+  UW\T V\T=\begin{bmatrix}0&0&-1\\0&1&0\\1&0&0\end{bmatrix}=R,\qquad
+  UWV\T=\begin{bmatrix}0.8&0&0.6\\0&-1&0\\0.6&0&-0.8\end{bmatrix}=R' .
 \]
 The first one is the quarter turn. In the second one the axis $y$ is reversed:
 camera~2 is upside down.
@@ -568,13 +567,13 @@ both cameras. They do not require all of them.
 \paragraph{The eight-point algorithm.} Equation \eqref{eq:epipolar} is
 linear in the nine entries of $E$: $\tilde{\vect{x}}_2\T E\tilde{
 \vect{x}}_1=(\tilde{\vect{x}}_2\otimes\tilde{\vect{x}}_1)\T\vect{\eta}$
-with $\vect{\eta}\in\R^9$ the rows of $E$ stacked. The symbol $\otimes$ stands
+with $\vect{\eta}\in\R^9$ the entries of $E$, row after row. The symbol $\otimes$ stands
 here for the list of the nine products of a coordinate of $\tilde{\vect{x}}_2$
 with one of $\tilde{\vect{x}}_1$, in the order of the entries of $E$. For the
 flower of \cref{ex:essnum}, with $\tilde{\vect{x}}_1\sim(0,2,3)$ and
 $\tilde{\vect{x}}_2\sim(-1,2,4)$,
 \[
-  \text{row: }(0,-2,-3\mid0,\,4,\,6\mid0,\,8,\,12),\qquad
+  \text{products: }(0,-2,-3\mid0,\,4,\,6\mid0,\,8,\,12),\qquad
   \vect{\eta}=(0,-2,\,0\mid-1,\,0,-2\mid0,\,1,\,0),
 \]
 and their scalar product is $4-12+8=0$. $N$ correspondences
@@ -688,7 +687,7 @@ $Q=U\T ADB\T V$. Then
 \]
 Two facts
 about $Q=A'DB'^{\mathsf T}$, where $A'=U\T A$ and $B'=V\T B$ are
-orthogonal with columns $\vect{a}'_j$, $\vect{b}'_j$: first, $\norm{Q
+orthogonal, with the columns of the vectors $\vect{a}'_j$, $\vect{b}'_j$: first, $\norm{Q
 \vect{y}}\le\norm{\vect{y}}$ for every $\vect{y}$ (an orthogonal matrix
 preserves the norm and $D$ does not increase it), so $Q_{ii}\le1$ (it
 is a component of the image of a unit basis vector);
@@ -1073,19 +1072,19 @@ In \cref{ex:secondview} the lawn is the plane $Y=1$ of camera~1, one metre below
 it: $\vect{n}=(0,1,0)$ and $d=1$. Hence
 \[
   H=R+\vect{t}\vect{n}\T=
-  \begin{pmatrix}0&1&-1\\0&1&0\\1&2&0\end{pmatrix}.
+  \begin{bmatrix}0&1&-1\\0&1&0\\1&2&0\end{bmatrix}.
 \]
 
 \smallskip
-\emph{Points of the lawn, and others.} For the flower, $H(0,2,3)\T=
-(-1,2,4)\T\sim\tilde{\vect{x}}_2$. For the top of the post,
-$H(1,-1,3)\T=(-4,-1,-1)\T\sim(4,1,1)\T$, whereas its image is
+\emph{Points of the lawn, and others.} For the flower, $H(0,2,3)=
+(-1,2,4)\sim\tilde{\vect{x}}_2$. For the top of the post,
+$H(1,-1,3)=(-4,-1,-1)\sim(4,1,1)$, whereas its image is
 $(-\frac23,-\frac13,1)$: $H$ is wrong for a point above the lawn.
 
 \smallskip
 \emph{A wrong matrix that explains the lawn.} Take $\vect{a}=(1,0,0)$. Then
 \[
-  E'=\hatop{\vect{a}}H=\begin{pmatrix}0&0&0\\-1&-2&0\\0&1&0\end{pmatrix},\qquad
+  E'=\hatop{\vect{a}}H=\begin{bmatrix}0&0&0\\-1&-2&0\\0&1&0\end{bmatrix},\qquad
   \vect{q}_2\T E'\vect{q}_1=Y(-X-2Y)+(X+2)\,Y=2Y(1-Y)
 \]
 for the point $\vect{q}_1=(X,Y,Z)$, with $\vect{q}_2=(1-Z,Y,X+2)$. This is zero
@@ -1522,7 +1521,7 @@ is spanned by the corresponding epipole.
 
 \textbf{6.2.} $(UW\T V\T)(VW\T U\T)=U(W\T)^2U\T$ and
 $(W\T)^2=\diag(-1,-1,1)$, the rotation by $\pi$ about $\hat{\vect{z}}=
-(0,0,1)\T$. Conjugating by $U$ gives the rotation by $\pi$ about
+(0,0,1)$. Conjugating by $U$ gives the rotation by $\pi$ about
 $U\hat{\vect{z}}=\vect{u}_3$, the direction of $\vect{t}$.
 
 \textbf{6.3.} $F=K_2^{-\mathsf T}EK_1^{-1}$ with $K_i$ invertible has

@@ -44,8 +44,8 @@ fails.
 \esswords{six or more points do not guarantee the rank 11. A lawn is exactly the
 planar case, in any world frame. The pose then comes from a homography: for
 points with $Z=0$, $(\vect{x},1)\sim[\,\vect{r}_1\ \vect{r}_2\
-\vect{t}\,](X,Y,1)\T$, where $\vect{r}_1$, $\vect{r}_2$ are the first two
-columns of $R$ (\exr{ex:7plane}). The minimal solver P3P does not suffer from
+\vect{t}\,](X,Y,1)$, where $\vect{r}_1$, $\vect{r}_2$ are the vectors of the first
+two columns of $R$ (\exr{ex:7plane}). The minimal solver P3P does not suffer from
 the plane.}
 \end{essthm}
 
@@ -176,12 +176,12 @@ mower (metres); they are measured at $\z_1=(1.90,0.91)$ and
 $\z_2=(1.70,-1.08)$. A correction moves a post by $(-\rho_1,-\rho_2)$ and by
 $-\phi\,(-q_y,q_x)$, so the residuals $\z_j-\vect{q}_j$ have the opposite
 derivative $J$, and with $H=J\T J$, $\vect{g}=J\T\vect{r}$,
-\[
-  \vect{r}=\begin{pmatrix}-0.10\\-0.09\\-0.30\\-0.08\end{pmatrix},\quad
-  J=\begin{pmatrix}1&0&-1\\0&1&2\\1&0&1\\0&1&2\end{pmatrix},\quad
-  H=\begin{pmatrix}2&0&0\\0&2&4\\0&4&10\end{pmatrix},\quad
-  \vect{g}=\begin{pmatrix}-0.40\\-0.17\\-0.54\end{pmatrix}.
-\]
+\begin{gather*}
+  \vect{r}=(-0.10,\,-0.09,\,-0.30,\,-0.08),\qquad
+  \vect{g}=(-0.40,\,-0.17,\,-0.54),\\
+  J=\begin{bmatrix}1&0&-1\\0&1&2\\1&0&1\\0&1&2\end{bmatrix},\qquad
+  H=\begin{bmatrix}2&0&0\\0&2&4\\0&4&10\end{bmatrix}.
+\end{gather*}
 The step $H\bxi=-\vect{g}$ is $\bxi=(0.20,\,-0.115,\,0.10)$. The update
 $T\leftarrow T\Exp(\bxi)$ moves the mower $0.205$\,m forward and $0.105$\,m to
 the right, turns it by $0.10$\,rad, and leaves residuals of about $1$\,cm.
@@ -441,8 +441,8 @@ over 1\,m and \cnum{ch07rpetwenty}\,\% over 20\,m.
 \begin{tight}
   \item \exr{ex:7plane}: PnP on the ground plane is a homography
         $H\sim[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$, estimated from
-                four or more points; $\vect{r}_1$ and $\vect{r}_2$ are the first
-        two columns of the rotation, the third one is
+                four or more points; $\vect{r}_1$ and $\vect{r}_2$ give the first
+        two columns of the rotation, and the third one is that of
         $\vect{r}_1\times\vect{r}_2$ (trains: pose from a plane).
   \item \exr{ex:7gauge}: the ATE with rigid alignment does not change
         when the whole estimate is moved by a rigid motion, as a metric

@@ -73,11 +73,11 @@ speed $s$, along the body's $x$ axis. For a keyframe state with rotation
 $R=R_{WB}$ and velocity $\vect{v}$ in the world, the \emph{wheel factor}
 is
 \[
-  \vect{r}=\Sigma_w^{-1/2}\bigl(R\T\vect{v}-(s,0,0)\T\bigr),\qquad
+  \vect{r}=\Sigma_w^{-1/2}\bigl(R\T\vect{v}-(s,0,0)\bigr),\qquad
   \Sigma_w=\diag(\sigma_s^2,\sigma_{\mathrm{lat}}^2,
   \sigma_{\mathrm{vert}}^2).
 \]
-Its second and third rows are the \emph{non-holonomic constraint}: the
+Its last two components are the \emph{non-holonomic constraint}: the
 axle centre does not move sideways or vertically in the body frame. With the
 perturbations $R\leftarrow R\Exp(\delta\bphi)$ and $\vect{v}\leftarrow
 \vect{v}+\delta\vect{v}$, its Jacobians are
@@ -152,14 +152,14 @@ A point of latitude $\varphi$, longitude $\lambda$ and height $h$ above
 the ellipsoid of semi-major axis $a$ and squared eccentricity $e^2$ has
 Earth-centred, Earth-fixed (ECEF) coordinates
 \[
-  \vect{x}=\begin{pmatrix}(N+h)\cos\varphi\cos\lambda\\(N+h)\cos\varphi
-  \sin\lambda\\\bigl(N(1-e^2)+h\bigr)\sin\varphi\end{pmatrix},\qquad
-  N=\frac{a}{\sqrt{1-e^2\sin^2\varphi}}.
+  \vect{x}=\bigl((N+h)\cos\varphi\cos\lambda,\;(N+h)\cos\varphi\sin\lambda,\;
+  (N(1-e^2)+h)\sin\varphi\bigr)
 \]
+with $N=a/\sqrt{1-e^2\sin^2\varphi}$.
 At a reference point $(\varphi_0,\lambda_0,h_0)$, not a pole, with ECEF position
 $\vect{x}_0$, the east--north--up (ENU) coordinates are
 $R_{\mathrm{enu}}(\vect{x}-\vect{x}_0)$, where the rows of
-$R_{\mathrm{enu}}$ are the unit vectors pointing east, north and up at
+$R_{\mathrm{enu}}$ are those of the unit vectors pointing east, north and up at
 the reference point, written in ECEF coordinates:
 $\vect{e}_E=(-\sin\lambda_0,\cos\lambda_0,0)$,
 $\vect{e}_N=(-\sin\varphi_0\cos\lambda_0,-\sin\varphi_0\sin\lambda_0,
@@ -305,7 +305,7 @@ by the following $H'$ and $\vect{g}'$:
   W=\Sigma_a^{-1}+U\T HU .
 \]
 \esswords{use: the prior of a sliding window is moved into the frame of the
-fixes. The columns of $U$ are then the four directions of the move, three
+fixes. The columns of $U$ are then those of the four directions of the move, three
 translations and a turn about the vertical, and $\Sigma_a$ is the covariance of
 the alignment.}
 \end{essthm}
@@ -403,7 +403,7 @@ open.
         in 1\,km (trains: heading error of unequal wheels).
   \item \exr{ex:14offset}: a body origin $d$ ahead of the axle moves sideways at
         $\omega d$; in the wheel factor $R\T\vect{v}$ becomes
-        $R\T\vect{v}+\bomega\times(-d,0,0)\T$, which depends on the gyroscope
+        $R\T\vect{v}+\bomega\times(-d,0,0)$, which depends on the gyroscope
         bias (trains: wheel factor).
   \item \exr{ex:14line}: at 4\,Hz and 1\,m/s, fixes of $\sigma=1.5$\,cm along a
         straight drive of length $L$ give $\sigma_\psi=\sigma\sqrt3/L^{3/2}$ (SI

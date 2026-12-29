@@ -23,8 +23,8 @@ Jacobian is a classic reason for a SLAM back-end to diverge silently.
 $\SO3=\{R\in\R^{3\times3}: R\T R=I,\ \det R=1\}$. Its elements are
 called \emph{rotations}. A \emph{frame} is an origin with three
 orthonormal axes forming a right-handed basis. For two frames $a$ and
-$b$, $R_{ab}$ denotes the matrix whose columns are the axes of $b$
-written in the coordinates of $a$; it maps the coordinates of a vector
+$b$, $R_{ab}$ denotes the matrix whose columns contain the coordinates
+in $a$ of the axes of $b$; it maps the coordinates of a vector
 expressed in frame $b$ to its coordinates in frame $a$:
 $\vect{v}_a=R_{ab}\vect{v}_b$ (\cref{fig:frames}).
 \end{definition}
@@ -50,7 +50,7 @@ axis: frame $b$ (blue) is frame $a$ (black) turned by the angle
 $\alpha$. The same vector $\vect{v}$ (red) has the coordinates
 $\vect{v}_a$ on the black axes and $\vect{v}_b$ on the blue ones (dashed
 projections), and $\vect{v}_a=R_{ab}\vect{v}_b$, where the columns of
-$R_{ab}$ are the blue axes written in the black frame: here
+$R_{ab}$ contain the coordinates of the blue axes in the black frame: here
 $(\cos\alpha,\sin\alpha,0)$, $(-\sin\alpha,\cos\alpha,0)$ and
 $(0,0,1)$.}
 \label{fig:frames}
@@ -60,15 +60,15 @@ $(0,0,1)$.}
 The body frame $b$ of the mower has $x_b$ forward, $y_b$ to the left and $z_b$
 up. The world frame $w$ is fixed to the lawn, with $z_w$ up. The mower first
 faces along $x_w$, then makes a quarter turn to the left. Now $x_b$ points along
-$y_w$, $y_b$ points along $-x_w$, and $z_b$ is still $z_w$. These three axes,
-written in the coordinates of $w$, are the columns of
+$y_w$, $y_b$ points along $-x_w$, and $z_b$ is still $z_w$. The coordinates of
+these three axes in the frame $w$ form the columns of
 \[
-  R_{wb}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}.
+  R_{wb}=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}.
 \]
 A post stands $2$\,m ahead of the mower. The vector from the mower to the post
 is $\vect{v}_b=(2,0,0)$ in the frame of the mower and
 \[
-  \vect{v}_w=R_{wb}\vect{v}_b=2\,(\text{first column})=(0,2,0)
+  \vect{v}_w=R_{wb}\vect{v}_b=2\,(0,1,0)=(0,2,0)
 \]
 in that of the lawn: $2$\,m along $y_w$. The vector has not moved; its
 coordinates have changed.
@@ -91,7 +91,7 @@ R_1R_2=R_2\T R_2=I$ and $\det(R_1R_2)=\det R_1\det R_2=1$, so
 $R_1R_2\in\SO3$. If $R\in\SO3$, then $R\T R=I$ says that $R$ is
 invertible with $R^{-1}=R\T$; and $R\T\in\SO3$ because $(R\T)\T R\T=
 RR\T=RR^{-1}=I$ and $\det R\T=\det R=1$. For frames: the columns of
-$R_{ab}$ are orthonormal, which is $R_{ab}\T R_{ab}=I$, hence
+$R_{ab}$ are those of three orthonormal vectors, which is $R_{ab}\T R_{ab}=I$, hence
 $\det R_{ab}=\pm1$, and the sign is $+$ because the axes of $b$ form a
 right-handed basis. From $\vect{v}_a=R_{ab}\vect{v}_b$ we get
 $\vect{v}_b=R_{ab}\T\vect{v}_a$, so $R_{ba}=R_{ab}\T$; and
@@ -107,19 +107,20 @@ Let $R_1$ be the quarter turn about the third axis of \cref{ex:quarterturn}, and
 $R_2$ the quarter turn about the first axis, which sends the second axis to the
 third one:
 \[
-  R_1=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\quad
-  R_2=\begin{pmatrix}1&0&0\\0&0&-1\\0&1&0\end{pmatrix},
+  R_1=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix},\quad
+  R_2=\begin{bmatrix}1&0&0\\0&0&-1\\0&1&0\end{bmatrix},
 \]
 \[
-  R_1R_2=\begin{pmatrix}0&0&1\\1&0&0\\0&1&0\end{pmatrix},\quad
-  R_2R_1=\begin{pmatrix}0&-1&0\\0&0&-1\\1&0&0\end{pmatrix}.
+  R_1R_2=\begin{bmatrix}0&0&1\\1&0&0\\0&1&0\end{bmatrix},\quad
+  R_2R_1=\begin{bmatrix}0&-1&0\\0&0&-1\\1&0&0\end{bmatrix}.
 \]
 \emph{What the order means.} Put $R_1=R_{wa}$ and $R_2=R_{ab}$. The frame $a$ is
 the world frame turned about $z_w$. The columns of $R_{ab}$ are written in the
 frame $a$: the frame $b$ is the frame $a$ turned about $x_a$, its \emph{own}
 first axis, and not about $x_w$. Hence $R_1R_2$ reads from left to right as
 ``turn about $z$, then about the new $x$'', and $R_2R_1$ as ``turn about $x$,
-then about the new $z$''. The first columns, $(0,1,0)$ and $(0,0,1)$, show that
+then about the new $z$''. The first columns, those of $(0,1,0)$ and
+$(0,0,1)$, show that
 the axis $x$ ends along $y_w$ in one case and along $z_w$ in the other
 (\cref{fig:order}).
 \end{example}
@@ -185,10 +186,10 @@ estimate.
 \subsection{Skew-symmetric matrices}
 
 \begin{definition}{Hat and vee operators}{hat}
-For $\vect{a}=(a_1,a_2,a_3)\T\in\R^3$,
+For $\vect{a}=(a_1,a_2,a_3)\in\R^3$,
 \[
-\hatop{\vect{a}}=\begin{pmatrix}0&-a_3&a_2\\a_3&0&-a_1\\-a_2&a_1&0
-\end{pmatrix},
+\hatop{\vect{a}}=\begin{bmatrix}0&-a_3&a_2\\a_3&0&-a_1\\-a_2&a_1&0
+\end{bmatrix},
 \]
 and $\veeop{(\cdot)}$ is its inverse on skew-symmetric matrices.
 \end{definition}
@@ -196,7 +197,7 @@ and $\veeop{(\cdot)}$ is its inverse on skew-symmetric matrices.
 The map $\vect{b}\mapsto\vect{a}\times\vect{b}$ is linear; $\hatop{\vect{a}}$ is
 its matrix (part (i) below). For $\vect{a}=(0,0,1)$,
 \[
-\hatop{\vect{a}}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix}
+\hatop{\vect{a}}=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&0\end{bmatrix}
 \]
 sends the first axis to the second, the second to minus the first and the third
 to $\vect0$: a quarter turn in the horizontal plane, after a projection onto it.
@@ -227,9 +228,10 @@ on the left by $\hatop{\vect{a}}$ and use $\hatop{\vect{a}}\vect{a}=
 (iv) For any $\vect{w}$, the scalar
 triple product gives
 $\vect{w}\T R(\vect{a}\times\vect{b})=(R\T\vect{w})\T(\vect{a}\times
-\vect{b})=\det[R\T\vect{w},\vect{a},\vect{b}]$. Since
-$[R\T\vect{w},\vect{a},\vect{b}]=R\T[\vect{w},R\vect{a},R\vect{b}]$ and
-$\det R\T=1$, this equals $\det[\vect{w},R\vect{a},R\vect{b}]=
+\vect{b})=\det[\,R\T\vect{w}\ \ \vect{a}\ \ \vect{b}\,]$. Since
+$[\,R\T\vect{w}\ \ \vect{a}\ \ \vect{b}\,]
+=R\T[\,\vect{w}\ \ R\vect{a}\ \ R\vect{b}\,]$ and
+$\det R\T=1$, this equals $\det[\,\vect{w}\ \ R\vect{a}\ \ R\vect{b}\,]=
 \vect{w}\T\bigl((R\vect{a})\times(R\vect{b})\bigr)$. As $\vect{w}$ is
 arbitrary, (iv) follows.
 
@@ -264,7 +266,7 @@ covariance. The \emph{exponential} turns such a vector into a true rotation, and
 the \emph{logarithm} goes back. All three are visible in the plane.
 
 \begin{example}{The rotations of the plane}{circle}
-Let $\mathcal{J}=\bigl(\begin{smallmatrix}0&-1\\1&0\end{smallmatrix}\bigr)$. The
+Let $\mathcal{J}=\begin{bsmallmatrix}0&-1\\1&0\end{bsmallmatrix}$. The
 rotation of the plane by the angle $\phi$ is
 $\cos\phi\,I+\sin\phi\,\mathcal{J}$. In the plane of the matrices
 $aI+b\mathcal{J}$, with the coordinates $(a,b)$, the rotations are therefore the
@@ -430,21 +432,21 @@ The quarter turn of \cref{ex:quarterturn} has the rotation vector
 $\bphi=(0,0,\tfrac\pi2)$, so $\theta=\tfrac\pi2$ and the axis is
 $\vect{a}=(0,0,1)$. With
 \[
-  K=\hatop{\vect{a}}=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&0\end{pmatrix},\qquad
-  K^2=\begin{pmatrix}-1&0&0\\0&-1&0\\0&0&0\end{pmatrix},
+  K=\hatop{\vect{a}}=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&0\end{bmatrix},\qquad
+  K^2=\begin{bmatrix}-1&0&0\\0&-1&0\\0&0&0\end{bmatrix},
 \]
 $\hatop{\bphi}=\theta K$, and \eqref{eq:rodrigues} is
 $I+\sin\theta\,K+(1-\cos\theta)K^2$, here $I+K+K^2$:
 \[
-  \Exp(\bphi)=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix}=R_{wb}.
+  \Exp(\bphi)=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix}=R_{wb}.
 \]
 \emph{A small angle.} For $\bphi=(0,0,0.1)$, about $6^\circ$, the upper left
 block of $\Exp(\bphi)$ and that of its first-order approximation
 $I+\hatop{\bphi}$ are
 \[
-  \begin{pmatrix}0.9950&-0.0998\\0.0998&0.9950\end{pmatrix}
+  \begin{bmatrix}0.9950&-0.0998\\0.0998&0.9950\end{bmatrix}
   \qquad\text{and}\qquad
-  \begin{pmatrix}1&-0.1\\0.1&1\end{pmatrix}.
+  \begin{bmatrix}1&-0.1\\0.1&1\end{bmatrix}.
 \]
 They differ by about $\theta^2/2=0.005$. This is why small rotations may be
 added like vectors, and why the sum is only an approximation.
@@ -519,7 +521,7 @@ and $2$ in the places of $\mp a_3$, so $\veeop{(R-R\T)}=(0,0,2)$. The factor of
 \emph{A product.} For $R=R_1R_2$ of \cref{ex:order}, $\tr R=0$, so
 $\cos\theta=-\frac12$ and $\theta=\frac{2\pi}3$. Further
 \[
-  R-R\T=\begin{pmatrix}0&-1&1\\1&0&-1\\-1&1&0\end{pmatrix},\qquad
+  R-R\T=\begin{bmatrix}0&-1&1\\1&0&-1\\-1&1&0\end{bmatrix},\qquad
   \veeop{(R-R\T)}=(1,1,1),\qquad
   \Log(R)=\tfrac{2\pi}{3\sqrt3}(1,1,1).
 \]
@@ -560,7 +562,7 @@ One matrix holds both.
 
 \begin{definition}{Special Euclidean group}{se3}
 \[
-\SE3=\Bigl\{T=\begin{pmatrix}R&\vect{t}\\\vect{0}\T&1\end{pmatrix}:
+\SE3=\Bigl\{T=\begin{bmatrix}R&\vect{t}\\\vect{0}\T&1\end{bmatrix}:
 R\in\SO3,\ \vect{t}\in\R^3\Bigr\}.
 \]
 We also write $T=(R,\vect{t})$. $T$ acts on points by
@@ -575,7 +577,7 @@ The indices of $T_{wb}$ are read as those of $R_{wb}$: a point with the
 coordinates $\p_b$ in the body frame has the coordinates
 $\p_w=T_{wb}\p_b=R_{wb}\p_b+\vect{t}$ in the world. For $\p_b=\vect0$ this gives
 $\p_w=\vect{t}$: the translation of $T_{wb}$ is the position of the mower, and
-the columns of $R_{wb}$ are its axes. The \emph{extrinsics} $T_{bc}$ are the
+the columns of $R_{wb}$ contain the coordinates of its axes. The \emph{extrinsics} $T_{bc}$ are the
 pose of the camera on the mower, constant and measured once.
 
 \begin{lemma}{$\SE3$ is a group}{se3group}
@@ -584,16 +586,15 @@ and
 \[
 (R_1,\vect{t}_1)(R_2,\vect{t}_2)=(R_1R_2,\ R_1\vect{t}_2+\vect{t}_1),
 \qquad
-T^{-1}=\begin{pmatrix}R\T&-R\T\vect{t}\\\vect{0}\T&1\end{pmatrix}.
+T^{-1}=\begin{bmatrix}R\T&-R\T\vect{t}\\\vect{0}\T&1\end{bmatrix}.
 \]
 \end{lemma}
 
 \begin{proof}
 The block product is
-$\bigl(\begin{smallmatrix}R_1&\vect{t}_1\\\vect{0}\T&1\end{smallmatrix}
-\bigr)\bigl(\begin{smallmatrix}R_2&\vect{t}_2\\\vect{0}\T&1
-\end{smallmatrix}\bigr)=\bigl(\begin{smallmatrix}R_1R_2&R_1\vect{t}_2+
-\vect{t}_1\\\vect{0}\T&1\end{smallmatrix}\bigr)$, which is in $\SE3$
+$\begin{bsmallmatrix}R_1&\vect{t}_1\\\vect{0}\T&1\end{bsmallmatrix}\begin{bsmallmatrix}R_2&\vect{t}_2\\\vect{0}\T&1
+\end{bsmallmatrix}=\begin{bsmallmatrix}R_1R_2&R_1\vect{t}_2+
+\vect{t}_1\\\vect{0}\T&1\end{bsmallmatrix}$, which is in $\SE3$
 because $R_1R_2\in\SO3$ (\cref{lem:so3group}). With $R_2=R_1\T$ and
 $\vect{t}_2=-R_1\T\vect{t}_1$ the product is $(I,\vect{0})=I$, in either order;
 this gives the inverse, which is in $\SE3$ since $R\T\in\SO3$.
@@ -606,10 +607,10 @@ camera sits $0.5$ ahead of the centre of the mower and $1$ above it, and looks
 forward. A camera frame has $x_c$ to the right of the image, $y_c$ down and
 $z_c$ into the scene. Hence $x_c=-y_b$, $y_c=-z_b$, $z_c=x_b$, and
 \[
-  T_{wb}=\Bigl(\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},
-  \begin{pmatrix}3\\1\\0\end{pmatrix}\Bigr),\qquad
-  T_{bc}=\Bigl(\begin{pmatrix}0&0&1\\-1&0&0\\0&-1&0\end{pmatrix},
-  \begin{pmatrix}0.5\\0\\1\end{pmatrix}\Bigr).
+  T_{wb}=\Bigl(\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix},
+  \;(3,1,0)\Bigr),\qquad
+  T_{bc}=\Bigl(\begin{bmatrix}0&0&1\\-1&0&0\\0&-1&0\end{bmatrix},
+  \;(0.5,0,1)\Bigr).
 \]
 The camera sees a flower at $\p_c=(0,1,1.5)$: $1$ below the camera and $1.5$ in
 front of it (\cref{fig:threeframes}).
@@ -625,9 +626,8 @@ ahead of the centre.
 \smallskip
 \emph{In one step.} $T_{wc}=T_{wb}T_{bc}$ has the rotation and the translation
 \[
-  R_{wb}R_{bc}=\begin{pmatrix}1&0&0\\0&0&1\\0&-1&0\end{pmatrix},\qquad
-  R_{wb}\vect{t}_{bc}+\vect{t}_{wb}=\begin{pmatrix}0\\0.5\\1\end{pmatrix}
-  +\begin{pmatrix}3\\1\\0\end{pmatrix}=\begin{pmatrix}3\\1.5\\1\end{pmatrix},
+  R_{wb}R_{bc}=\begin{bmatrix}1&0&0\\0&0&1\\0&-1&0\end{bmatrix},\qquad
+  R_{wb}\vect{t}_{bc}+\vect{t}_{wb}=(0,0.5,1)+(3,1,0)=(3,1.5,1),
 \]
 and $T_{wc}\p_c=(0,1.5,-1)+(3,1.5,1)=(3,3,0)$ again. The translation $(3,1.5,1)$
 is the position of the camera on the lawn.
@@ -676,8 +676,8 @@ to the flower (red).}
 
 The small rigid motions come next, as the small rotations did. The Lie algebra
 of $\SE3$, the tangent space at $I$, is
-$\se3=\bigl\{\hatop{\bxi}=\bigl(\begin{smallmatrix}\hatop{\bphi}&\brho\\
-\vect{0}\T&0\end{smallmatrix}\bigr):\bxi=(\brho,\bphi)\in\R^6\bigr\}$.
+$\se3=\bigl\{\hatop{\bxi}=\begin{bsmallmatrix}\hatop{\bphi}&\brho\\
+\vect{0}\T&0\end{bsmallmatrix}:\bxi=(\brho,\bphi)\in\R^6\bigr\}$.
 Indeed, if $T(t)=(R(t),\vect{t}(t))$ is a differentiable curve in $\SE3$ with
 $T(0)=I$, then $\dot R(0)$ is skew-symmetric by \cref{prop:tangent}, and the
 last row of $\dot T(0)$ is zero; conversely, the curve
@@ -692,7 +692,7 @@ permutes covariance blocks.
 For $\bxi=(\brho,\bphi)$, $\theta=\norm{\bphi}$,
 \begin{gather}
 \Exp(\bxi)\coloneqq\exp(\hatop{\bxi})=
-\begin{pmatrix}\Exp(\bphi)&J_l(\bphi)\brho\\\vect{0}\T&1\end{pmatrix},
+\begin{bmatrix}\Exp(\bphi)&J_l(\bphi)\brho\\\vect{0}\T&1\end{bmatrix},
 \label{eq:se3exp}\\
 J_l(\bphi)=\sum_{n\ge0}\frac{(\hatop{\bphi})^n}{(n+1)!}
 =I+\frac{1-\cos\theta}{\theta^2}\hatop{\bphi}
@@ -705,9 +705,9 @@ $J_l(\vect0)=I$ (the series reduces to its first term).
 \begin{proof}
 We compute the powers of $\hatop{\bxi}$, sum the series block by block, then
 bring $J_l$ to its closed form.
-By induction, $(\hatop{\bxi})^n=\bigl(\begin{smallmatrix}
+By induction, $(\hatop{\bxi})^n=\begin{bsmallmatrix}
 (\hatop{\bphi})^n&(\hatop{\bphi})^{n-1}\brho\\\vect{0}\T&0
-\end{smallmatrix}\bigr)$ for $n\ge1$: true for $n=1$, and multiplying by
+\end{bsmallmatrix}$ for $n\ge1$: true for $n=1$, and multiplying by
 $\hatop{\bxi}$ on the right multiplies the top-left block by
 $\hatop{\bphi}$ and maps the top-right block to $(\hatop{\bphi})^n\brho$.
 Summing the exponential series blockwise gives the top-left block
@@ -782,7 +782,7 @@ K$ and
 \[
   J_l(\bphi)=I+\frac{1-\cos\theta}{\theta}K+\frac{\theta-\sin\theta}{\theta}K^2
   =I+\frac2\pi K+\Bigl(1-\frac2\pi\Bigr)K^2
-  =\begin{pmatrix}2/\pi&-2/\pi&0\\2/\pi&2/\pi&0\\0&0&1\end{pmatrix}.
+  =\begin{bmatrix}2/\pi&-2/\pi&0\\2/\pi&2/\pi&0\\0&0&1\end{bmatrix}.
 \]
 The end of the motion is $J_l(\bphi)\brho=(2,2,0)$, with the heading of
 $\Exp(\bphi)=R_{wb}$, a quarter turn to the left. This is a quarter of the
@@ -827,7 +827,7 @@ different twists in the two frames. A matrix converts one into the other.
 For $T=(R,\vect{t})\in\SE3$ and $\bxi\in\R^6$,
 \[
 T\,\hatop{\bxi}\,T^{-1}=\hatop{(\Ad_T\bxi)},\qquad
-\Ad_T=\begin{pmatrix}R&\hatop{\vect{t}}R\\0&R\end{pmatrix},
+\Ad_T=\begin{bmatrix}R&\hatop{\vect{t}}R\\0&R\end{bmatrix},
 \]
 and consequently $T\Exp(\bxi)T^{-1}=\Exp(\Ad_T\bxi)$,
 $\Ad_{T_1T_2}=\Ad_{T_1}\Ad_{T_2}$ and $\Ad_{T^{-1}}=\Ad_T^{-1}$.
@@ -835,13 +835,13 @@ $\Ad_{T_1T_2}=\Ad_{T_1}\Ad_{T_2}$ and $\Ad_{T^{-1}}=\Ad_T^{-1}$.
 
 \begin{proof}
 Multiplying out,
-$T\hatop{\bxi}=\bigl(\begin{smallmatrix}R\hatop{\bphi}&R\brho\\
-\vect{0}\T&0\end{smallmatrix}\bigr)$, and then
+$T\hatop{\bxi}=\begin{bsmallmatrix}R\hatop{\bphi}&R\brho\\
+\vect{0}\T&0\end{bsmallmatrix}$, and then
 \[
-T\hatop{\bxi}T^{-1}=\begin{pmatrix}R\hatop{\bphi}R\T&
-R\brho-R\hatop{\bphi}R\T\vect{t}\\\vect{0}\T&0\end{pmatrix}
-=\begin{pmatrix}\hatop{(R\bphi)}&R\brho+\vect{t}\times R\bphi\\
-\vect{0}\T&0\end{pmatrix},
+T\hatop{\bxi}T^{-1}=\begin{bmatrix}R\hatop{\bphi}R\T&
+R\brho-R\hatop{\bphi}R\T\vect{t}\\\vect{0}\T&0\end{bmatrix}
+=\begin{bmatrix}\hatop{(R\bphi)}&R\brho+\vect{t}\times R\bphi\\
+\vect{0}\T&0\end{bmatrix},
 \]
 using \cref{lem:hatid}(v) and
 $-\hatop{(R\bphi)}\vect{t}=-(R\bphi)\times\vect{t}=\vect{t}\times R\bphi
@@ -1297,7 +1297,7 @@ $\vect\delta=(0.1,0,0)$, orthogonal to it. By \eqref{eq:jr}, with the matrices
 $K$ and $K^2$ of \cref{ex:expquarter},
 \[
   J_r(\bphi)=I-\frac2\pi K+\Bigl(1-\frac2\pi\Bigr)K^2
-  =\begin{pmatrix}2/\pi&2/\pi&0\\-2/\pi&2/\pi&0\\0&0&1\end{pmatrix},\qquad
+  =\begin{bmatrix}2/\pi&2/\pi&0\\-2/\pi&2/\pi&0\\0&0&1\end{bmatrix},\qquad
   J_r(\bphi)\vect\delta=(0.0637,\,-0.0637,\,0).
 \]
 The vectors $\Exp(-s\bphi)\vect\delta$, $0\le s\le1$, sweep a quarter of a
@@ -1351,12 +1351,12 @@ The mower of \cref{ex:threeframes} has the pose $T_{wb}=(R_{wb},(3,1,0))$ and
 sees a post at $\p=(2,0,0)$ in its frame. By (i), with $\hatop{\p}$ from
 \cref{def:hat},
 \[
-  -\hatop{\p}=\begin{pmatrix}0&0&0\\0&0&2\\0&-2&0\end{pmatrix},\qquad
+  -\hatop{\p}=\begin{bmatrix}0&0&0\\0&0&2\\0&-2&0\end{bmatrix},\qquad
   \frac{\partial\vect{q}}{\partial\bxi}=[\,R_{wb}\ \ -R_{wb}\hatop{\p}\,]
-  =\left(\begin{array}{ccc|ccc}0&-1&0&0&0&-2\\1&0&0&0&0&0\\0&0&1&0&-2&0
-  \end{array}\right).
+  =\left[\begin{array}{ccc|ccc}0&-1&0&0&0&-2\\1&0&0&0&0&0\\0&0&1&0&-2&0
+  \end{array}\right].
 \]
-Each column is the displacement of the post in the world for a unit change of
+Each column contains the displacement of the post in the world for a unit change of
 one coordinate of $\bxi$. The first one says that a step forward of the mower
 carries the post along $y_w$. The last one says that a small turn $\delta$ of
 the mower to the left carries the post by $2\delta$ along $-x_w$: the lever arm
@@ -1367,9 +1367,8 @@ is $2$\,m.
 position is
 \[
   \vect{q}(\delta)=T_{wb}\Exp(\bxi)\p=
-  R_{wb}\begin{pmatrix}2\cos\delta\\2\sin\delta\\0\end{pmatrix}
-  +\begin{pmatrix}3\\1\\0\end{pmatrix}
-  =\begin{pmatrix}3-2\sin\delta\\1+2\cos\delta\\0\end{pmatrix},
+  R_{wb}(2\cos\delta,\,2\sin\delta,\,0)+(3,1,0)
+  =(3-2\sin\delta,\,1+2\cos\delta,\,0),
 \]
 and the difference quotient $(\vect{q}(\delta)-\vect{q}(0))/\delta$ is
 \begin{center}
@@ -1516,12 +1515,12 @@ is the final pose known?
 $(\rho_1,\rho_2,\phi_3)$ (forward, left, heading) matter. Here $\bar T_1=\bar
 T_2=(I,(2,0,0))$, and in these coordinates
 \[
-  \Sigma_1=\Sigma_2=\begin{pmatrix}0.01&0&0\\0&0.0004&0\\0&0&0.01\end{pmatrix}.
+  \Sigma_1=\Sigma_2=\begin{bmatrix}0.01&0&0\\0&0.0004&0\\0&0&0.01\end{bmatrix}.
 \]
 Since $\bar T_2^{-1}=(I,\vect{t})$ with $\vect{t}=(-2,0,0)$, its adjoint adds
 $\vect{t}\times\bphi=(0,2\phi_3,0)$ to $\brho$:
 \[
-  A=\begin{pmatrix}1&0&0\\0&1&2\\0&0&1\end{pmatrix}:\qquad
+  A=\begin{bmatrix}1&0&0\\0&1&2\\0&0&1\end{bmatrix}:\qquad
   \rho_1\mapsto\rho_1,\quad\rho_2\mapsto\rho_2+2\phi_3,\quad\phi_3\mapsto\phi_3
   .
 \]
@@ -1531,10 +1530,10 @@ sideways error $2\phi_3$.
 \smallskip
 \emph{The rule} \eqref{eq:compound}:
 \[
-  A\Sigma_1A\T=\begin{pmatrix}0.01&0&0\\0&0.0404&0.02\\0&0.02&0.01\end{pmatrix},
+  A\Sigma_1A\T=\begin{bmatrix}0.01&0&0\\0&0.0404&0.02\\0&0.02&0.01\end{bmatrix},
   \qquad
   \Sigma=A\Sigma_1A\T+\Sigma_2
-  =\begin{pmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{pmatrix}.
+  =\begin{bmatrix}0.02&0&0\\0&0.0408&0.02\\0&0.02&0.02\end{bmatrix}.
 \]
 The entry $0.0404$ is $0.0004+2^2\times0.01$.
 
@@ -1657,18 +1656,18 @@ ordering.
   ($\norm{\vect{a}}=1$) are $1,e^{i\theta},e^{-i\theta}$, and recover
   \eqref{eq:trace} from them.
 \item\label{ex:se2} \emph{The mower's group.} $\SE2$ consists of the
-  matrices $\bigl(\begin{smallmatrix}R(\theta)&\vect{t}\\\vect0\T&1
-  \end{smallmatrix}\bigr)$ with $R(\theta)$ the planar rotation by the
+  matrices $\begin{bsmallmatrix}R(\theta)&\vect{t}\\\vect0\T&1
+  \end{bsmallmatrix}$ with $R(\theta)$ the planar rotation by the
   signed angle $\theta\in\R$.
   With twist $\bxi=(\rho_1,\rho_2,\theta)$ and
-  $\hatop{\bxi}=\bigl(\begin{smallmatrix}\theta\mathcal{J}&\brho\\
-  \vect0\T&0\end{smallmatrix}\bigr)$, where $\mathcal{J}$ is the matrix of
+  $\hatop{\bxi}=\begin{bsmallmatrix}\theta\mathcal{J}&\brho\\
+  \vect0\T&0\end{bsmallmatrix}$, where $\mathcal{J}$ is the matrix of
   \cref{ex:circle}, show that
   \[
-  \Exp(\bxi)=\begin{pmatrix}R(\theta)&V(\theta)\brho\\\vect0\T&1
-  \end{pmatrix},\qquad
-  V(\theta)=\frac1\theta\begin{pmatrix}\sin\theta&-(1-\cos\theta)\\
-  1-\cos\theta&\sin\theta\end{pmatrix}
+  \Exp(\bxi)=\begin{bmatrix}R(\theta)&V(\theta)\brho\\\vect0\T&1
+  \end{bmatrix},\qquad
+  V(\theta)=\frac1\theta\begin{bmatrix}\sin\theta&-(1-\cos\theta)\\
+  1-\cos\theta&\sin\theta\end{bmatrix}
   \]
   for $\theta\neq0$, and $V(0)=I$.
   Where does the mower end up after driving at the speed $v$ for a
@@ -1690,8 +1689,8 @@ ordering.
 eigenvalue. Let $\vect{b}\perp\vect{a}$ be a unit vector and
 $\vect{c}=\vect{a}\times\vect{b}$. By the In-words box after
 \cref{thm:rodrigues}, in the basis $(\vect{b},\vect{c})$ of
-$\vect{a}^\perp$ the rotation acts as $\bigl(\begin{smallmatrix}
-\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{smallmatrix}\bigr)$,
+$\vect{a}^\perp$ the rotation acts as $\begin{bsmallmatrix}
+\cos\theta&-\sin\theta\\\sin\theta&\cos\theta\end{bsmallmatrix}$,
 whose characteristic polynomial $\lambda^2-2\lambda\cos\theta+1$ has
 roots $e^{\pm i\theta}$. The trace is the sum of the eigenvalues,
 $1+2\cos\theta$.
@@ -1731,7 +1730,7 @@ translation and rotation of the body are uncorrelated, with covariances
 $\Sigma_{\rho}$ and $\Sigma_{\phi}$. By \eqref{eq:compound} with
 $\bar T_2=T_{bc}$ and $\Sigma_2=0$ (exact in this case, by
 \cref{prop:se3jac}(ii)), and since the first three rows of $\Ad_{T_{bc}^{-1}}$
-are $R_{bc}\T(I\ \ {-\hatop{\vect{t}}})$, the translation covariance of the
+are $R_{bc}\T[\,I\ \ {-\hatop{\vect{t}}}\,]$, the translation covariance of the
 camera is
 \[
 R_{bc}\T\bigl(\Sigma_{\rho}+\hatop{\vect{t}}\,\Sigma_{\phi}\,

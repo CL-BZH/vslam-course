@@ -82,8 +82,8 @@ $\vect{r}=(0.5,\,0.2,\,1)$ and $\sigma_Z=\frac{16}{55}\cdot0.3=0.087$\,m. Its
 coordinates have the standard deviations $\sigma_Z\vect{r}=(4.4,\,1.7,\,8.7)$
 \,cm, but they do not err independently:
 \[
-\Sigma_q=\sigma_Z^2\,\vect{r}\vect{r}\T=\begin{pmatrix}19.0&7.6&38.1\\
-7.6&3.0&15.2\\38.1&15.2&76.2\end{pmatrix}\text{cm}^2 .
+\Sigma_q=\sigma_Z^2\,\vect{r}\vect{r}\T=\begin{bmatrix}19.0&7.6&38.1\\
+7.6&3.0&15.2\\38.1&15.2&76.2\end{bmatrix}\text{cm}^2 .
 \]
 The rows are multiples of each other (rank one): if the depth is $8.7$\,cm too
 large, the point is at the same time $4.4$\,cm too far to the right and
@@ -242,12 +242,12 @@ The same proof holds in the plane, where the unknown is a line. Take the points
 $(-7,-1)$, $(-1,-3)$, $(3,-1)$, $(5,5)$, whose centroid is the origin
 (\cref{fig:tlsline}). Then
 \[
-M=\sum_a\vect{p}_a\vect{p}_a\T=\begin{pmatrix}49+1+9+25&7+3-3+25\\
-7+3-3+25&1+9+1+25\end{pmatrix}=\begin{pmatrix}84&32\\32&36\end{pmatrix},
+M=\sum_a\vect{p}_a\vect{p}_a\T=\begin{bmatrix}49+1+9+25&7+3-3+25\\
+7+3-3+25&1+9+1+25\end{bmatrix}=\begin{bmatrix}84&32\\32&36\end{bmatrix},
 \]
 with $\tr M=120$ and $\det M=84\cdot36-32^2=2000$: the eigenvalues are $100$ and
 $\lambda_{\min}=20$. The normal is $\vect{n}=\frac1{\sqrt5}(-1,2)$, since
-$M(-1,2)\T=(-20,40)\T=20\,(-1,2)\T$, and $d=0$: the line has the slope
+$M(-1,2)=(-20,40)=20\,(-1,2)$, and $d=0$: the line has the slope
 $\frac12$. The distances $\vect{n}\T\vect{p}_a$ are $\sqrt5$, $-\sqrt5$,
 $-\sqrt5$, $\sqrt5$, and the sum of their squares is $20$, as announced.
 \end{example}

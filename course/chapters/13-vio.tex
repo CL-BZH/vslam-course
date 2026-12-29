@@ -54,14 +54,14 @@ The camera of \cref{ex:flowerpix} is now fixed to a mower
 (\cref{fig:flowervio}). The IMU is at $\p_k=(3,1.1,0.2)$ and the mower heads
 along the $y$ axis of the
 world: $x$ forward and $y$ to the left are the directions $(0,1,0)$ and
-$(-1,0,0)$, the first two columns of $R_k$. The camera is $0.4$\,m in front of
+$(-1,0,0)$, whose columns are the first two of $R_k$. The camera is $0.4$\,m in front of
 the IMU and $0.8$\,m above, $\vect{t}_{BC}=(0.4,0,0.8)$, and looks straight
-ahead: its axes $x$ (right), $y$ (down) and $z$ (forward) are, in the body
-frame, the columns of $R_{BC}$. Hence
+ahead: its axes $x$ (right), $y$ (down) and $z$ (forward) have, in the body
+frame, the coordinates that form the columns of $R_{BC}$. Hence
 \[
-R_k=\begin{pmatrix}0&-1&0\\1&0&0\\0&0&1\end{pmatrix},\quad
-R_{BC}=\begin{pmatrix}0&0&1\\-1&0&0\\0&-1&0\end{pmatrix},\quad
-R_c=R_kR_{BC}=\begin{pmatrix}1&0&0\\0&0&1\\0&-1&0\end{pmatrix},
+R_k=\begin{bmatrix}0&-1&0\\1&0&0\\0&0&1\end{bmatrix},\quad
+R_{BC}=\begin{bmatrix}0&0&1\\-1&0&0\\0&-1&0\end{bmatrix},\quad
+R_c=R_kR_{BC}=\begin{bmatrix}1&0&0\\0&0&1\\0&-1&0\end{bmatrix},
 \]
 \[
 \vect{c}=\p_k+R_k\vect{t}_{BC}=(3,1.1,0.2)+(0,0.4,0.8)=(3,1.5,1).
@@ -259,9 +259,9 @@ The four factors have become one prior on $x_2$, $\frac12(x_2-0.96)^2/0.5$.
 \Cref{prop:margprior} gives the same in one step. In the order $(x_2,x_1,X)$ the
 information matrix is
 \[
-H=\begin{pmatrix}3&-2&-1\\-2&13&-1\\-1&-1&2\end{pmatrix},\qquad
-H'=3-\begin{pmatrix}-2&-1\end{pmatrix}\begin{pmatrix}13&-1\\-1&2
-\end{pmatrix}^{-1}\begin{pmatrix}-2\\-1\end{pmatrix}=3-1=2=\frac1{0.5}.
+H=\begin{bmatrix}3&-2&-1\\-2&13&-1\\-1&-1&2\end{bmatrix},\qquad
+H'=3-\begin{bmatrix}-2&-1\end{bmatrix}\begin{bmatrix}13&-1\\-1&2
+\end{bmatrix}^{-1}\begin{bmatrix}-2\\-1\end{bmatrix}=3-1=2=\frac1{0.5}.
 \]
 The observation from $x_2$ is now in the prior. If it stayed in the window too,
 it would be counted twice.
@@ -690,7 +690,7 @@ removes the feature by projecting onto the left null space of $H_f$.
 
 \begin{proposition}[unbreakable]{Null-space projection marginalises the
 feature}{msckf}
-Let the columns of $U$ ($m\times(m-3)$) be an orthonormal basis of the
+Let the columns of $U$ ($m\times(m-3)$) be those of an orthonormal basis of the
 left null space of $H_f$, $U\T H_f=0$. The projected measurement
 $\vect{r}_o=U\T\vect{r}=U\T H_x\delta\vect{x}+U\T\vect{n}$ does not involve
 $\delta\vect{f}$, has white noise $U\T\vect{n}\sim\Normal(0,\sigma^2
@@ -705,8 +705,8 @@ and likewise for the information vectors $H_x\T UU\T\vect{r}$.
 \begin{proof}
 $U\T H_f=0$ removes $\delta\vect{f}$, and $\mathrm{Cov}(U\T\vect{n})=
 \sigma^2U\T U=\sigma^2I$. Let $P_f=H_f(H_f\T H_f)^{-1}H_f\T$ be the
-orthogonal projector onto the range of $H_f$. The columns of $U$ are an
-orthonormal basis of the orthogonal complement of that range, so $UU\T$
+orthogonal projector onto the range of $H_f$. The columns of $U$ are those
+of an orthonormal basis of the orthogonal complement of that range, so $UU\T$
 is the orthogonal projector onto that complement, $UU\T=I-P_f$. Then
 $H_x\T UU\T H_x=H_x\T H_x-H_x\T P_fH_x$, which is the right-hand side of
 \eqref{eq:msckfeq}. That is the Schur complement of the $\delta
@@ -723,22 +723,21 @@ $5$ and $4.2$, $\sigma=1$. The current estimates are $x_1=0$, $x_2=1$ and, by
 triangulation from the first view, $X=5$. The predicted distances are $5$ and
 $4$, so the residuals are $0$ and $0.2$. A distance is $X-x_k$, hence
 \[
-\begin{pmatrix}0\\0.2\end{pmatrix}=
-\underbrace{\begin{pmatrix}-1&0\\0&-1\end{pmatrix}}_{H_x}
-\begin{pmatrix}\delta x_1\\\delta x_2\end{pmatrix}+
-\underbrace{\begin{pmatrix}1\\1\end{pmatrix}}_{H_f}\delta X+\vect{n},\qquad
-U=\frac1{\sqrt2}\begin{pmatrix}1\\-1\end{pmatrix}.
+(0,\,0.2)=
+\underbrace{\begin{bmatrix}-1&0\\0&-1\end{bmatrix}}_{H_x}
+(\delta x_1,\,\delta x_2)+
+\underbrace{\begin{bmatrix}1\\1\end{bmatrix}}_{H_f}\delta X+\vect{n},\qquad
+U=\frac1{\sqrt2}\begin{bmatrix}1\\-1\end{bmatrix}.
 \]
 (On a line the landmark has one coordinate, so $U$ has $2-1=1$ column.)
-Multiplying by $U\T$ subtracts the two rows, and $\delta X$ disappears:
+Multiplying by $U\T$ subtracts the second equation from the first, and $\delta X$ disappears:
 \[
 -\tfrac{0.2}{\sqrt2}=\tfrac1{\sqrt2}(\delta x_2-\delta x_1)+n_o,\qquad
 n_o\sim\Normal(0,1).
 \]
 The measurement says that $x_2-x_1$ is $0.2$ too large, that is $0.8$, with the
 variance $2$: the relation that was left in \cref{ex:margsmall} when $X$ was
-marginalised. The two sides of \eqref{eq:msckfeq} are both $\frac12\bigl(
-\begin{smallmatrix}1&-1\\-1&1\end{smallmatrix}\bigr)$.
+marginalised. The two sides of \eqref{eq:msckfeq} are both $\frac12\begin{bsmallmatrix}1&-1\\-1&1\end{bsmallmatrix}$.
 \end{example}
 
 So the MSCKF and the smoother do the same thing with a feature, at the
@@ -1075,11 +1074,11 @@ $t_d\bomega$, both in the body frame.
 \end{proposition}
 
 \begin{proof}
-With $T=\begin{pmatrix}R&\p\\\vect{0}\T&1\end{pmatrix}$, $\dot R=R\,
+With $T=\begin{bmatrix}R&\p\\\vect{0}\T&1\end{bmatrix}$, $\dot R=R\,
 \hatop{\bomega}$ and $\dot\p=\vect{v}$ \eqref{eq:imukin},
 \[
-T^{-1}\dot T=\begin{pmatrix}R\T\dot R&R\T\dot\p\\\vect{0}\T&0\end{pmatrix}
-=\begin{pmatrix}\hatop{\bomega}&\vect{v}^b\\\vect{0}\T&0\end{pmatrix},
+T^{-1}\dot T=\begin{bmatrix}R\T\dot R&R\T\dot\p\\\vect{0}\T&0\end{bmatrix}
+=\begin{bmatrix}\hatop{\bomega}&\vect{v}^b\\\vect{0}\T&0\end{bmatrix},
 \]
 the matrix of the twist $(\vect{v}^b,\bomega)$. A first-order Taylor
 expansion gives $T(t+t_d)\approx T(t)\bigl(I+t_d\,T^{-1}\dot T\bigr)$,

@@ -900,8 +900,8 @@ from the map at the start.
 
 \begin{definition}{$\mathrm{Sim}(3)$}{sim3}
 $\mathrm{Sim}(3)$ is the set of the similarity transformations of
-$\R^3$, written as the matrices $S=\bigl(\begin{smallmatrix}
-sR&\vect{t}\\0&1\end{smallmatrix}\bigr)$ with a scale $s>0$,
+$\R^3$, written as the matrices $S=\begin{bsmallmatrix}
+sR&\vect{t}\\0&1\end{bsmallmatrix}$ with a scale $s>0$,
 $R\in\SO3$ and $\vect{t}\in\R^3$.
 \end{definition}
 
@@ -931,8 +931,8 @@ A monocular camera goes round a square lawn: four times one side forward (the
 unit of length at the start), then $90^\circ$ to the left. After each side the
 scale of the map is multiplied by $0.9$. From above, all four steps are
 \[
-S=(0.9,\,R,\,\vect{t}),\qquad R=\begin{pmatrix}0&-1\\1&0\end{pmatrix},\quad
-\vect{t}=\begin{pmatrix}1\\0\end{pmatrix}.
+S=(0.9,\,R,\,\vect{t}),\qquad R=\begin{bmatrix}0&-1\\1&0\end{bmatrix},\quad
+\vect{t}=(1,0).
 \]
 
 \smallskip

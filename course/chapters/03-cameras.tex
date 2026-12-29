@@ -17,10 +17,10 @@ with the square of the depth.
 The \emph{camera frame} has its origin at the optical centre, its $z$
 axis along the optical axis pointing into the scene, its $x$ axis to the
 right and its $y$ axis down in the image (the OpenCV convention). A point
-$\vect{q}=(X,Y,Z)\T$ with $Z>0$ in this frame has \emph{normalised
+$\vect{q}=(X,Y,Z)$ with $Z>0$ in this frame has \emph{normalised
 coordinates}
 \[
-\vect{x}=\pi(\vect{q})=\Bigl(\frac{X}{Z},\ \frac{Y}{Z}\Bigr)\T,
+\vect{x}=\pi(\vect{q})=\Bigl(\frac{X}{Z},\ \frac{Y}{Z}\Bigr),
 \]
 the first two coordinates of the point where the line through the
 optical centre and $\vect{q}$ meets the plane $Z=1$ (that point is
@@ -81,11 +81,10 @@ in the plane of the $x$ and $z$ axes gives $x=X/Z$.}
 \end{figure}
 
 \begin{definition}{Intrinsic matrix}{intrinsics}
-The pixel coordinates of $\vect{q}$ are $\vect{u}=(u,v)\T$ with
+The pixel coordinates of $\vect{q}$ are $\vect{u}=(u,v)$ with
 \[
-\begin{pmatrix}u\\v\\1\end{pmatrix}=K\begin{pmatrix}x\\y\\1
-\end{pmatrix},\qquad
-K=\begin{pmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{pmatrix},
+(u,v,1)=K\,(x,y,1),\qquad
+K=\begin{bmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{bmatrix},
 \]
 where $f_x=f/\ell_u$ and $f_y=f/\ell_v$ are the focal lengths in pixels,
 $(c_x,c_y)$ is the \emph{principal point} (where the optical axis meets
@@ -111,7 +110,7 @@ The camera of \cref{ex:threeframes} has a focal length of $1.8$\,mm, square
 pixels of $6$\,\textmu m, an image of $640\times480$ pixels, its principal point
 at $(320,240)$ and no skew. Hence $f_x=f_y=1.8/0.006=300$ and
 \[
-  K=\begin{pmatrix}300&0&320\\0&300&240\\0&0&1\end{pmatrix}.
+  K=\begin{bmatrix}300&0&320\\0&300&240\\0&0&1\end{bmatrix}.
 \]
 The flower grows at $\p_w=(3,3,0)$ on the lawn. Where is it in the image?
 
@@ -119,8 +118,8 @@ The flower grows at $\p_w=(3,3,0)$ on the lawn. Where is it in the image?
 \emph{World to camera.} The camera is at $\vect{c}=(3,1.5,1)$, and
 $\vect{q}=T_{wc}^{-1}\p_w=R_{wc}\T(\p_w-\vect{c})$:
 \[
-  \vect{q}=\begin{pmatrix}1&0&0\\0&0&-1\\0&1&0\end{pmatrix}
-  \begin{pmatrix}0\\1.5\\-1\end{pmatrix}=\begin{pmatrix}0\\1\\1.5\end{pmatrix},
+  \vect{q}=\begin{bmatrix}1&0&0\\0&0&-1\\0&1&0\end{bmatrix}
+  \,(0,1.5,-1)=(0,1,1.5),
 \]
 $1$\,m below the optical axis and $1.5$\,m in front of the camera.
 
@@ -234,7 +233,7 @@ class:
 The limit is the same for both edges. It is a point at infinity of
 $\mathbb{P}^3$: its last coordinate is $0$, and its first three coordinates
 $(0,0,1)$ are the \emph{direction} of the edges. Its image is
-$K(0,0,1)\T=(320,240,1)\T$, the vanishing point. A vanishing point shows a
+$K(0,0,1)=(320,240,1)$, the vanishing point. A vanishing point shows a
 direction, common to all the lines parallel to it.
 
 \smallskip
@@ -284,10 +283,10 @@ the ray, with $\lambda=Z$.
 For the camera of \cref{ex:flowerpix}, $\vect{t}_{cw}=-R_{wc}\T\vect{c}=
 (-3,1,-1.5)$, and
 \[
-  P=K\begin{pmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{pmatrix}
-  =\begin{pmatrix}300&320&0&-1380\\0&240&-300&-60\\0&1&0&-1.5\end{pmatrix} .
+  P=K\begin{bmatrix}1&0&0&-3\\0&0&-1&1\\0&1&0&-1.5\end{bmatrix}
+  =\begin{bmatrix}300&320&0&-1380\\0&240&-300&-60\\0&1&0&-1.5\end{bmatrix} .
 \]
-Then $P\,(3,3,0,1)\T=(480,660,1.5)\T\sim(320,440,1)\T$, as before. The third
+Then $P\,(3,3,0,1)=(480,660,1.5)\sim(320,440,1)$, as before. The third
 coordinate, $1.5$, is the depth $Z$ of the flower.
 
 \smallskip
@@ -371,10 +370,10 @@ $752\times480$ image.}
 The Jacobian of $d$ at $\vect{x}$ is
 \[
 \frac{\partial\vect{x}_d}{\partial\vect{x}}=
-\begin{pmatrix}
+\begin{bmatrix}
 \gamma+gx^2+2p_1y+6p_2x & gxy+2p_1x+2p_2y\\
 gxy+2p_1x+2p_2y & \gamma+gy^2+6p_1y+2p_2x
-\end{pmatrix},\qquad g=2k_1+4k_2r^2+6k_3r^4 ,
+\end{bmatrix},\qquad g=2k_1+4k_2r^2+6k_3r^4 ,
 \]
 where $\gamma$ stands for $\gamma(r^2)$.
 It equals $I$ at $\vect{x}=\vect0$, so $d$ is a diffeomorphism from a
@@ -560,15 +559,15 @@ where $K_{2\times2}=\diag(f_x,f_y)$ is the upper-left $2\times2$ block of $K$
 (the Jacobian of $\kappa$), $D=\partial\vect{x}_d/\partial\vect{x}$ from
 \cref{prop:undistort}, taken at $\vect{x}=\pi(\vect{q})$, and
 \[
-\Pi=\frac{\partial\pi}{\partial\vect{q}}=\begin{pmatrix}1/Z&0&-X/Z^2\\
-0&1/Z&-Y/Z^2\end{pmatrix}.
+\Pi=\frac{\partial\pi}{\partial\vect{q}}=\begin{bmatrix}1/Z&0&-X/Z^2\\
+0&1/Z&-Y/Z^2\end{bmatrix}.
 \]
 Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
 \begin{equation}\label{eq:projjac}
-\frac{\partial\vect{u}}{\partial\bxi}=\begin{pmatrix}
+\frac{\partial\vect{u}}{\partial\bxi}=\begin{bmatrix}
 -\dfrac{f_x}{Z}&0&\dfrac{f_xx}{Z}&f_xxy&-f_x(1+x^2)&f_xy\\[2mm]
 0&-\dfrac{f_y}{Z}&\dfrac{f_yy}{Z}&f_y(1+y^2)&-f_yxy&-f_yx
-\end{pmatrix}.
+\end{bmatrix}.
 \end{equation}
 \end{proposition}
 
@@ -579,12 +578,12 @@ $K_{2\times2}D\Pi$. The other factors, $\partial\vect{q}/\partial\bxi=
 Exercise~\ref{ex:2cam}: when the camera moves by $\bxi$, the point moves in the
 camera frame by the opposite, $(T_{wc}\Exp(\bxi))^{-1}\p_w=\Exp(-\bxi)\vect{q}
 \approx\vect{q}-\brho-\bphi\times\vect{q}=\vect{q}-\brho+\hatop{\vect{q}}\bphi$.
-For \eqref{eq:projjac}, $\Pi(-I)=\bigl(\begin{smallmatrix}-1/Z&0&x/Z\\
-0&-1/Z&y/Z\end{smallmatrix}\bigr)$, and with $\hatop{\vect{q}}=
-\bigl(\begin{smallmatrix}0&-Z&Y\\Z&0&-X\\-Y&X&0\end{smallmatrix}\bigr)$,
-the first row of $\Pi\hatop{\vect{q}}$ is
+For \eqref{eq:projjac}, $\Pi(-I)=\begin{bsmallmatrix}-1/Z&0&x/Z\\
+0&-1/Z&y/Z\end{bsmallmatrix}$, and with $\hatop{\vect{q}}=
+\begin{bsmallmatrix}0&-Z&Y\\Z&0&-X\\-Y&X&0\end{bsmallmatrix}$,
+the first row of $\Pi\hatop{\vect{q}}$ has the entries
 $\frac1Z(0,-Z,Y)-\frac{X}{Z^2}(-Y,X,0)=(xy,\,-(1+x^2),\,y)$ and the
-second is $\frac1Z(Z,0,-X)-\frac{Y}{Z^2}(-Y,X,0)=(1+y^2,\,-xy,\,-x)$.
+second $\frac1Z(Z,0,-X)-\frac{Y}{Z^2}(-Y,X,0)=(1+y^2,\,-xy,\,-x)$.
 Multiply by $K_{2\times2}$.
 \end{proof}
 
@@ -593,8 +592,8 @@ For the flower and the camera of \cref{ex:flowerpix}, without distortion,
 $x=0$, $y=0.667$, $Z=1.5$ and $f_x=f_y=300$. Then $f_x/Z=200$,
 $f_yy/Z=133.3$, $1+y^2=1.444$, and \eqref{eq:projjac} is
 \[
-  \frac{\partial\vect{u}}{\partial\bxi}=\left(\begin{array}{ccc|ccc}
-  -200&0&0&0&-300&200\\0&-200&133.3&433.3&0&0\end{array}\right),
+  \frac{\partial\vect{u}}{\partial\bxi}=\left[\begin{array}{ccc|ccc}
+  -200&0&0&0&-300&200\\0&-200&133.3&433.3&0&0\end{array}\right],
 \]
 in pixels per metre on the left of the bar and in pixels per radian on its
 right. The perturbation $\bxi$ is written in the camera frame ($x$ to the right,
@@ -684,8 +683,8 @@ less so.
 We now estimate $K$ (and later the distortion) from images of a
 checkerboard whose corners are at known positions $(X_i,Y_i,0)$ in a
 \emph{board frame} $b$. Let $T_{cb}=(R,\vect{t})$ be the pose of the
-board in the camera frame, and $\vect{r}_1,\vect{r}_2,\vect{r}_3$ the
-columns of $R$.
+board in the camera frame, and $\vect{r}_1,\vect{r}_2,\vect{r}_3$ the vectors
+whose columns form $R$.
 
 \emph{The path.} The unknowns are the five numbers of $K$ and, for each image,
 the six numbers of the pose of the board. The corners seen in one image give a
@@ -716,7 +715,7 @@ $\tilde{\vect{u}}\mapsto H\tilde{\vect{u}}$.
 
 \begin{lemma}{The board-to-image homography}{boardH}
 Ignoring distortion, the corner $(X,Y,0)$ projects to
-$\tilde{\vect{u}}\sim H(X,Y,1)\T$ with
+$\tilde{\vect{u}}\sim H(X,Y,1)$ with
 $H\sim K[\,\vect{r}_1\ \ \vect{r}_2\ \ \vect{t}\,]$. This matrix is
 invertible, so that it defines a homography, if and only if the camera
 centre is not in the plane of the board.
@@ -724,10 +723,10 @@ centre is not in the plane of the board.
 
 \begin{proof}
 By \cref{prop:projmat}, $\tilde{\vect{u}}\sim K[\,R\ \vect{t}\,](X,Y,0,
-1)\T=K(X\vect{r}_1+Y\vect{r}_2+\vect{t})$. For invertibility,
+1)=K(X\vect{r}_1+Y\vect{r}_2+\vect{t})$. For invertibility,
 $\det[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]=(\vect{r}_1\times\vect{r}_2)
-\T\vect{t}=\vect{r}_3\T\vect{t}$, because the columns of a rotation
-satisfy $\vect{r}_1\times\vect{r}_2=\vect{r}_3$. The camera centre has
+\T\vect{t}=\vect{r}_3\T\vect{t}$, because
+$\vect{r}_1\times\vect{r}_2=\vect{r}_3$ for a rotation. The camera centre has
 the coordinates $-R\T\vect{t}$ in the board frame (it is the point that
 $T_{cb}$ sends to $\vect0$), and the third of them is
 $-\vect{r}_3\T\vect{t}$; it is nonzero exactly when the centre is not in
@@ -746,14 +745,13 @@ $\vect{r}_1=(1,0,0)$, $\vect{r}_2=(0,0,1)$, $\vect{r}_3=(0,-1,0)$ and
 $\vect{t}=(0,1,0)$. Hence
 \[
   H=K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]
-  =\begin{pmatrix}300&320&0\\0&240&300\\0&1&0\end{pmatrix},\qquad
-  H\begin{pmatrix}X\\Y\\1\end{pmatrix}
-  =\begin{pmatrix}300X+320Y\\240Y+300\\Y\end{pmatrix}:
+  =\begin{bmatrix}300&320&0\\0&240&300\\0&1&0\end{bmatrix},\qquad
+  H(X,Y,1)=(300X+320Y,\,240Y+300,\,Y):
 \]
 the point $(X,Y)$ has the pixel $(320+300X/Y,\ 240+300/Y)$. On the
 lawn $Y$ is the distance ahead, which is also the depth. The flower,
 $(X,Y)=(0,1.5)$, gets the pixel $(320,440)$, and the point at infinity
-$(0,1,0)$, the direction ``forward'', gets the second column of $H$, the
+$(0,1,0)$, the direction ``forward'', gets $(320,240,1)$, the second column of $H$, that is the
 vanishing point $(320,240)$: \cref{fig:strip} is this homography.
 
 \smallskip
@@ -771,17 +769,17 @@ points of the plane: the top of a post would be placed too far.
 \label{sec:dlt}
 
 The matrix $H$ is unknown now, and some points $(X,Y)$ of the board are given
-with their pixels $(u,v)$. The relation $\tilde{\vect{u}}\sim H(X,Y,1)\T$ holds
+with their pixels $(u,v)$. The relation $\tilde{\vect{u}}\sim H(X,Y,1)$ holds
 up to an unknown factor; a cross product eliminates this factor and leaves
 equations that are linear in the entries of $H$.
 
 \begin{proposition}{Direct linear transform (DLT)}{dlt}
 Let $\vect{h}\in\R^9$ stack the rows $\vect{h}^{1\mathsf T},
 \vect{h}^{2\mathsf T},\vect{h}^{3\mathsf T}$ of $H$. A correspondence
-$\vect{p}=(X,Y,1)\T\mapsto(u,v)$ gives two linear equations
+$\vect{p}=(X,Y,1)\mapsto(u,v)$ gives two linear equations
 \[
-\begin{pmatrix}\vect0\T&-\vect{p}\T&v\,\vect{p}\T\\
-\vect{p}\T&\vect0\T&-u\,\vect{p}\T\end{pmatrix}\vect{h}=\vect0 .
+\begin{bmatrix}\vect0\T&-\vect{p}\T&v\,\vect{p}\T\\
+\vect{p}\T&\vect0\T&-u\,\vect{p}\T\end{bmatrix}\vect{h}=\vect0 .
 \]
 Stacking $N\ge4$ correspondences gives $A\vect{h}=\vect0$ with
 $A\in\R^{2N\times9}$. Let $\sigma_1\ge\dots\ge\sigma_9\ge0$ be the singular
@@ -806,7 +804,7 @@ second and adds nothing.
 
 For the
 minimisation, let $A=U\Sigma V\T$ be a singular value
-decomposition (SVD), with columns $\vect{v}_i$ of $V$.
+decomposition (SVD), and let $\vect{v}_i$ be the vectors whose columns form $V$.
 For $\norm{\vect{h}}=1$, write $\vect{h}=\sum_i\alpha_i\vect{v}_i$ with
 $\sum\alpha_i^2=1$; then $\norm{A\vect{h}}^2=\vect{h}\T V\Sigma\T\Sigma
 V\T\vect{h}=\sum_i\sigma_i^2\alpha_i^2\ge\sigma_9^2$, with equality if and
@@ -820,9 +818,9 @@ is one.
 In \cref{ex:groundH} the point $\vect{p}=(0.5,3,1)$ of the lawn has the pixel
 $(u,v)=(370,340)$. Its two rows are
 \[
-  \left(\begin{array}{ccc|ccc|ccc}
+  \left[\begin{array}{ccc|ccc|ccc}
   0&0&0&-0.5&-3&-1&170&1020&340\\
-  0.5&3&1&0&0&0&-185&-1110&-370\end{array}\right).
+  0.5&3&1&0&0&0&-185&-1110&-370\end{array}\right].
 \]
 The matrix $H$ of the example has
 $\vect{h}=(300,320,0\mid0,240,300\mid0,1,0)$, and satisfies both equations:
@@ -890,7 +888,8 @@ says that it is worse.
 \emph{Normalisation.} The minimiser depends on the coordinate
 system. Moreover the entries of $A$ have very different sizes. When the points
 $(X,Y)$ are pixels too, a point $(600,400)$ with the image $(500,400)$ gives the
-row $(600,\,400,\,1\mid0,0,0\mid-300\,000,\,-200\,000,\,-500)$, and $A$ is badly
+row
+$[\,600\ \ 400\ \ 1\mid0\ \ 0\ \ 0\mid{-300\,000}\ \ {-200\,000}\ \ {-500}\,]$, and $A$ is badly
 conditioned. The practical takes two images of $640\times480$ pixels
 ($f_x=f_y=500$), before and after a turn of the camera by $10^\circ$, which are
 related by a homography (Exercise~\ref{ex:3rot}). For $100$ points spread over
@@ -925,7 +924,7 @@ pose is unknown, but we know that they are orthogonal and have the same length.
 These are the two equations announced above.
 
 \begin{theorem}{Zhang's constraints}{zhang}
-Let $\vect{h}_1,\vect{h}_2$ be the first two columns of a board
+Let $\vect{h}_1,\vect{h}_2$ be the vectors of the first two columns of a board
 homography $H$ and $B=K^{-\mathsf T}K^{-1}$. Then
 \begin{equation}\label{eq:zhang}
 \vect{h}_1\T B\,\vect{h}_2=0,\qquad
@@ -940,8 +939,8 @@ matrix $B$.
 By \cref{lem:boardH}, $H=\mu K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ for
 some $\mu\neq0$, so $K^{-1}\vect{h}_i=\mu\vect{r}_i$ for $i=1,2$. Hence
 $\vect{h}_i\T B\vect{h}_j=(K^{-1}\vect{h}_i)\T(K^{-1}\vect{h}_j)=
-\mu^2\,\vect{r}_i\T\vect{r}_j$. The columns of a rotation are
-orthonormal: $\vect{r}_1\T\vect{r}_2=0$ and
+\mu^2\,\vect{r}_i\T\vect{r}_j$. The vectors $\vect{r}_1$, $\vect{r}_2$ of two columns of a
+rotation are orthonormal: $\vect{r}_1\T\vect{r}_2=0$ and
 $\vect{r}_1\T\vect{r}_1=\vect{r}_2\T\vect{r}_2=1$. Linearity in
 $\vect{b}$: $\vect{a}\T B\vect{c}=\sum_{k,l}B_{kl}a_kc_l$, and grouping
 the symmetric pairs gives $\vect{v}(\vect{a},\vect{c})\T\vect{b}$ with
@@ -964,8 +963,8 @@ absolute conic}, a name that we do not need.)
 \begin{example}{The lawn, a wall and a fence}{twoplanes}
 Three planes of known geometry are seen by the camera of \cref{ex:flowerpix}:
 the lawn, a wall straight ahead, parallel to the image, and a fence that
-runs along the strip. Up to a factor, the first two columns of their
-homographies are
+runs along the strip. Up to a factor, the vectors $\vect{h}_1$, $\vect{h}_2$ of
+the first two columns of their homographies are
 \begin{center}
 \begin{tabular}{@{}llll@{}}
 \toprule
@@ -979,8 +978,8 @@ fence & forward, up & $(320,240,1)$ & $(0,-300,0)$\\
 \end{center}
 Suppose that $K$ is unknown, with zero skew. Then
 \[
-  K^{-1}\begin{pmatrix}a_1\\a_2\\a_3\end{pmatrix}=
-  \Bigl(\frac{a_1-c_xa_3}{f_x},\ \frac{a_2-c_ya_3}{f_y},\ a_3\Bigr)\T .
+  K^{-1}(a_1,a_2,a_3)=
+  \Bigl(\frac{a_1-c_xa_3}{f_x},\ \frac{a_2-c_ya_3}{f_y},\ a_3\Bigr) .
 \]
 In each view, the vectors $K^{-1}\vect{h}_1$ and $K^{-1}\vect{h}_2$ are
 orthogonal and have the same length.
@@ -1180,7 +1179,7 @@ $\vect{l}=\beta\vect{n}'$. The solutions are
 therefore $C=\alpha I+\beta C_0$.
 
 It remains to use the skew. With zero skew, the first two columns of
-$K^{-1}$ are $(1/f_x,0,0)$ and $(0,1/f_y,0)$, so $B'=K^{-\mathsf T}CK^{-1}$ has
+$K^{-1}$ are those of $(1/f_x,0,0)$ and $(0,1/f_y,0)$, so $B'=K^{-\mathsf T}CK^{-1}$ has
 \[
 B'_{12}=\frac{C_{12}}{f_xf_y}=\beta\,\frac{n_xn_y'+n_yn_x'}{f_xf_y} .
 \]
@@ -1295,8 +1294,8 @@ References.)
 \end{proof}
 
 In the plane the answer can be found by hand. For
-$M=\bigl(\begin{smallmatrix}1&0.1\\0&1\end{smallmatrix}\bigr)$, whose columns
-make an angle of $84.3^\circ$ instead of $90^\circ$, and the rotation $R$ of
+$M=\begin{bsmallmatrix}1&0.1\\0&1\end{bsmallmatrix}$, whose columns
+are those of two vectors that make an angle of $84.3^\circ$ instead of $90^\circ$, and the rotation $R$ of
 angle $\varphi$, $\tr(R\T M)=2\cos\varphi-0.1\sin\varphi$ is largest for
 $\tan\varphi=-0.05$, $\varphi=-2.9^\circ$. The nearest rotation keeps neither
 column of $M$: each of its two axes takes one half of the defect of
@@ -1575,9 +1574,9 @@ $(K,R,\vect{t})$ and $(K',R',\vect{t}')$ never give the same $P$ up to scale.
 Let $K'[\,R'\ \vect{t}'\,]=\lambda K[\,R\ \vect{t}\,]$ with $\lambda\neq0$.
 The left blocks give $K^{-1}K'=\lambda RR'^{\mathsf T}$. The left-hand side is
 upper triangular with a positive diagonal; the columns of the right-hand side
-are orthogonal and have the norm $|\lambda|$. An upper triangular matrix with
-orthogonal nonzero columns is diagonal (the second column is orthogonal to the
-first, a multiple of $(1,0,0)$, and the third to the first two), so
+are those of orthogonal vectors of norm $|\lambda|$. An upper triangular matrix
+with such columns is diagonal (the second vector is orthogonal to the first, a
+multiple of $(1,0,0)$, and the third to both), so
 $K^{-1}K'=|\lambda|I$. The entries $(3,3)$ of $K$ and $K'$ are $1$: therefore
 $|\lambda|=1$ and $K'=K$. Then $\lambda RR'^{\mathsf T}=I$ has determinant
 $\lambda^3=1$, so $\lambda=1$, $R'=R$, and finally $\vect{t}'=\vect{t}$. The
@@ -1599,10 +1598,10 @@ is not on the axis of rotation: at the distance $a$ from the axis its centre
 moves by $2a\sin(\alpha/2)$ during a turn by $\alpha$. This baseline is short,
 so near points can be triangulated a little and far points not at all.
 
-\textbf{3.3.} $K^{-1}=\begin{pmatrix}1/f_x&-s/(f_xf_y)&(sc_y-c_xf_y)/
-(f_xf_y)\\0&1/f_y&-c_y/f_y\\0&0&1\end{pmatrix}$ (check $KK^{-1}=I$).
-$B=K^{-\mathsf T}K^{-1}$ has $B_{12}$ equal to the inner product of the
-first two columns of $K^{-1}$, namely $\frac1{f_x}\cdot\bigl(-\frac{s}
+\textbf{3.3.} $K^{-1}=\begin{bmatrix}1/f_x&-s/(f_xf_y)&(sc_y-c_xf_y)/
+(f_xf_y)\\0&1/f_y&-c_y/f_y\\0&0&1\end{bmatrix}$ (check $KK^{-1}=I$).
+$B=K^{-\mathsf T}K^{-1}$ has $B_{12}$ equal to the inner product of the vectors of its
+first two columns, $\frac1{f_x}\cdot\bigl(-\frac{s}
 {f_xf_y}\bigr)+0+0=-\frac{s}{f_x^2f_y}$.
 
 \textbf{3.4.} From \eqref{eq:depthstd}, $b\ge Z^2\sigma_\delta/(f_x

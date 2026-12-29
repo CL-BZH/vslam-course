@@ -35,8 +35,8 @@ Let $\bxi=(\brho,\bphi)\in\R^6$ (translation part $\brho$, rotation
 part $\bphi$), $\hatop{\bxi}$ its $4\times4$ matrix in $\se3$ and
 $\Exp$ the exponential of $\SE3$, and let
 \[
-  \ad(\bxi)=\begin{pmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
-  \hatop{\bphi}\end{pmatrix}\in\R^{6\times6}.
+  \ad(\bxi)=\begin{bmatrix}\hatop{\bphi}&\hatop{\brho}\\0&
+  \hatop{\bphi}\end{bmatrix}\in\R^{6\times6}.
 \]
 Then, for a continuously differentiable curve $\bxi(t)$,
 $\frac{d}{dt}\Exp(\bxi(t))=\Exp(\bxi)\,
@@ -250,8 +250,8 @@ are discarded like wrong ones: the error stays at \cnum{ch09overcauchy}\,cm.
 To remove a set of variables $\btheta_d$ from a factor graph, linearise
 the factors that involve them, at the current estimate, and let
 \[
-  H=\begin{pmatrix}H_{kk}&H_{kd}\\H_{dk}&H_{dd}\end{pmatrix},\qquad
-  \vect{g}=\begin{pmatrix}\vect{g}_k\\\vect{g}_d\end{pmatrix}
+  H=\begin{bmatrix}H_{kk}&H_{kd}\\H_{dk}&H_{dd}\end{bmatrix},\qquad
+  \vect{g}=(\vect{g}_k,\vect{g}_d)
 \]
 be their normal equations, where $\btheta_k$ are the remaining
 variables that these factors involve. Assume $H_{dd}\succ0$. Minimising

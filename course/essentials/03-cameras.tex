@@ -13,10 +13,10 @@ error of a stereo pair grows with the square of the depth.}
 The \emph{camera frame} has its origin at the optical centre, its $z$
 axis along the optical axis pointing into the scene, its $x$ axis to the
 right and its $y$ axis down in the image (the OpenCV convention). A
-point $\vect{q}=(X,Y,Z)\T$ with $Z>0$ in this frame has the
+point $\vect{q}=(X,Y,Z)$ with $Z>0$ in this frame has the
 \emph{normalised coordinates}
 \[
-  \vect{x}=\pi(\vect{q})=\Bigl(\frac XZ,\ \frac YZ\Bigr)\T,
+  \vect{x}=\pi(\vect{q})=\Bigl(\frac XZ,\ \frac YZ\Bigr),
 \]
 the first two coordinates of the point where the line through the optical centre
 and $\vect{q}$ meets the plane $Z=1$. The point $-\vect{q}$, behind the camera,
@@ -29,11 +29,10 @@ $\vect{x}=(x,y)=(X/Z,Y/Z)$ its normalised coordinates. The image formed by a
 camera of focal length $f>0$ is described on the plane $Z=f$, where the image of
 $\vect{q}$ is at $f\vect{x}$; the sensor samples that plane with pixels of size
 $\ell_u\times\ell_v$. The \emph{pixel
-coordinates} of $\vect{q}$ are $\vect{u}=(u,v)\T$ with
+coordinates} of $\vect{q}$ are $\vect{u}=(u,v)$ with
 \[
-  \begin{pmatrix}u\\v\\1\end{pmatrix}=K\begin{pmatrix}x\\y\\1
-  \end{pmatrix},\qquad
-  K=\begin{pmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{pmatrix},
+  (u,v,1)=K\,(x,y,1),\qquad
+  K=\begin{bmatrix}f_x&s&c_x\\0&f_y&c_y\\0&0&1\end{bmatrix},
 \]
 where $f_x=f/\ell_u$ and $f_y=f/\ell_v$ are the focal lengths in pixels,
 $(c_x,c_y)$ is the \emph{principal point} (where the optical axis meets
@@ -104,7 +103,7 @@ on the ground, $1.5$\,m ahead, is at $\vect{q}=(X,Y,Z)=(0,1,1.5)$. Its pixel is
 $(320,\,300\times\frac1{1.5}+240)=(320,440)$.
 \begin{tight}
   \item \emph{Back.} With the intrinsic matrix $K$,
-        $K^{-1}(320,440,1)\T=(0,0.667,1)$: a direction. The point $(0,2,3)$ has
+        $K^{-1}(320,440,1)=(0,0.667,1)$: a direction. The point $(0,2,3)$ has
         the same pixel. Knowing that the point is on the ground ($Y=1$) gives
         $Z=1/0.667=1.5$.
   \item \emph{Vanishing point.} The edges of a mown strip, $X=\pm0.5$ and $Y=1$,
@@ -150,10 +149,10 @@ $\gamma=1+k_1r^2+k_2r^4+k_3r^6$ and $g=2k_1+4k_2r^2+6k_3r^4$. The Jacobian of
 $d$ at $\vect{x}$ is
 \[
   D=\frac{\partial\vect{x}_d}{\partial\vect{x}}=
-  \begin{pmatrix}
+  \begin{bmatrix}
   \gamma+gx^2+2p_1y+6p_2x & gxy+2p_1x+2p_2y\\
   gxy+2p_1x+2p_2y & \gamma+gy^2+6p_1y+2p_2x
-  \end{pmatrix}.
+  \end{bmatrix}.
 \]
 It equals $I$ at $\vect{x}=\vect0$, so $d$ is a diffeomorphism from a
 neighbourhood of $\vect0$ onto a neighbourhood of $\vect0$, and Newton's
@@ -195,14 +194,14 @@ Jacobian of the distortion (Proposition~\bk{prop:undistort}) at
 $\pi(\vect{q})$, and
 \[
   \Pi=\frac{\partial\pi}{\partial\vect{q}}=
-  \begin{pmatrix}1/Z&0&-X/Z^2\\0&1/Z&-Y/Z^2\end{pmatrix}.
+  \begin{bmatrix}1/Z&0&-X/Z^2\\0&1/Z&-Y/Z^2\end{bmatrix}.
 \]
 Without distortion ($D=I$), with $x=X/Z$ and $y=Y/Z$,
 \[
-  \frac{\partial\vect{u}}{\partial\bxi}=\begin{pmatrix}
+  \frac{\partial\vect{u}}{\partial\bxi}=\begin{bmatrix}
   -\dfrac{f_x}{Z}&0&\dfrac{f_xx}{Z}&f_xxy&-f_x(1+x^2)&f_xy\\[2mm]
   0&-\dfrac{f_y}{Z}&\dfrac{f_yy}{Z}&f_y(1+y^2)&-f_yxy&-f_yx
-  \end{pmatrix}.
+  \end{bmatrix}.
 \]
 The reprojection residual is $\vect{e}=\z-\vect{u}$, with $\z$ the measured
 pixel: its Jacobians have the opposite sign.
@@ -235,11 +234,11 @@ matrix $H$ defined up to scale, $\tilde{\vect{u}}\mapsto H\tilde{\vect{u}}$. Let
 a camera have the intrinsic matrix $K$. Let a checkerboard have its corners at
 known positions $(X,Y,0)$ in a \emph{board frame}, let
 $T_{cb}=(R,\vect{t})$ be the pose of the board in the camera frame, and
-$\vect{r}_1,\vect{r}_2,\vect{r}_3$ the columns of $R$. Ignoring
+$\vect{r}_1,\vect{r}_2,\vect{r}_3$ the vectors whose columns form $R$. Ignoring
 distortion, the corner $(X,Y,0)$ projects to the pixel $\vect{u}$,
 $\tilde{\vect{u}}=(\vect{u},1)$, with
 \[
-  \tilde{\vect{u}}\sim H(X,Y,1)\T,\qquad
+  \tilde{\vect{u}}\sim H(X,Y,1),\qquad
   H\sim K[\,\vect{r}_1\ \ \vect{r}_2\ \ \vect{t}\,].
 \]
 This matrix is invertible, so that it defines a homography, if and only if
@@ -254,13 +253,13 @@ $z$ forward) its axes and its origin are $\vect{r}_1=(1,0,0)$,
 $\vect{r}_2=(0,0,1)$ and $\vect{t}=(0,1,0)$, and the homography
 $H=K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ from the lawn to the image is
 \[
-  H=\begin{pmatrix}300&320&0\\0&240&300\\0&1&0\end{pmatrix}:\qquad
+  H=\begin{bmatrix}300&320&0\\0&240&300\\0&1&0\end{bmatrix}:\qquad
   (X,Y)\mapsto\bigl(320+300X/Y,\ 240+300/Y\bigr).
 \]
 Its inverse turns a pixel below the horizon $v=240$ into a point of the lawn,
 $Y=300/(v-240)$, $X=(u-320)Y/300$; it is valid only for the points of the plane
 (the top of a post would be placed too far). The vanishing point $(320,240)$ is
-the second column of $H$, the image of the direction ``forward''. If $K$ is
+given by the second column of $H$, the image of the direction ``forward''. If $K$ is
 unknown,
 with zero skew, the lawn and a vertical fence parallel to the optical axis
 determine it by Zhang's constraints (Theorem~\bk{thm:zhang}); the lawn and a
@@ -270,11 +269,11 @@ the image do not (Example~\bk{ex:twoplanes}).
 
 \begin{essthm}[3]{Direct linear transform (DLT)}{prop:dlt}
 Let $\vect{h}\in\R^9$ stack the rows of an invertible $3\times3$ matrix $H$. A
-correspondence $\vect{p}=(X,Y,1)\T\mapsto(u,v)$ with
-$(u,v,1)\T\sim H\vect{p}$ gives two linear equations
+correspondence $\vect{p}=(X,Y,1)\mapsto(u,v)$ with
+$(u,v,1)\sim H\vect{p}$ gives two linear equations
 \[
-  \begin{pmatrix}\vect0\T&-\vect{p}\T&v\,\vect{p}\T\\
-  \vect{p}\T&\vect0\T&-u\,\vect{p}\T\end{pmatrix}\vect{h}=\vect0 .
+  \begin{bmatrix}\vect0\T&-\vect{p}\T&v\,\vect{p}\T\\
+  \vect{p}\T&\vect0\T&-u\,\vect{p}\T\end{bmatrix}\vect{h}=\vect0 .
 \]
 Stacking $N\ge4$ correspondences gives $A\vect{h}=\vect0$ with
 $A\in\R^{2N\times9}$, with singular values $\sigma_1\ge\dots\ge\sigma_9$
@@ -322,7 +321,7 @@ image; when they lie in one corner, the median error falls from
 Let $H\sim K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ be the homography from a
 plane board to its image, $K$ being the intrinsic matrix and
 $\vect{r}_1,\vect{r}_2$ the axes of the board in the camera frame. Let
-$\vect{h}_1,\vect{h}_2$ be the first two columns of $H$ and $B=K^{-\mathsf
+$\vect{h}_1,\vect{h}_2$ be the vectors of the first two columns of $H$ and $B=K^{-\mathsf
 T}K^{-1}$. Then
 \[
   \vect{h}_1\T B\,\vect{h}_2=0,\qquad
@@ -335,10 +334,10 @@ $Y$ axes, that are known to be orthogonal and equally scaled: two facts
 about $B$. Enough views pin down $B$, hence $K$.}
 \end{essthm}
 
-\begin{essproof}[2]{The columns of a rotation are orthonormal}{thm:zhang}
+\begin{essproof}[2]{The axes of a rotation are orthonormal}{thm:zhang}
 The homography of a board is $H=\mu K[\,\vect{r}_1\ \vect{r}_2\ \vect{t}\,]$ for
-some $\mu\neq0$, $\vect{r}_1,\vect{r}_2$ being two columns of a rotation. With
-$B=K^{-\mathsf T}K^{-1}$ and $\vect{h}_i$ the columns of $H$,
+some $\mu\neq0$, $\vect{r}_1,\vect{r}_2$ being the vectors of two columns of a rotation. With
+$B=K^{-\mathsf T}K^{-1}$ and $\vect{h}_i$ the vectors of the columns of $H$,
 $K^{-1}\vect{h}_i=\mu\vect{r}_i$ for $i=1,2$ and
 $\vect{h}_i\T B\vect{h}_j=(K^{-1}\vect{h}_i)\T(K^{-1}\vect{h}_j)=
 \mu^2\,\vect{r}_i\T\vect{r}_j$, with $\vect{r}_1\T\vect{r}_2=0$ and
@@ -391,7 +390,7 @@ each image.
 \begin{steps}
   \item In each image, estimate the homography $H$ of the board by the
         normalised DLT.
-  \item With $\vect{h}_1,\vect{h}_2$ the first two columns of $H$, each view
+  \item With $\vect{h}_1,\vect{h}_2$ the vectors of the first two columns of $H$, each view
         gives the two equations $\vect{h}_1\T B\vect{h}_2=0$ and
         $\vect{h}_1\T B\vect{h}_1=\vect{h}_2\T B\vect{h}_2$ on the six entries
         $\vect{b}$ of $B=K^{-\mathsf T}K^{-1}$ (Theorem~\bk{thm:zhang}).

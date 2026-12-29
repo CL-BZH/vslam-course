@@ -14,7 +14,7 @@ it moves: track, do not re-match.}
 {prop:stensor}
 Let $I:\R^2\to\R$ be an image (intensity as a function of the pixel
 coordinates $\vect{u}=(u,v)$), with partial derivatives $I_u,I_v$ and
-gradient $\nabla I=(I_u,I_v)\T$, and $g\ge0$ a window function centred
+gradient $\nabla I=(I_u,I_v)$, and $g\ge0$ a window function centred
 on a candidate point and nonzero at finitely many pixels, typically a
 truncated Gaussian. Let $I$ be differentiable at these pixels. The weighted sum
 of squared differences between the window and a copy shifted by $\vect\Delta$,
@@ -26,8 +26,8 @@ satisfies $E(\vect\Delta)=\vect\Delta\T M\vect\Delta+
 o(\norm{\vect\Delta}^2)$, where
 \[
   M=\sum_{\vect{u}}g(\vect{u})\,\nabla I(\vect{u})\nabla I(\vect{u})\T
-  =\begin{pmatrix}\sum gI_u^2&\sum gI_uI_v\\\sum gI_uI_v&\sum gI_v^2
-  \end{pmatrix}
+  =\begin{bmatrix}\sum gI_u^2&\sum gI_uI_v\\\sum gI_uI_v&\sum gI_v^2
+  \end{bmatrix}
 \]
 is the \emph{structure tensor}. It is symmetric positive semidefinite,
 with the eigenvalues
@@ -85,7 +85,7 @@ both eigenvalues of the structure tensor are large.}
 \begin{essex}[2]{Three windows by hand}{ex:windows}
 The structure tensor $M=\sum\nabla I\nabla I\T$ of three windows of $3\times3$
 pixels, with intensities $I$ between $10$ and $50$ (course,
-Figure~\bk{fig:windows}) and gradients $\nabla I=(I_u,I_v)\T$ by central
+Figure~\bk{fig:windows}) and gradients $\nabla I=(I_u,I_v)$ by central
 differences, $I_u(u,v)\approx\frac12\bigl(I(u+1,v)-I(u-1,v)\bigr)$; its
 eigenvalues $\lambda_{\min}\le\lambda_{\max}$; the Harris response
 $\det M-0.04(\tr M)^2$; the shifts $\vect\Delta$ of the window that change its
@@ -97,9 +97,9 @@ window & $M$ & $\lambda_{\min}$ & $\lambda_{\max}$ & Harris &
   $\vect\Delta\T M\vect\Delta<100$\\
 \midrule
 flat & $0$ & $0$ & $0$ & $0$ & all\\[1mm]
-edge & $\bigl(\begin{smallmatrix}1800&0\\0&0\end{smallmatrix}\bigr)$
+edge & $\begin{bsmallmatrix}1800&0\\0&0\end{bsmallmatrix}$
   & $0$ & $1800$ & $-129\,600$ & a strip along the edge, $\pm0.24$\,px\\[1mm]
-corner & $\bigl(\begin{smallmatrix}750&400\\400&750\end{smallmatrix}\bigr)$
+corner & $\begin{bsmallmatrix}750&400\\400&750\end{bsmallmatrix}$
   & $350$ & $1150$ & $312\,500$ & an ellipse, half-axes $0.53$, $0.29$\,px\\
 \bottomrule
 \end{tabular}

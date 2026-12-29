@@ -329,7 +329,7 @@ and of the feature position, $H_x$ and $H_f$ the Jacobians with respect
 to them, $H_f$ of size $m\times3$ and full column rank (the observations fix the
 point in three dimensions), and $\sigma$ the
 standard deviation of the pixel noise. Let the columns of $U$
-($m\times(m-3)$) be an orthonormal basis of the left null space of
+($m\times(m-3)$) be those of an orthonormal basis of the left null space of
 $H_f$, $U\T H_f=0$. The projected measurement
 $\vect{r}_o=U\T\vect{r}=U\T H_x\delta\vect{x}+U\T\vect{n}$ does not
 involve $\delta\vect{f}$, has white noise $U\T\vect{n}\sim\Normal(0,
@@ -344,7 +344,7 @@ complementary subspaces, and their sum is $I$; the right-hand side is a Schur
 complement.
 \esswords{the filter and the smoother do the same thing with a feature,
 at the first order: marginalise it. (On a line, a landmark seen $5$ ahead of
-$x_1$ and $4.2$ ahead of $x_2$ is removed by subtracting the two rows:
+$x_1$ and $4.2$ ahead of $x_2$ is removed by subtracting the two equations:
 $x_2-x_1=0.8$.) The filter does it once, with the Jacobians of that moment; the
 smoother keeps the landmark while it is in the window and may relinearise it, so
 it is more accurate when the problem is nonlinear. The filter is cheaper, and

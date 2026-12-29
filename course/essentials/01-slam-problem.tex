@@ -257,11 +257,11 @@ at $5.4$. The whitened residuals are affine, $\vect{r}=A\btheta-\vect{b}$ with
 $\btheta=(x_0,x_1,x_2,m)$, and $\frac12\norm{\vect{r}}^2$ is minimal where
 $H\btheta=\vect\eta$, with $H=A\T A$ and $\vect\eta=A\T\vect{b}$:
 \[
-  H=100\begin{pmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
-  \end{pmatrix},\quad
-  \vect\eta=100\begin{pmatrix}-7\\0\\0.6\\6.4\end{pmatrix},\quad
-  H^{-1}=0.01\begin{pmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
-  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{pmatrix}.
+  H=100\begin{bmatrix}3&-1&0&-1\\-1&2&-1&0\\0&-1&2&-1\\-1&0&-1&2
+  \end{bmatrix},\quad
+  \vect\eta=100\,(-7,\,0,\,0.6,\,6.4),\quad
+  H^{-1}=0.01\begin{bmatrix}1&1&1&1\\1&1.75&1.5&1.25\\
+  1&1.5&2&1.5\\1&1.25&1.5&1.75\end{bmatrix}.
 \]
 \begin{tight}
   \item \emph{Solution}: $\btheta=(0,\,1.9,\,3.8,\,5.1)$. The prior is satisfied
@@ -273,7 +273,7 @@ $H\btheta=\vect\eta$, with $H=A\T A$ and $\vect\eta=A\T\vect{b}$:
         in the empty entry $(x_1,m)$: the two neighbours of $x_0$ are now
         linked.
   \item \emph{Without the prior} (first entry $200$), every row of $H$ sums to
-        zero: $H(1,1,1,1)\T=\vect0$, and $(0,1.9,3.8,5.1)+c\,(1,1,1,1)$
+        zero: $H(1,1,1,1)=\vect0$, and $(0,1.9,3.8,5.1)+c\,(1,1,1,1)$
         is a minimiser for every $c$: the place on the line is free.
 \end{tight}
 \end{essex}
@@ -284,9 +284,9 @@ $H\btheta=\vect\eta$, with $H=A\T A$ and $\vect\eta=A\T\vect{b}$:
 Let $\x=(\x_a,\x_b)$ have a density proportional to
 $\exp\bigl(-\tfrac12\x\T\Lambda\x+\vect\eta\T\x\bigr)$, with
 \[
-  \Lambda=\begin{pmatrix}\Lambda_{aa}&\Lambda_{ab}\\
-  \Lambda_{ba}&\Lambda_{bb}\end{pmatrix}\succ0,\qquad
-  \vect\eta=\begin{pmatrix}\vect\eta_a\\\vect\eta_b\end{pmatrix}.
+  \Lambda=\begin{bmatrix}\Lambda_{aa}&\Lambda_{ab}\\
+  \Lambda_{ba}&\Lambda_{bb}\end{bmatrix}\succ0,\qquad
+  \vect\eta=(\vect\eta_a,\vect\eta_b).
 \]
 Then the marginal of $\x_a$ is proportional to
 $\exp\bigl(-\tfrac12\x_a\T\Lambda'\x_a+\vect\eta'^{\mathsf T}\x_a\bigr)$
@@ -480,7 +480,7 @@ Black: error of the smoothed estimate.}
         Rauch--Tung--Striebel smoother backwards (trains: sparsity from the
         factor graph, Schur complement).
   \item \exr{ex:1gauge}: for the one-dimensional problem without the prior,
-        $\vect1=(1,\dots,1)\T$ spans the null space of $H$ when the factor graph
+        $\vect1=(1,\dots,1)$ spans the null space of $H$ when the factor graph
         is connected: the gauge group of the line is $(\R,+)$ (trains: gauge
         invariance).
   \item \exr{ex:1marg}: marginalising one pose $x_k$, $0<k<K$, creates one
