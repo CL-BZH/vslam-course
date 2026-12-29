@@ -563,6 +563,7 @@ all the correspondences and keep the candidate with the most points in front of
 both cameras. They do not require all of them.
 
 \section{Estimating the essential matrix}
+\label{sec:estimateE}
 
 \paragraph{The eight-point algorithm.} Equation \eqref{eq:epipolar} is
 linear in the nine entries of $E$: $\tilde{\vect{x}}_2\T E\tilde{
@@ -831,6 +832,7 @@ the focal length. With a noise of $0.5$ pixel the threshold is $0.98$ pixel, and
 the match of \cref{ex:sampsonnum} is accepted.
 
 \section{Triangulation}
+\label{sec:triangulation}
 
 The motion is now known, and the depths are looked for.
 Given $(R,\vect{t})$, a correspondence defines two rays; with noise they
