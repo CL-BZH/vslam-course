@@ -58,6 +58,9 @@ make figures    # reruns the practicals and rewrites course/figures/: the
 make notebooks  # re-executes the notebooks in place
 ```
 
+The workflow `.github/workflows/build.yml` runs the tests and compiles the
+two PDFs on every push; the PDFs are attached to the run (tab *Actions*).
+
 Python setup (no GPU needed):
 
 ```bash

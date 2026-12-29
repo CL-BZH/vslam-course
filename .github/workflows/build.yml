@@ -1,0 +1,67 @@
+# On every push: run the tests of the Python package, compile the course and
+# the Essentials, and keep the two PDFs as an artifact of the run.
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      # Lawnmower: one test feeds the exported map to its coverage planners.
+      - name: Install the package
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq libgl1
+          pip install -e "code[vision,dev]"
+          pip install git+https://github.com/CL-BZH/Lawnmower
+
+      - name: Run the tests
+        run: make test
+
+  pdf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the numbers quoted in the text
+        run: python3 course/figures/check_numbers.py
+
+      # The Essentials read the numbers of the results and pages from the
+      # auxiliary files of the course: they are compiled after it.
+      - name: Compile the course and the Essentials
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: |
+            main.tex
+            essentials.tex
+          working_directory: course
+
+      - name: Check the references
+        run: |
+          if grep -E "undefined references|multiply-defined labels|Reference .* undefined" \
+               course/main.log course/essentials.log; then exit 1; fi
+
+      - name: Keep the PDFs
+        uses: actions/upload-artifact@v4
+        with:
+          name: vslam-course
+          path: |
+            course/main.pdf
+            course/essentials.pdf
